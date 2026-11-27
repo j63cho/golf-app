@@ -38,7 +38,7 @@ button{cursor:pointer}
 #map.big{height:70vh}
 .mapwrap{position:relative}
 .mapbtn{position:absolute;z-index:500;top:16px;left:8px;width:44px;height:44px;border:0;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.2)}
-.tip{position:absolute;z-index:500;left:8px;right:8px;bottom:8px;background:rgba(24,32,27,.8);color:#fff;border-radius:10px;padding:7px 10px;font-size:13px;text-align:center}
+.tip{pointer-events:none;position:absolute;z-index:500;left:8px;right:8px;bottom:8px;background:rgba(24,32,27,.8);color:#fff;border-radius:10px;padding:7px 10px;font-size:13px;text-align:center}
 .pill{display:inline-block;font-size:12px;border-radius:6px;padding:3px 7px;background:var(--g2);color:var(--g);font-weight:700}
 .pill.dark{background:var(--g);color:#fff}
 .pill.warn{background:var(--warnbg);color:var(--warn)}
