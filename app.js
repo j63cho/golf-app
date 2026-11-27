@@ -514,14 +514,15 @@ function clubs() {
 function askClaude(messages, o) {
   o = o || {}; var ai = S.ai || {};
   if (!ai.url || !ai.code) return Promise.reject(new Error('거리표 화면에서 서버 주소와 입장 코드를 넣어 주세요'));
-  return fetch(ai.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': ai.code }, body: JSON.stringify({ messages: messages, system: o.system, quick: !!o.quick, max_tokens: o.max_tokens || 800 }) })
+  var url = String(ai.url).trim().replace(/\/+$/, ''); if (!/^https:\/\//i.test(url)) url = 'https://' + url.replace(/^\w+:\/\//, '');
+  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(String(ai.code).trim()) }, body: JSON.stringify({ messages: messages, system: o.system, quick: !!o.quick, max_tokens: o.max_tokens || 800 }) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
       if (r.ok && j.content && j.content[0]) return j.content.map(function (c) { return c.text || ''; }).join('');
       var m = j.error && (j.error.message || j.error) || ('서버 응답 ' + r.status);
       if (r.status === 401 && typeof j.error === 'string') m = '입장 코드가 맞지 않습니다 (Cloudflare의 CODES와 같은지 확인)';
       else if (/api.key|x-api-key|authentication/i.test(m) || (j.error && j.error.type === 'authentication_error')) m = 'API 키 문제: ' + m + ' (Cloudflare의 ANTHROPIC_API_KEY 확인)';
       throw new Error(m);
-    }); }, function () { throw new Error('서버에 닿지 못했습니다 (인터넷·서버 주소 확인)'); });
+    }); }, function (e) { throw new Error('서버에 닿지 못했습니다 (' + (e && e.message || '인터넷·서버 주소 확인') + ')'); });
 }
 
 /* ---------- Claude 기능 ---------- */
