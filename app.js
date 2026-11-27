@@ -14,9 +14,9 @@ var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
 var S = load();
-function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' } }; }
+function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
 function load() {
-  try { var d = JSON.parse(localStorage.getItem('golf.v1') || '{}'); var b = def(); for (var k in d) b[k] = d[k]; return b; }
+  try { var d = JSON.parse(localStorage.getItem('golf.v1') || '{}'); var b = def(); for (var k in d) b[k] = d[k]; if (!b.ai || !b.ai.url) b.ai = def().ai; return b; }
   catch (e) { return def(); }
 }
 function save() { try { localStorage.setItem('golf.v1', JSON.stringify(S)); } catch (e) { toast('폰 저장 공간이 부족합니다. 백업 후 지난 기록을 정리해 주세요.'); } }
@@ -401,7 +401,8 @@ function card() {
 function backupBox() { return '<div class="lbl">백업</div><div class="grid g2"><button class="btn" id="exp">백업 파일 내보내기</button><label class="btn" style="display:flex;align-items:center;justify-content:center">백업 불러오기<input type="file" id="imp" accept="application/json,.json" style="display:none"></label></div><p class="muted">기록은 이 아이폰 안에 저장됩니다. 가끔 백업 파일을 구글 드라이브에 넣어 두세요.</p>'; }
 function bindBackup() {
   $('#exp').onclick = function () {
-    var blob = new Blob([JSON.stringify(S)], { type: 'application/json' }), a = document.createElement('a');
+    var copy = JSON.parse(JSON.stringify(S)); if (copy.ai) copy.ai.code = ''; /* 입장 코드는 백업에 넣지 않음 */
+    var blob = new Blob([JSON.stringify(copy)], { type: 'application/json' }), a = document.createElement('a');
     var d = new Date(); a.href = URL.createObjectURL(blob); a.download = '내골프-백업-' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + '.json'; document.body.appendChild(a); a.click(); a.remove();
   };
   $('#imp').onchange = function (e) {
@@ -440,9 +441,35 @@ function clubs() {
   var h = '<div class="head"><div class="grow"><div class="sub">야드 · 총거리(캐리 + 런)</div><h1>내 클럽 거리표</h1></div></div>';
   h += '<div class="card"><p class="muted" style="margin-top:0">"처음 넣는 거리"는 기록이 5개 쌓이기 전까지 클럽 추천에 씁니다.</p><table class="t"><tr><th>클럽</th><th>처음 넣는 거리</th><th>기록 평균</th><th>기록</th></tr>' + CLUBS.map(function (k) { var s = shotStats(k), b = (S.clubs[k] && S.clubs[k].base) || ''; return '<tr><td class="num">' + k + '</td><td><input class="num" inputmode="numeric" data-base="' + k + '" value="' + b + '" aria-label="' + k + ' 처음 넣는 거리"></td><td class="num">' + (s.avg || '-') + '</td><td class="num">' + s.n + '</td></tr>'; }).join('') + '</table></div>';
   h += '<div class="card"><b>칩 굴림 비율</b> <span class="muted">날아감 : 굴러감 · 「90타 깨기」 5장 기본값</span><div class="grid g4 num" style="margin-top:8px;text-align:center">' + [['56°', '1:1'], ['PW', '1:2'], ['9i', '1:3'], ['7i', '1:4']].map(function (x) { return '<div class="stat"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div></div>';
-  h += '<div class="card muted">다음 단계에서 넣을 것: 캐리·런 따로 기록, 그린 주변 도우미, 스윙 카메라, Claude 코치</div>';
+  var ai = S.ai || def().ai;
+  h += '<div class="card"><b>Claude 연결</b> <span class="muted">Cloudflare 서버를 거쳐 Claude에 묻습니다</span>' +
+    '<div class="lbl">서버 주소</div><input id="aiUrl" class="num" style="width:100%;height:44px;border:1px solid #E2E6E0;border-radius:10px;padding:0 10px;font-size:14px" value="' + esc(ai.url) + '">' +
+    '<div class="lbl">입장 코드 <small>· 이 아이폰에만 저장, 백업 파일에는 안 들어감</small></div><input id="aiCode" type="password" autocomplete="off" style="width:100%;height:44px;border:1px solid #E2E6E0;border-radius:10px;padding:0 10px;font-size:16px" value="' + esc(ai.code) + '" placeholder="Cloudflare CODES에 넣은 코드">' +
+    '<button class="btn pri full" id="aiTest" style="margin-top:10px">Claude 연결 시험</button><div id="aiOut" class="muted" style="margin-top:8px"></div></div>';
+  h += '<div class="card muted">다음 단계에서 넣을 것: 캐리·런 따로 기록, 그린 주변 도우미, 스윙 카메라, Claude 코치 기능들</div>';
   $('#app').innerHTML = h;
+  $('#aiTest').onclick = function () {
+    S.ai = { url: $('#aiUrl').value.trim().replace(/\/+$/, ''), code: $('#aiCode').value.trim() }; save();
+    var out = $('#aiOut'); out.textContent = '묻는 중…';
+    askClaude([{ role: 'user', content: '골프앱 연결 시험입니다. 한국어로 짧은 인사 한 문장만 답해 주세요.' }], { quick: true, max_tokens: 80 })
+      .then(function (t) { out.innerHTML = '<b style="color:#1E5A3A">연결 성공</b> — Claude: ' + esc(t); })
+      .catch(function (e) { out.innerHTML = '<b style="color:#B4461B">연결 안 됨</b> — ' + esc(e.message); });
+  };
   document.querySelectorAll('[data-base]').forEach(function (i) { i.onchange = function () { var v = parseInt(i.value, 10); S.clubs[i.dataset.base] = { base: v > 0 && v < 400 ? v : null }; save(); toast(i.dataset.base + ' ' + (v || '-') + '야드 저장'); }; });
+}
+
+/* ---------- Claude (Cloudflare 서버 거침) ---------- */
+function askClaude(messages, o) {
+  o = o || {}; var ai = S.ai || {};
+  if (!ai.url || !ai.code) return Promise.reject(new Error('거리표 화면에서 서버 주소와 입장 코드를 넣어 주세요'));
+  return fetch(ai.url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': ai.code }, body: JSON.stringify({ messages: messages, system: o.system, quick: !!o.quick, max_tokens: o.max_tokens || 800 }) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+      if (r.ok && j.content && j.content[0]) return j.content.map(function (c) { return c.text || ''; }).join('');
+      var m = j.error && (j.error.message || j.error) || ('서버 응답 ' + r.status);
+      if (r.status === 401 && typeof j.error === 'string') m = '입장 코드가 맞지 않습니다 (Cloudflare의 CODES와 같은지 확인)';
+      else if (/api.key|x-api-key|authentication/i.test(m) || (j.error && j.error.type === 'authentication_error')) m = 'API 키 문제: ' + m + ' (Cloudflare의 ANTHROPIC_API_KEY 확인)';
+      throw new Error(m);
+    }); }, function () { throw new Error('서버에 닿지 못했습니다 (인터넷·서버 주소 확인)'); });
 }
 
 /* ---------- 시작 ---------- */
