@@ -152,11 +152,11 @@ function go(v) {
   view = v;
   if (map) { map.remove(); map = null; }
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === v || (v === 'hole' || v === 'end') && b.dataset.go === 'home'); });
-  ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach })[v]();
+  ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen })[v]();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#tabs button').forEach(function (b) {
-  b.addEventListener('click', function () { var v = b.dataset.go; if (v === 'home' && S.cur) v = 'hole'; go(v); });
+  b.addEventListener('click', function () { var v = b.dataset.go; if (v === 'home' && S.cur) v = 'hole'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
 });
 
 /* ---------- 1. 코스 선택 ---------- */
@@ -531,7 +531,8 @@ var BOOK = [
   '너는 골프앱 「내 골프」의 코치다. 사용자는 평균 100타, 지금 목표는 90타를 깨는 것(「90타 깨기」 단계)인 60대 한국인 골퍼다.',
   '답은 한국어로, 코스에서 휴대폰으로 읽기 쉽게 짧게(보통 3~6줄), 쉬운 말로. 꾸밈말 없이 바로 할 일을 말한다.',
   '거리는 모두 야드로 말한다. 책의 m 숫자는 환산하지 않고 단위만 야드로 바꿔 쓴다(예: 공 뒤 5cm 같은 몸 치수는 그대로).',
-  '근거는 사용자가 쓴 책 「100타 깨기」「90타 깨기」「80타 깨기」(단감 지음)의 원칙이다. 관련 장을 짧게 밝혀도 된다(예: 「90타 깨기」 5장).',
+  '근거는 사용자가 쓴 책 8권(단감 지음)이다: 「100타 깨기」「90타 깨기」「80타 깨기」「퍼팅 기본 완전 정복」「어프로치 기본 완전 정복」「트러블샷과 경사지 완전 정복」「미스샷 완전 정복」「구질 완전 정복」.',
+  '[책 발췌]가 함께 오면 그 내용을 가장 먼저 근거로 삼고, 책에 있는 말과 숫자를 바꾸지 말고 쓴다. 답 끝에 한 줄로 출처를 밝힌다(예: 출처: 「90타 깨기」 5장). 발췌에 없는 것은 위 원칙과 일반 지식으로 답하되 책에 없는 내용임을 짧게 밝힌다.',
   '그린 주변: 고르는 순서는 퍼터 → 굴리기 → 띄우기 → 세우기. 굴릴 수 있으면 굴린다. 떨어질 곳은 그린 가장자리에서 1야드쯤 안쪽. 굴림 비율(날아감:굴러감) 샌드웨지 1:1, 피칭 1:2, 9번 1:3, 7번 1:4(평평한 그린, 오르막은 한 클럽 길게, 내리막은 짧게). 셋업: 체중 왼발 60~70%, 공은 오른발 쪽, 손은 공보다 앞, 그립 짧게, 손목 쓰지 말고 가슴으로, 7시 반 이하 작은 스윙. 목표는 홀 주변 2야드 원, 그 안에서도 홀 아래쪽(오르막 퍼트). 로브샷은 마지막 선택, 짧은 쪽이면 그린 가운데로 보내고 보기를 지킨다.',
   '라이: 짧은 잔디면 굴리기. 반쯤 잠기면 공을 조금 오른쪽, 단단히. 깊은 러프면 샌드웨지로 조금 크게, 덜 구른다. 맨땅이면 퍼터나 로프트 작은 클럽으로 굴리기. 프린지 바로 밖이면 퍼터를 먼저 생각.',
   '그린 옆 벙커: 공이 아니라 공 뒤 5cm 모래를 친다. 페이스를 먼저 열고 그립을 잡는다. 몸은 아주 조금 왼쪽, 공은 가운데에서 왼발 쪽, 체중 왼발 60%, 무릎 높이 유지, 피니시까지. 거리는 세기가 아니라 시계: 5~10야드 9시, 10~15야드 10시 반, 15~20야드 풀스윙에 가깝게. 박힌 공은 페이스를 열지 않고 가파르게 내리쳐 박는다(낮게 나와 많이 구름). 턱이 높으면 가장 낮은 쪽·그린 넓은 쪽으로 나오기, 홀 지나 3야드는 실패가 아니다. 언플레이어블: 1벌타 벙커 안 드롭, 또는 2벌타 깃대와 공을 잇는 선 뒤쪽 벙커 밖 드롭. 어드레스·연습 스윙에서 모래에 클럽이 닿으면 벌타.',
@@ -591,13 +592,14 @@ var chat = [];
 function coach() {
   var h = '<div class="head"><div class="grow"><div class="sub">Claude · 목사님 책의 원칙으로 답함</div><h1>코치에게 묻기</h1></div></div>';
   h += '<div class="card muted" style="font-size:13px">' + esc(holeContext()) + '</div>';
+  if (coachPin) h += '<div class="voice row" style="justify-content:space-between"><span>📖 ' + esc(coachPin.t) + ' 에 대해 묻는 중</span><button class="btn sm" id="unpin" style="height:32px">풀기</button></div>';
   h += '<div class="grid g2" style="margin-bottom:10px">' + [
     ['그린 주변', '그린 주변이에요. 공은 짧은 잔디, 그린 끝까지 2야드, 핀까지 12야드, 평지예요. 어떻게 칠까요?'],
     ['벙커', '그린 옆 벙커예요. 핀까지 12야드, 턱은 낮아요. 어떻게 칠까요?'],
     ['트러블', '공이 나무 뒤 러프에 있어요. 그린까지 140야드예요. 어떻게 할까요?'],
     ['규칙', '공이 카트 길 위에 멈췄어요. 벌타 없이 옮길 수 있나요?']
   ].map(function (x) { return '<button class="chip" data-ex="' + esc(x[1]) + '">' + x[0] + '</button>'; }).join('') + '</div>';
-  h += '<div id="msgs">' + chat.map(function (m) { return m.role === 'user' ? '<div style="text-align:right;margin:8px 0"><span style="display:inline-block;background:#E7F0EA;color:#1E5A3A;border-radius:14px 14px 4px 14px;padding:8px 12px;max-width:85%;text-align:left">' + esc(m.content) + '</span></div>' : '<div style="margin:8px 0"><span style="display:inline-block;background:#fff;border:1px solid #E2E6E0;border-radius:14px 14px 14px 4px;padding:9px 12px;max-width:92%;white-space:pre-line;line-height:1.6">' + esc(m.content) + '</span></div>'; }).join('') + '</div>';
+  h += '<div id="msgs">' + chat.map(function (m) { return m.role === 'user' ? '<div style="text-align:right;margin:8px 0"><span style="display:inline-block;background:#E7F0EA;color:#1E5A3A;border-radius:14px 14px 4px 14px;padding:8px 12px;max-width:85%;text-align:left">' + esc(m.content) + '</span></div>' : '<div style="margin:8px 0"><span style="display:inline-block;background:#fff;border:1px solid #E2E6E0;border-radius:14px 14px 14px 4px;padding:9px 12px;max-width:92%;white-space:pre-line;line-height:1.6">' + esc(m.content) + '</span>' + (m.src && m.src.length ? '<div class="srcs">' + m.src.map(function (x) { return '<button class="srcb" data-src="' + x.id + ':' + x.n + '">📖 ' + esc(x.t) + '</button>'; }).join('') + '</div>' : '') + '</div>'; }).join('') + '</div>';
   h += '<div id="coachOut" class="muted"></div>';
   h += '<div class="row" style="margin-top:10px"><input id="q" class="grow" style="height:48px;border:1px solid #C9D2CB;border-radius:24px;padding:0 16px;font-size:16px;min-width:0" placeholder="예: 깊은 러프, 내리막, 핀까지 15야드" aria-label="코치에게 물을 말"><button class="btn pri" id="qmic" aria-label="말로 묻기" style="width:48px;padding:0;border-radius:24px">🎤</button><button class="btn pri" id="qsend">묻기</button></div>';
   if (chat.length) h += '<button class="btn sm" id="qclear" style="margin-top:10px">대화 지우기</button>';
@@ -615,14 +617,21 @@ function coach() {
     try { rec.start(); } catch (e) { $('#q').focus(); }
   };
   if ($('#qclear')) $('#qclear').onclick = function () { chat = []; coach(); };
+  if ($('#unpin')) $('#unpin').onclick = function () { coachPin = null; coach(); };
+  document.querySelectorAll('[data-src]').forEach(function (b) { b.onclick = function () { var a = b.dataset.src.split(':'); openChapter(a[0], +a[1]); }; });
   window.scrollTo(0, document.body.scrollHeight);
 }
 function sendCoach() {
   var q = ($('#q').value || '').trim(); if (!q) { $('#q').focus(); return; }
-  chat.push({ role: 'user', content: q }); coach(); $('#coachOut').textContent = 'Claude가 생각하는 중…';
-  var msgs = chat.slice(-8).map(function (m, i, a) { return (i === a.length - 1) ? { role: 'user', content: '[지금 상황] ' + holeContext() + '\n[내 클럽 평균 거리] ' + clubTable() + '\n\n' + m.content } : m; });
-  askClaude(msgs, { system: BOOK, max_tokens: 500 })
-    .then(function (t) { chat.push({ role: 'assistant', content: t.trim() }); if (view === 'coach') coach(); })
+  chat.push({ role: 'user', content: q }); coach(); $('#coachOut').textContent = '책에서 찾는 중…';
+  var prev = chat.filter(function (m) { return m.role === 'user'; }).slice(-2).map(function (m) { return m.content; }).join(' ');
+  var src = [];
+  bookContext(prev + (coachPin ? ' ' + coachPin.t : ''), coachPin).catch(function () { return { text: '', src: [] }; }).then(function (bc) {
+    src = bc.src; if ($('#coachOut')) $('#coachOut').textContent = 'Claude가 생각하는 중…';
+    var msgs = chat.slice(-8).map(function (m, i, a) { return (i === a.length - 1) ? { role: 'user', content: '[지금 상황] ' + holeContext() + '\n[내 클럽 평균 거리] ' + clubTable() + (coachPin ? '\n[지금 읽는 장] ' + coachPin.t : '') + '\n\n' + m.content } : { role: m.role, content: m.content }; });
+    return askClaude(msgs, { system: BOOK + (bc.text ? '\n\n[책 발췌 — 거리는 이미 야드로 바꿔 둠]\n' + bc.text : ''), max_tokens: 600 });
+  })
+    .then(function (t) { chat.push({ role: 'assistant', content: t.trim(), src: src }); if (view === 'coach') coach(); })
     .catch(function (e) { chat.pop(); if (view === 'coach') { coach(); $('#q').value = q; $('#coachOut').textContent = '답을 받지 못했습니다: ' + e.message; } });
 }
 
