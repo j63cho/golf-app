@@ -2,81 +2,28 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=390, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="내 골프">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#1E5A3A">
+<title>내 골프</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>코스 선택 · 내 골프</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&amp;family=Noto+Sans+KR:wght@400;500;700&amp;display=swap">
-<style>
-body{margin:0;word-break:keep-all}
-button{font-family:inherit;cursor:pointer}
-a{color:#1E5A3A}a:hover{color:#143D27}
-</style>
-<style>html,body{background:#F6F7F3} body>div{margin:0 auto}</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F6F7F3; color: #18201B; font-family: 'Noto Sans KR', system-ui, sans-serif; display: flex; flex-direction: column;">
-  <div style="padding: 24px 16px 12px 20px; display: flex; align-items: center; gap: 8px;">
-    <div style="display: flex; flex-direction: column; gap: 4px; flex-grow: 1;">
-      <span style="font-size: 13px; color: #56615A;">11월 27일 금요일</span>
-      <h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.5px;">오늘 라운드</h1>
-    </div>
-    <a href="clubs.html" aria-label="설정과 내 클럽 거리표" style="width: 44px; height: 44px; border: 1px solid #E2E6E0; background: #FFFFFF; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #18201B;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></a>
-  </div>
-  <div style="padding: 4px 20px 0; display: flex; flex-direction: column; gap: 8px; flex-grow: 1;">
-    <span style="font-size: 12px; font-weight: 500; color: #56615A; letter-spacing: 0.3px;">버겐 카운티 퍼블릭 코스</span>
-    <button type="button" style="height: 60px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #FFFFFF; border: 2px solid #1E5A3A; border-radius: 14px; text-align: left; color: #18201B;">
-      <span style="width: 36px; height: 36px; border-radius: 10px; background: #1E5A3A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600;">OP</span>
-      <span style="display: flex; flex-direction: column; flex-grow: 1;"><span style="font-size: 16px; font-weight: 700;">Overpeck</span><span style="font-size: 12px; color: #56615A;">티넥 · 18홀</span></span>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1E5A3A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
-    </button>
-    <button type="button" style="height: 60px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #FFFFFF; border: 1px solid #E2E6E0; border-radius: 14px; text-align: left; color: #18201B;">
-      <span style="width: 36px; height: 36px; border-radius: 10px; background: #E7F0EA; color: #1E5A3A; display: flex; align-items: center; justify-content: center; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600;">DA</span>
-      <span style="display: flex; flex-direction: column; flex-grow: 1;"><span style="font-size: 16px; font-weight: 500;">Darlington</span><span style="font-size: 12px; color: #56615A;">마와 · 18홀 · 파71</span></span>
-    </button>
-    <button type="button" style="height: 60px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #FFFFFF; border: 1px solid #E2E6E0; border-radius: 14px; text-align: left; color: #18201B;">
-      <span style="width: 36px; height: 36px; border-radius: 10px; background: #E7F0EA; color: #1E5A3A; display: flex; align-items: center; justify-content: center; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600;">OH</span>
-      <span style="display: flex; flex-direction: column; flex-grow: 1;"><span style="font-size: 16px; font-weight: 500;">Orchard Hills</span><span style="font-size: 12px; color: #56615A;">패러머스 · 9홀</span></span>
-    </button>
-    <button type="button" style="height: 60px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #FFFFFF; border: 1px solid #E2E6E0; border-radius: 14px; text-align: left; color: #18201B;">
-      <span style="width: 36px; height: 36px; border-radius: 10px; background: #E7F0EA; color: #1E5A3A; display: flex; align-items: center; justify-content: center; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600;">RL</span>
-      <span style="display: flex; flex-direction: column; flex-grow: 1;"><span style="font-size: 16px; font-weight: 500;">Rockleigh</span><span style="font-size: 12px; color: #56615A;">록클리 · 27홀 (레드·화이트·블루)</span></span>
-    </button>
-    <button type="button" style="height: 60px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #FFFFFF; border: 1px solid #E2E6E0; border-radius: 14px; text-align: left; color: #18201B;">
-      <span style="width: 36px; height: 36px; border-radius: 10px; background: #E7F0EA; color: #1E5A3A; display: flex; align-items: center; justify-content: center; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600;">SH</span>
-      <span style="display: flex; flex-direction: column; flex-grow: 1;"><span style="font-size: 16px; font-weight: 500;">Soldier Hill</span><span style="font-size: 12px; color: #56615A;">에머슨 · 18홀</span></span>
-    </button>
-    <button type="button" style="height: 60px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: #FFFFFF; border: 1px solid #E2E6E0; border-radius: 14px; text-align: left; color: #18201B;">
-      <span style="width: 36px; height: 36px; border-radius: 10px; background: #E7F0EA; color: #1E5A3A; display: flex; align-items: center; justify-content: center; font-family: Inter, sans-serif; font-size: 13px; font-weight: 600;">VB</span>
-      <span style="display: flex; flex-direction: column; flex-grow: 1;"><span style="font-size: 16px; font-weight: 500;">Valley Brook</span><span style="font-size: 12px; color: #56615A;">리버베일 · 18홀</span></span>
-    </button>
-    <span style="font-size: 12px; font-weight: 500; color: #56615A; letter-spacing: 0.3px; margin-top: 8px;">티 선택</span>
-    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; background: #ECEFEA; padding: 4px; border-radius: 12px;">
-      <button type="button" style="height: 40px; border: none; border-radius: 9px; background: transparent; color: #56615A; font-size: 14px;">블루</button>
-      <button type="button" style="height: 40px; border: none; border-radius: 9px; background: #FFFFFF; color: #1E5A3A; font-size: 14px; font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,0.08);">화이트</button>
-      <button type="button" style="height: 40px; border: none; border-radius: 9px; background: transparent; color: #56615A; font-size: 14px;">골드</button>
-      <button type="button" style="height: 40px; border: none; border-radius: 9px; background: transparent; color: #56615A; font-size: 14px;">레드</button>
-    </div>
-  </div>
-  <div style="padding: 14px 20px;">
-    <button type="button" style="width: 100%; height: 54px; border: none; border-radius: 14px; background: #1E5A3A; color: #FFFFFF; font-size: 17px; font-weight: 700;">Overpeck에서 라운드 시작</button>
-  </div>
-  <nav style="height: 64px; border-top: 1px solid #E2E6E0; background: #FFFFFF; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));">
-    <a href="index.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #1E5A3A; font-size: 11px; font-weight: 700;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4l11 4-11 4"/></svg>라운드</a>
-    <a href="scorecard.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #6B756E; font-size: 11px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>기록</a>
-    <a href="analysis.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #6B756E; font-size: 11px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>분석</a>
-    <a href="swing.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #6B756E; font-size: 11px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>스윙</a>
-    <a href="coach.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-decoration: none; color: #6B756E; font-size: 11px;"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>코치</a>
-  </nav>
-</div>
-<script>
-document.querySelectorAll('button').forEach(function(b){var t=b.textContent;
-var m=[['라운드 시작','hole.html'],['계획 저장하고','hole.html'],['오늘의 공략 계획','plan.html']];
-m.forEach(function(p){if(t.indexOf(p[0])>=0){b.addEventListener('click',function(){location.href=p[1]})}})});
-</script>
+<div id="app"></div>
+<nav class="tabs" id="tabs">
+  <button data-go="home"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V4l11 4-11 4"/></svg>라운드</button>
+  <button data-go="card"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>기록</button>
+  <button data-go="stats"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>분석</button>
+  <button data-go="clubs"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>거리표</button>
+</nav>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
 </body>
 </html>
