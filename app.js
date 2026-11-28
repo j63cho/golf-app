@@ -152,7 +152,7 @@ function go(v) {
   view = v;
   if (map) { map.remove(); map = null; }
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === v || (v === 'hole' || v === 'end') && b.dataset.go === 'home'); });
-  ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen })[v]();
+  ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen })[v]();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#tabs button').forEach(function (b) {
@@ -528,10 +528,10 @@ function askClaude(messages, o) {
 /* ---------- Claude 기능 ---------- */
 /* 목사님 책(100·90·80타 깨기)의 원칙 — 거리는 책 숫자 그대로, 단위만 야드 */
 var BOOK = [
-  '너는 골프앱 「내 골프」의 코치다. 사용자는 평균 100타, 지금 목표는 90타를 깨는 것(「90타 깨기」 단계)인 60대 한국인 골퍼다.',
+  '너는 골프앱 「내 골프」의 코치다. 사용자는 평균 100타인 60대 한국인 골퍼다. 지금 어느 단계(100·90·80타 깨기)인지는 아래 [처방표]의 사용자 레벨을 따른다.',
   '답은 한국어로, 코스에서 휴대폰으로 읽기 쉽게 짧게(보통 3~6줄), 쉬운 말로. 꾸밈말 없이 바로 할 일을 말한다.',
   '거리는 모두 야드로 말한다. 책의 m 숫자는 환산하지 않고 단위만 야드로 바꿔 쓴다(예: 공 뒤 5cm 같은 몸 치수는 그대로).',
-  '근거는 사용자가 쓴 책 8권(단감 지음)이다: 「100타 깨기」「90타 깨기」「80타 깨기」「퍼팅 기본 완전 정복」「어프로치 기본 완전 정복」「트러블샷과 경사지 완전 정복」「미스샷 완전 정복」「구질 완전 정복」.',
+  '근거의 첫째는 아래 [처방표]의 맞는 처방 카드이고, 둘째는 사용자가 쓴 책 8권(단감 지음)이다: 「100타 깨기」「90타 깨기」「80타 깨기」「퍼팅 기본 완전 정복」「어프로치 기본 완전 정복」「트러블샷과 경사지 완전 정복」「미스샷 완전 정복」「구질 완전 정복」.',
   '[책 발췌]가 함께 오면 그 내용을 가장 먼저 근거로 삼고, 책에 있는 말과 숫자를 바꾸지 말고 쓴다. 답 끝에 한 줄로 출처를 밝힌다(예: 출처: 「90타 깨기」 5장). 발췌에 없는 것은 위 원칙과 일반 지식으로 답하되 책에 없는 내용임을 짧게 밝힌다.',
   '그린 주변: 고르는 순서는 퍼터 → 굴리기 → 띄우기 → 세우기. 굴릴 수 있으면 굴린다. 떨어질 곳은 그린 가장자리에서 1야드쯤 안쪽. 굴림 비율(날아감:굴러감) 샌드웨지 1:1, 피칭 1:2, 9번 1:3, 7번 1:4(평평한 그린, 오르막은 한 클럽 길게, 내리막은 짧게). 셋업: 체중 왼발 60~70%, 공은 오른발 쪽, 손은 공보다 앞, 그립 짧게, 손목 쓰지 말고 가슴으로, 7시 반 이하 작은 스윙. 목표는 홀 주변 2야드 원, 그 안에서도 홀 아래쪽(오르막 퍼트). 로브샷은 마지막 선택, 짧은 쪽이면 그린 가운데로 보내고 보기를 지킨다.',
   '라이: 짧은 잔디면 굴리기. 반쯤 잠기면 공을 조금 오른쪽, 단단히. 깊은 러프면 샌드웨지로 조금 크게, 덜 구른다. 맨땅이면 퍼터나 로프트 작은 클럽으로 굴리기. 프린지 바로 밖이면 퍼터를 먼저 생각.',
@@ -626,10 +626,10 @@ function sendCoach() {
   chat.push({ role: 'user', content: q }); coach(); $('#coachOut').textContent = '책에서 찾는 중…';
   var prev = chat.filter(function (m) { return m.role === 'user'; }).slice(-2).map(function (m) { return m.content; }).join(' ');
   var src = [];
-  bookContext(prev + (coachPin ? ' ' + coachPin.t : ''), coachPin).catch(function () { return { text: '', src: [] }; }).then(function (bc) {
+  loadRx().catch(function () {}).then(function () { return bookContext(prev + (coachPin ? ' ' + coachPin.t : ''), coachPin); }).catch(function () { return { text: '', src: [] }; }).then(function (bc) {
     src = bc.src; if ($('#coachOut')) $('#coachOut').textContent = 'Claude가 생각하는 중…';
     var msgs = chat.slice(-8).map(function (m, i, a) { return (i === a.length - 1) ? { role: 'user', content: '[지금 상황] ' + holeContext() + '\n[내 클럽 평균 거리] ' + clubTable() + (coachPin ? '\n[지금 읽는 장] ' + coachPin.t : '') + '\n\n' + m.content } : { role: m.role, content: m.content }; });
-    return askClaude(msgs, { system: BOOK + (bc.text ? '\n\n[책 발췌 — 거리는 이미 야드로 바꿔 둠]\n' + bc.text : ''), max_tokens: 600 });
+    return askClaude(msgs, { system: BOOK + rxSystem(prev) + (bc.text ? '\n\n[책 발췌 — 거리는 이미 야드로 바꿔 둠]\n' + bc.text : ''), max_tokens: 600 });
   })
     .then(function (t) { chat.push({ role: 'assistant', content: t.trim(), src: src }); if (view === 'coach') coach(); })
     .catch(function (e) { chat.pop(); if (view === 'coach') { coach(); $('#q').value = q; $('#coachOut').textContent = '답을 받지 못했습니다: ' + e.message; } });
