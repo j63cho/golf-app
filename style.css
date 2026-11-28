@@ -125,3 +125,11 @@ nav.tabs button.on{color:var(--g);font-weight:700}
 .qbtn b{display:block;color:var(--g);font-size:13px;margin-bottom:2px}
 .qchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .qchips .chip{min-height:38px;padding:4px 10px;font-size:14px}
+
+.hzrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.hzp{display:inline-flex;align-items:center;gap:4px;border-radius:10px;padding:6px 9px;font-size:13px;line-height:1.2}
+.hzp b{font-size:16px}
+.hzp.b{background:#F7EFD6;color:#6B5212}
+.hzp.w{background:#DDEFF8;color:#1F5770}
+.hzp small{font-size:11px;opacity:.8}
+.hzt{font-size:11px;padding:2px 5px}
