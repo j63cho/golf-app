@@ -503,7 +503,7 @@ function bindBackup() {
   $('#exp').onclick = doBackup; bindNag();
   $('#imp').onchange = function (e) {
     var f = e.target.files[0]; if (!f) return; var rd = new FileReader();
-    rd.onload = function () { try { var d = JSON.parse(rd.result); if (!d.rounds) throw 0; if (!confirm('백업으로 지금 기록을 바꿀까요? (지금 기록은 사라집니다)')) return; S = Object.assign(def(), d); save(); toast('백업을 불러왔습니다'); go('card'); } catch (x) { toast('이 파일은 내 골프 백업이 아닙니다'); } };
+    rd.onload = function () { try { var d = JSON.parse(rd.result); if (!d.rounds) throw 0; if (!confirm('백업으로 지금 기록을 바꿀까요? (지금 기록은 사라집니다)')) return; var keepAi = S.ai; S = Object.assign(def(), d); if (keepAi && keepAi.code && (!S.ai || !S.ai.code)) S.ai = keepAi; /* 백업에는 입장 코드가 없으니 지금 코드를 지킴 */ save(); toast('백업을 불러왔습니다'); go('card'); } catch (x) { toast('이 파일은 내 골프 백업이 아닙니다'); } };
     rd.readAsText(f);
   };
 }
