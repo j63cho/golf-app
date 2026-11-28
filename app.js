@@ -593,19 +593,21 @@ function coach() {
   var h = '<div class="head"><div class="grow"><div class="sub">Claude · 목사님 책의 원칙으로 답함</div><h1>코치에게 묻기</h1></div></div>';
   h += '<div class="card muted" style="font-size:13px">' + esc(holeContext()) + '</div>';
   if (coachPin) h += '<div class="voice row" style="justify-content:space-between"><span>📖 ' + esc(coachPin.t) + ' 에 대해 묻는 중</span><button class="btn sm" id="unpin" style="height:32px">풀기</button></div>';
-  h += '<div class="grid g2" style="margin-bottom:10px">' + [
-    ['그린 주변', '그린 주변이에요. 공은 짧은 잔디, 그린 끝까지 2야드, 핀까지 12야드, 평지예요. 어떻게 칠까요?'],
-    ['벙커', '그린 옆 벙커예요. 핀까지 12야드, 턱은 낮아요. 어떻게 칠까요?'],
-    ['트러블', '공이 나무 뒤 러프에 있어요. 그린까지 140야드예요. 어떻게 할까요?'],
-    ['규칙', '공이 카트 길 위에 멈췄어요. 벌타 없이 옮길 수 있나요?']
-  ].map(function (x) { return '<button class="chip" data-ex="' + esc(x[1]) + '">' + x[0] + '</button>'; }).join('') + '</div>';
+  if (!coachSt && !chat.length) coachSt = '1 티샷';
+  h += '<div id="cq">' + coachQuestions() + '</div>';
   h += '<div id="msgs">' + chat.map(function (m) { return m.role === 'user' ? '<div style="text-align:right;margin:8px 0"><span style="display:inline-block;background:#E7F0EA;color:#1E5A3A;border-radius:14px 14px 4px 14px;padding:8px 12px;max-width:85%;text-align:left">' + esc(m.content) + '</span></div>' : '<div style="margin:8px 0"><span style="display:inline-block;background:#fff;border:1px solid #E2E6E0;border-radius:14px 14px 14px 4px;padding:9px 12px;max-width:92%;white-space:pre-line;line-height:1.6">' + esc(m.content) + '</span>' + (m.src && m.src.length ? '<div class="srcs">' + m.src.map(function (x) { return '<button class="srcb" data-src="' + x.id + ':' + x.n + '">📖 ' + esc(x.t) + '</button>'; }).join('') + '</div>' : '') + '</div>'; }).join('') + '</div>';
   h += '<div id="coachOut" class="muted"></div>';
-  h += '<div class="row" style="margin-top:10px"><input id="q" class="grow" style="height:48px;border:1px solid #C9D2CB;border-radius:24px;padding:0 16px;font-size:16px;min-width:0" placeholder="예: 깊은 러프, 내리막, 핀까지 15야드" aria-label="코치에게 물을 말"><button class="btn pri" id="qmic" aria-label="말로 묻기" style="width:48px;padding:0;border-radius:24px">🎤</button><button class="btn pri" id="qsend">묻기</button></div>';
+  if (chat.length && chat[chat.length - 1].role === 'assistant') h += '<div class="lbl">이어서 묻기</div>' + coachFollow();
+  h += '<div class="row" style="margin-top:10px"><input id="q" class="grow" style="height:48px;border:1px solid #C9D2CB;border-radius:24px;padding:0 16px;font-size:16px;min-width:0" placeholder="상황을 말하거나 위에서 고르세요" aria-label="코치에게 물을 말"><button class="btn pri" id="qmic" aria-label="말로 묻기" style="width:48px;padding:0;border-radius:24px">🎤</button><button class="btn pri" id="qsend">묻기</button></div>';
   if (chat.length) h += '<button class="btn sm" id="qclear" style="margin-top:10px">대화 지우기</button>';
   h += '<p class="muted">메모: 라운드 중이면 지금 홀 거리와 친 샷, 내 클럽 거리를 함께 보냅니다. 답은 참고용입니다.</p>';
   $('#app').innerHTML = h;
-  document.querySelectorAll('[data-ex]').forEach(function (b) { b.onclick = function () { $('#q').value = b.dataset.ex; $('#q').focus(); }; });
+  function bindEx() {
+    document.querySelectorAll('[data-ex]').forEach(function (b) { b.onclick = function () { $('#q').value = b.dataset.ex; if (b.dataset.send) sendCoach(); else { $('#q').focus(); $('#q').scrollIntoView({ block: 'center' }); } }; });
+    document.querySelectorAll('[data-cst]').forEach(function (b) { b.onclick = function () { coachSt = coachSt === b.dataset.cst ? '' : b.dataset.cst; $('#cq').innerHTML = coachQuestions(); bindEx(); }; });
+  }
+  bindEx();
+  if (!RX) loadRx().then(function () { if (view === 'coach' && $('#cq')) { $('#cq').innerHTML = coachQuestions(); bindEx(); } }).catch(function () {});
   $('#qsend').onclick = sendCoach;
   $('#q').onkeydown = function (e) { if (e.key === 'Enter') sendCoach(); };
   $('#qmic').onclick = function () {
@@ -623,7 +625,7 @@ function coach() {
 }
 function sendCoach() {
   var q = ($('#q').value || '').trim(); if (!q) { $('#q').focus(); return; }
-  chat.push({ role: 'user', content: q }); coach(); $('#coachOut').textContent = '책에서 찾는 중…';
+  chat.push({ role: 'user', content: q }); coachSt = ''; coach(); $('#coachOut').textContent = '책에서 찾는 중…';
   var prev = chat.filter(function (m) { return m.role === 'user'; }).slice(-2).map(function (m) { return m.content; }).join(' ');
   var src = [];
   loadRx().catch(function () {}).then(function () { return bookContext(prev + (coachPin ? ' ' + coachPin.t : ''), coachPin); }).catch(function () { return { text: '', src: [] }; }).then(function (bc) {

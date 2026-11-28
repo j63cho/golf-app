@@ -118,3 +118,10 @@ nav.tabs button.on{color:var(--g);font-weight:700}
 .rxtoc{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .rxtoc a{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;color:var(--g);text-decoration:none;font-size:14px}
 .rxms{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:6px;font-size:.9em}
+
+/* 코치 질문 모음 */
+.qlist{display:grid;gap:6px;margin-bottom:8px}
+.qbtn{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;font-size:14px;line-height:1.45;color:var(--tx)}
+.qbtn b{display:block;color:var(--g);font-size:13px;margin-bottom:2px}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.qchips .chip{min-height:38px;padding:4px 10px;font-size:14px}
