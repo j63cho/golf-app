@@ -32,8 +32,12 @@
   function voices() { try { return SS.getVoices().filter(function (v) { return /^ko/i.test(v.lang); }); } catch (e) { return []; } }
   function voice() { var vs = voices(); for (var i = 0; i < vs.length; i++) if (vs[i].name === set.voice) return vs[i];
     for (i = 0; i < vs.length; i++) if (/premium|enhanced|고급/i.test(vs[i].name)) return vs[i]; return vs[0] || null; }
-  function say(t) { return new Promise(function (res, rej) { var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = set.rate || 0.95;
-    var v = voice(); if (v) u.voice = v; u.onend = function () { res(); };
+  // 아이폰: 무음 스위치가 켜져 있어도 들리게, 첫 누름 때 소리 없는 짧은 음을 한 번 틀어 소리 통로를 엶
+  var SIL = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==', unlocked = false, keep = [];
+  function unlock() { if (unlocked) return; unlocked = true; try { var a = new Audio(SIL); a.setAttribute('playsinline', ''); a.volume = 0.01; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+  function say(t) { return new Promise(function (res, rej) { var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = set.rate || 0.95; keep.push(u); if (keep.length > 5) keep.shift();
+    try { if (SS.paused) SS.resume(); } catch (e) {}
+    var v = voice(); if (v) u.voice = v; u.onstart = function () { if (R.started) R.started(); }; u.onend = function () { res(); };
     u.onerror = function (e) { (e.error === 'interrupted' || e.error === 'canceled') ? res() : rej(e); }; SS.speak(u); }); }
 
   // 읽을 덩어리: 제목·문단·목록 — 다른 덩어리를 품은 것과 단추·입력칸 안은 빼고
@@ -52,9 +56,12 @@
   function btn() { var g = document.getElementById('ttsGo'); g.textContent = R.on ? '❚❚ 멈춤' : '▶ 듣기'; g.classList.toggle('on', R.on); }
   function stop() { if (!R.on) return; R.on = false; R.run++; try { SS.cancel(); } catch (e) {} mark(null); btn(); }
   function read(from) {
-    try { SS.cancel(); } catch (e) {}
+    unlock();
+    try { if (SS.speaking || SS.pending) SS.cancel(); } catch (e) {}
     R.els = blocks(); if (!R.els.length) { stop(); return; }
     var run = ++R.run; R.on = true; btn();
+    var started = false; R.started = function () { started = true; };
+    setTimeout(function () { if (run === R.run && R.on && !started && !SS.speaking) hint(); }, 3500);
     (function next(k) {
       if (run !== R.run) return;
       if (k >= R.els.length) { stop(); return; }
@@ -64,6 +71,9 @@
       say(clean(el)).then(function () { next(k + 1); }, function () { if (run === R.run) stop(); });
     })(from || 0);
   }
+  function hint() { var t = document.createElement('div'); t.textContent = '소리가 안 나면: ① 아이폰 옆 무음 스위치를 끄고 ② 소리 크기를 올린 뒤 ③ 다시 눌러 주세요';
+    t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:6000;background:#18201B;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.5';
+    document.body.appendChild(t); setTimeout(function () { t.remove(); }, 7000); }
   document.getElementById('ttsGo').onclick = function () { R.on ? stop() : read(0); };
   document.getElementById('ttsSet').onclick = function () { stop(); sheet(); };
   // 읽는 중 다른 문단을 누르면 거기부터
@@ -89,7 +99,7 @@
       if (!b) return;
       if (b.dataset.rate) { set.rate = +b.dataset.rate; save(); sh.querySelectorAll('[data-rate]').forEach(function (x) { x.classList.toggle('on', x === b); }); }
       if (b.dataset.voice) { set.voice = b.dataset.voice; save(); sh.querySelectorAll('[data-voice]').forEach(function (x) { x.classList.toggle('on', x === b); }); }
-      try { SS.cancel(); } catch (x) {} say('공은 오른쪽 벙커를 피해서 그린 왼쪽을 노리세요.').catch(function () {});
+      unlock(); try { if (SS.speaking || SS.pending) SS.cancel(); } catch (x) {} say('공은 오른쪽 벙커를 피해서 그린 왼쪽을 노리세요.').catch(function () {});
     };
   }
 
