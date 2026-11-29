@@ -1,6 +1,6 @@
 /* 내 골프 — 인터넷이 끊겨도 앱 화면은 열리게 (지도 사진은 인터넷 필요) */
-var C = 'golf-v7';
-self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(['./', 'index.html', 'books.js', 'rx.js', 'rx.json', 'app.js', 'style.css', 'manifest.json', 'icon-180.png']); })); self.skipWaiting(); });
+var C = 'golf-v8';
+self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(['./', 'index.html', 'books.js', 'rx.js', 'rx.json', 'app.js', 'tts.js', 'style.css', 'manifest.json', 'icon-180.png']); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', function (e) {
   var u = e.request.url;
