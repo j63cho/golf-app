@@ -71,10 +71,13 @@
       say(clean(el)).then(function () { next(k + 1); }, function () { if (run === R.run) stop(); });
     })(from || 0);
   }
-  function hint() { var t = document.createElement('div'); t.textContent = '소리가 안 나면: ① 아이폰 옆 무음 스위치를 끄고 ② 소리 크기를 올린 뒤 ③ 다시 눌러 주세요';
+  var INAPP = /KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\//i.test(navigator.userAgent);
+  function hint(first) { var t = document.createElement('div');
+    t.textContent = INAPP ? '카카오톡 같은 앱 안의 화면에서는 읽어 주기 소리가 나지 않습니다. 오른쪽 아래 ⋯(또는 공유) → 「Safari로 열기」를 눌러 사파리에서 열어 주세요. (홈 화면에 추가도 사파리에서)'
+      : '소리가 안 나면: ① 아이폰 옆 무음 스위치를 끄고 ② 소리 크기를 올린 뒤 ③ 다시 눌러 주세요 (목소리 ' + voices().length + '개)';
     t.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom));z-index:6000;background:#18201B;color:#fff;padding:12px 14px;border-radius:12px;font-size:15px;line-height:1.5';
     document.body.appendChild(t); setTimeout(function () { t.remove(); }, 7000); }
-  document.getElementById('ttsGo').onclick = function () { R.on ? stop() : read(0); };
+  document.getElementById('ttsGo').onclick = function () { if (!R.on && INAPP) hint(); R.on ? stop() : read(0); };
   document.getElementById('ttsSet').onclick = function () { stop(); sheet(); };
   // 읽는 중 다른 문단을 누르면 거기부터
   document.addEventListener('click', function (e) {
