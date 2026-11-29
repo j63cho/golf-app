@@ -30,14 +30,14 @@
   var sh = document.createElement('div'); sh.id = 'ttsSheet'; document.body.appendChild(sh);
 
   function voices() { try { return SS.getVoices().filter(function (v) { return /^ko/i.test(v.lang); }); } catch (e) { return []; } }
-  function voice() { var vs = voices(); for (var i = 0; i < vs.length; i++) if (vs[i].name === set.voice) return vs[i];
-    for (i = 0; i < vs.length; i++) if (/premium|enhanced|고급/i.test(vs[i].name)) return vs[i]; return vs[0] || null; }
+  function voice() { var vs = voices(); for (var i = 0; i < vs.length; i++) if ((vs[i].voiceURI || vs[i].name) === set.voice) return vs[i];
+    for (i = 0; i < vs.length; i++) if (/premium|enhanced|고급/i.test(vs[i].name + ' ' + (vs[i].voiceURI || ''))) return vs[i]; return vs[0] || null; }
   // 아이폰: 무음 스위치가 켜져 있어도 들리게, 첫 누름 때 소리 없는 짧은 음을 한 번 틀어 소리 통로를 엶
   var SIL = 'data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==', unlocked = false, keep = [];
   function unlock() { if (unlocked) return; unlocked = true; try { var a = new Audio(SIL); a.setAttribute('playsinline', ''); a.volume = 0.01; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
   function say(t) { return new Promise(function (res, rej) { var u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = set.rate || 0.95; keep.push(u); if (keep.length > 5) keep.shift();
     try { if (SS.paused) SS.resume(); } catch (e) {}
-    var v = voice(); if (v) u.voice = v; u.onstart = function () { if (R.started) R.started(); }; u.onend = function () { res(); };
+    var v = voice(); if (v) { u.voice = v; u.lang = v.lang; } u.onstart = function () { if (R.started) R.started(); }; u.onend = function () { res(); };
     u.onerror = function (e) { (e.error === 'interrupted' || e.error === 'canceled') ? res() : rej(e); }; SS.speak(u); }); }
 
   // 읽을 덩어리: 제목·문단·목록 — 다른 덩어리를 품은 것과 단추·입력칸 안은 빼고
@@ -87,8 +87,8 @@
     var h = '<div class="in"><h3>읽어 주기 설정</h3><div class="lb">빠르기</div><div class="opts r">' +
       RATES.map(function (x) { return '<button data-rate="' + x[0] + '" class="' + (x[0] === r ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="lb">목소리 <span style="font-size:13px">(누르면 한 줄 들려 드립니다)</span></div><div class="opts">' +
-      (vs.length ? vs.map(function (v) { return '<button data-voice="' + v.name.replace(/"/g, '&quot;') + '" class="' + (cur && cur.name === v.name ? 'on' : '') + '">' +
-        v.name.replace(/\s*\(.*?\)\s*/g, ' ').trim() + (/premium|enhanced|고급/i.test(v.name) ? ' ★' : '') + '</button>'; }).join('')
+      (vs.length ? vs.map(function (v) { return '<button data-voice="' + (v.voiceURI || v.name).replace(/"/g, '&quot;') + '" class="' + (cur && (cur.voiceURI || cur.name) === (v.voiceURI || v.name) ? 'on' : '') + '">' +
+        v.name.replace(/\s*\(.*?\)\s*/g, ' ').trim() + (/premium|enhanced|고급/i.test(v.name + ' ' + (v.voiceURI || '')) ? ' ★' : '') + '</button>'; }).join('')
         : '<div class="note">이 기기에서 한국어 목소리를 찾지 못했습니다.</div>') + '</div>' +
       '<div class="note">★는 「고급」 목소리입니다. 아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 고급 목소리를 받으면 여기에 나옵니다.</div>' +
       '<button class="btn close">닫기</button></div>';
