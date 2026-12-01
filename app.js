@@ -303,7 +303,7 @@ function hole() {
   h += '<div style="text-align:center;margin:-4px 0 8px"><button class="btn sm" id="toHome">코스 바꾸기 · 라운드 마치기</button></div>';
   h += '<div class="dist"><div><span>앞</span><b class="num" id="dF">-</b></div><div class="mid"><span id="dCl">그린 중간</span><b class="num" id="dC">-</b></div><div><span>뒤</span><b class="num" id="dB">-</b></div></div>';
   var pin = H.pin || 'c';
-  h += '<div class="pinrow"><span class="muted">핀 위치</span>' + [['f', '앞핀'], ['c', '중핀'], ['b', '뒤핀']].map(function (x) { return '<button class="chip' + (pin === x[0] ? ' solid on' : '') + '" data-pin="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  h += '<div class="pinrow"><span class="muted">핀 위치</span>' + [['f', '앞핀'], ['c', '중핀'], ['b', '뒤핀']].map(function (x) { return '<button class="chip' + (pin === x[0] ? ' solid on' : '') + '" data-pin="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="plrow" id="pl"></div>';
   h += '<div class="muted" id="gps" style="margin-top:6px">위치 찾는 중…</div><div class="livep" id="live"></div><div class="hzrow" id="hz"></div>';
   h += '<div class="mapwrap' + (mapBig ? ' full' : '') + '" id="mapwrap"><div id="map"></div>' +
     '<div class="fs fstop"><button class="fsx" id="fsx" aria-label="지도 작게"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
@@ -398,9 +398,11 @@ function updateHole() {
   $('#gsrc').textContent = !gr ? '이 홀 그린 위치가 없습니다' : (gr.src === 'mine' ? '그린: 내가 찍은 위치 (가운데만)' : '그린: 지도 자료');
   $('#shots').innerHTML = '<span class="muted" style="border:0;padding:5px 0;background:none">이번 홀</span>' + (H.shots.length ? H.shots.map(function (s, i) { return '<button class="chip" data-land="' + i + '" style="min-height:40px;font-size:13px;padding:4px 9px"><b>' + (i + 1) + '</b> ' + esc(clubName(s.club)) + (s.d ? ' · <b class="num">' + s.d + '</b>' : '') + (s.c ? ' <span class="muted">(캐리 ' + s.c + ')</span>' : '') + '</button>'; }).join('') + '<span class="muted" style="border:0;background:none;padding:5px 0">샷을 누르면 떨어진 곳 찍기</span>' : '<span>아직 없음</span>');
   document.querySelectorAll('[data-land]').forEach(function (b) { b.onclick = function () { landIdx = +b.dataset.land; tapMode = 'land'; if ($('#tip')) $('#tip').textContent = (landIdx + 1) + '번째 샷: 공이 떨어진 곳을 지도에서 누르세요'; toast((landIdx + 1) + '번째 샷: 공이 처음 떨어진 곳을 지도에서 누르세요'); }; });
-  var rec = recommend(pd);
+  var pl = gr && pd ? playsLike(pd, far ? tee : p, gr.c) : null;
+  $('#pl').innerHTML = plHtml(pl);
+  var rec = recommend(pl ? pl.d : pd);
   /* 친 거리 → 남은 거리 → 추천 클럽 */
-  var nx = pd ? '남은 <b class="num">' + pd + '</b>' + (rec ? ' → <b>' + esc(rec.a.club) + '</b> <small>(평균 ' + rec.a.d + ')</small>' : '') : '';
+  var nx = pd ? '남은 <b class="num">' + pd + '</b>' + (pl ? ' <small>(체감 ' + pl.d + ')</small>' : '') + (rec ? ' → <b>' + esc(rec.a.club) + '</b> <small>(평균 ' + rec.a.d + ')</small>' : '') : '';
   $('#live').innerHTML = lt ? lt + (nx ? '<br>' + nx : '') : '';
   renderRxNow();
   if ($('#flive')) $('#flive').innerHTML = lt ? lt + (nx ? '<br>' + nx : '') : (nx ? '그린까지 ' + nx.replace('남은 ', '') : '');
@@ -621,11 +623,12 @@ function clubs() {
     '<div class="lbl">서버 주소</div><input id="aiUrl" class="num" style="width:100%;height:44px;border:1px solid #E2E6E0;border-radius:10px;padding:0 10px;font-size:16px" value="' + esc(ai.url) + '">' +
     '<div class="lbl">입장 코드 <small>· 이 아이폰에만 저장, 백업 파일에는 안 들어감</small></div><input id="aiCode" type="password" autocomplete="off" style="width:100%;height:44px;border:1px solid #E2E6E0;border-radius:10px;padding:0 10px;font-size:16px" value="' + esc(ai.code) + '" placeholder="Cloudflare CODES에 넣은 코드">' +
     '<button class="btn pri full" id="aiTest" style="margin-top:10px">Claude 연결 시험</button><div id="aiOut" class="muted" style="margin-top:8px"></div></div>';
-  h += '<div class="card"><b>라운드 중 화면 · 배터리</b><div class="row" style="justify-content:space-between;margin-top:8px"><span>홀 화면에서 화면 꺼지지 않게</span><button class="chip' + (S.awake === false ? '' : ' solid on') + '" id="awk" style="min-width:64px">' + (S.awake === false ? '끔' : '켬') + '</button></div><p class="muted">위치(GPS)는 홀 화면에서만 켜지고, 다른 화면이나 아이폰을 잠그면 꺼집니다. 화면 밝기를 조금 낮추면 배터리가 오래갑니다.</p>' +
+  h += '<div class="card"><b>라운드 중 화면 · 배터리</b><div class="row" style="justify-content:space-between;margin-top:8px"><span>홀 화면에서 화면 꺼지지 않게</span><button class="chip' + (S.awake === false ? '' : ' solid on') + '" id="awk" style="min-width:64px">' + (S.awake === false ? '끔' : '켬') + '</button></div><div class="row" style="justify-content:space-between;margin-top:8px"><span>체감 거리 (바람·기온·높낮이)</span><button class="chip' + (S.plOff ? '' : ' solid on') + '" id="plk" style="min-width:64px">' + (S.plOff ? '끔' : '켬') + '</button></div><p class="muted">위치(GPS)는 홀 화면에서만 켜지고, 다른 화면이나 아이폰을 잠그면 꺼집니다. 화면 밝기를 조금 낮추면 배터리가 오래갑니다.</p>' +
     '<div class="row" style="justify-content:space-between"><span>기록 보호 <small class="muted">(아이폰이 정리할 때 안 지우게)</small></span><b style="color:' + (S.persist ? '#1E5A3A' : '#8A5300') + '">' + (S.persist ? '켜짐 ✓' : '요청 못 함') + '</b></div>' + (S.persist ? '' : '<p class="muted">홈 화면 아이콘으로 열면 켜집니다. 그래도 라운드 뒤 백업을 꼭 해 주세요.</p>') + '</div>';
   h += '<div class="card muted">다음 단계에서 넣을 것: 그린 주변 도우미 화면, 스윙 카메라</div>';
   $('#app').innerHTML = h;
   $('#awk').onclick = function () { S.awake = S.awake === false; save(); clubs(); };
+  $('#plk').onclick = function () { S.plOff = !S.plOff; save(); clubs(); };
   $('#aiTest').onclick = function () {
     S.ai = { url: $('#aiUrl').value.trim().replace(/\/+$/, ''), code: $('#aiCode').value.trim() }; save();
     var out = $('#aiOut'); out.textContent = '묻는 중…';

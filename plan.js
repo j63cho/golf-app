@@ -35,12 +35,14 @@ function situation() {
   var onGreen = gr.poly ? inPoly(from, gr.poly) : meters(from, gr.c) < 12;
   var inBunker = o && o.hz && o.hz.some(function (h) { return h.t === 'b' && inPoly(from, h.pts); });
   var prevH = n > 1 && r.holes[n - 1], prev = prevH && prevH.done ? prevH.score - prevH.par : 0;
-  var names = [], label = '';
+  var names = [], label = '', tip = '';
   var hzTxt = function (h) { return (h.t === 'w' ? '물 ' : '벙커 ') + h.side + ' 앞 ' + h.f; };
   if (onGreen) { label = '그린 위 · 퍼팅'; names = ['거리별 목표', '오르막·내리막·옆 경사']; }
   else if (inBunker) { label = '벙커 안 · 그린까지 ' + pd; names = pd < 60 ? ['그린 옆 벙커', '벙커 거리 조절'] : ['페어웨이 벙커', '트러블에 빠졌을 때 먼저 할 일']; }
   else if (shotNo === 0) {
     label = '티샷 · ' + (far || !p ? '티에서 ' : '') + '그린까지 ' + pd + (hz[0] ? ' · ' + hzTxt(hz[0]) : '');
+    var tp = par !== 3 && typeof teePattern === 'function' ? teePattern() : null;
+    if (tp) tip = '내 티샷 ' + tp.n + '번 중 ' + tp.side + ' 미스 ' + tp.pct + '% → ' + tp.aim;
     if (prev >= 2) names.push('큰 실수 뒤 / 더블보기 신호');
     if (par === 3) { if (water.length) names.push('한쪽에 OB나 물이 있는 홀'); names.push('파3'); names.push('핀 위치에 따라 겨냥'); }
     else {
@@ -59,19 +61,20 @@ function situation() {
   else { label = '긴 샷 · 핀까지 ' + pd + (hz[0] ? ' · ' + hzTxt(hz[0]) : ''); names = [par === 5 && shotNo === 1 ? '파5 두 번째 샷' : '페어웨이 우드 셋업과 미스', inFront(water).length ? '레이업 할 때' : '하이브리드에서 뒤땅·탑볼이 번갈아']; }
   var seen = {}, items = [];
   names.forEach(function (nm) { var it = rxBySit(nm); if (it && !seen[nm]) { seen[nm] = 1; items.push(it); } });
-  return { label: label, items: items.slice(0, 3) };
+  return { label: label, tip: tip, items: items.slice(0, 3) };
 }
 var rxNowKey = '', rxLoading = false;
 function renderRxNow() {
   var box = $('#rxNow'); if (!box) return;
   if (!RX) { if (!rxLoading) { rxLoading = true; loadRx().then(function () { rxLoading = false; renderRxNow(); }).catch(function () { rxLoading = false; }); } return; }
   var s = situation();
-  var key = s ? s.label + '|' + s.items.map(function (i) { return i.sit; }).join('|') + rxLevel() : '';
+  var key = s ? s.label + (s.tip || '') + '|' + s.items.map(function (i) { return i.sit; }).join('|') + rxLevel() : '';
   if (key === rxNowKey && box.innerHTML) return; rxNowKey = key;
   if (!s || !s.items.length) { box.innerHTML = ''; return; }
   var it = s.items[0], a = rxAns(it), lv = rxLevel();
   var h = '<div class="rxnow"><div class="row" style="justify-content:space-between"><b>📋 지금 처방</b><span class="pill">' + lv + '타 깨기</span></div>';
   h += '<div class="muted" style="margin:2px 0 6px">' + esc(s.label) + '</div>';
+  if (s.tip) h += '<div class="voice" style="margin:0 0 6px;padding:7px 10px">🎯 ' + esc(s.tip) + '</div>';
   h += '<button class="rxnt" data-rxi="' + RX.items.indexOf(it) + '">' + esc(it.sit) + ' ›</button>';
   h += '<dl class="rxans" style="margin-top:6px">' + [['할 것', a.do], ['생각할 말', a.say]].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>';
   if (s.items.length > 1) h += '<div class="qchips">' + s.items.slice(1).map(function (x) { return '<button class="chip" data-rxi="' + RX.items.indexOf(x) + '">' + esc(x.sit) + '</button>'; }).join('') + '</div>';
@@ -95,7 +98,8 @@ function makePlan(c, n) {
   return loadRx().catch(function () {}).then(function () {
     var lv = rxLevel(), sys = BOOK + (typeof rxSystem === 'function' ? rxSystem('홀 공략 계획 ' + (parOf(c.id, n) === 3 ? '파3' : '티샷 도그레그 물 벙커')) : '') +
       '\n\n[이번 일] 아래 홀 정보와 사용자 클럽 거리로 「이 홀 공략 메모」를 쓴다. 꼭 4줄, 줄마다 45자 안팎:\n① 티샷: 클럽과 겨냥(피할 쪽·보낼 곳, 야드)\n② 두 번째 샷: 남는 거리와 클럽 또는 레이업 자리\n③ 그린 주변: 주의할 것\n④ 목표: ' + lv + '타 깨기 기준 이 홀 목표 점수와 한마디\n홀 정보에 없는 것(나무·OB·경사·바람)은 지어내지 말 것. 거리는 야드. 머리말·출처 줄 없이 4줄만.';
-    var msg = '[홀 정보]\n' + f + '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기';
+    var tp = typeof teePattern === 'function' ? teePattern() : null;
+    var msg = '[홀 정보]\n' + f + '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기' + (tp ? '\n[내 티샷 버릇] ' + tp.n + '번 중 ' + tp.side + ' 미스 ' + tp.pct + '%' : '');
     return askClaude([{ role: 'user', content: msg }], { system: sys, max_tokens: 400 });
   }).then(function (t) {
     S.plans = S.plans || {}; S.plans[c.id] = S.plans[c.id] || {};
