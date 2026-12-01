@@ -217,7 +217,7 @@ function go(v) {
   if (v !== 'hole') { stopGPS(); document.body.classList.remove('mapfull'); }
   if ((v === 'hole' || v === 'end') && S.cur) wakeOn(); else wakeOff();
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === v || (v === 'hole' || v === 'end') && b.dataset.go === 'home'); });
-  ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen })[v]();
+  ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen, swing: swingScreen })[v]();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#tabs button').forEach(function (b) {
@@ -584,6 +584,7 @@ function bindBackup() {
 function stats() {
   var rs = S.rounds.filter(function (r) { return roundSum(r).played >= 9; });
   var h = '<div class="head"><div class="grow"><div class="sub">저장된 라운드 ' + S.rounds.length + '개</div><h1>분석</h1></div></div>';
+  h += '<button class="course" id="toSwing" style="border:2px solid var(--g)"><span class="ab" style="font-size:20px">🎥</span><span class="grow"><b style="font-size:16px">스윙 분석</b><br><span class="muted">폰 카메라로 찍으면 관절·템포를 재고 Claude가 고칠 점을 알려 줌</span></span><span class="muted">›</span></button>';
   var last = rs.slice(-3);
   if (last.length) {
     var a = { putts: 0, fw: 0, fwN: 0, gir: 0, ud: 0, udN: 0, played: 0, score: 0, dbl: 0, bog: 0 };
@@ -602,7 +603,7 @@ function stats() {
   if (tn) h += '<div class="card"><b>티샷 방향</b> <span class="muted">파4·파5 ' + tn + '번</span><div class="row num" style="margin-top:8px;height:30px;border-radius:8px;overflow:hidden;gap:0;font-weight:700;font-size:13px">' + [['L', '#DCE6DF', '#18201B'], ['F', '#1E5A3A', '#fff'], ['R', '#F3D9B5', '#6B3F00']].map(function (x) { var p = Math.round(tf[x[0]] / tn * 100); return p ? '<div style="width:' + p + '%;height:30px;background:' + x[1] + ';color:' + x[2] + ';display:flex;align-items:center;justify-content:center">' + p + '%</div>' : ''; }).join('') + '</div><div class="grid g3 muted" style="text-align:center;margin-top:4px"><span>왼쪽</span><span>페어웨이</span><span>오른쪽</span></div></div>';
   h += lossCard();
   h += '<div class="card"><b>클럽별 실제 거리</b> <span class="muted">야드 · 코스 샷 + 연습장 숫자</span><table class="t" style="margin-top:6px"><tr><th>클럽</th><th>캐리</th><th>런</th><th>총</th><th>기록</th></tr>' + S.bag.map(function (k) { var s = shotStats(k.id); return '<tr><td class="num">' + esc(k.name) + '</td><td class="num">' + (s.carry || '-') + '</td><td class="num">' + (s.run != null ? s.run : '-') + '</td><td class="num"><b>' + (s.avg || '-') + '</b></td><td class="num muted">' + s.n + '</td></tr>'; }).join('') + '</table><p class="muted">평균 = 최근 10개 중 위아래 2개씩 빼고 6개 (「80타 깨기」 4장). 10개 전에는 모두의 평균.</p></div>';
-  $('#app').innerHTML = h; bindLoss();
+  $('#app').innerHTML = h; bindLoss(); $('#toSwing').onclick = function () { go('swing'); };
 }
 
 /* ---------- 6. 거리표 ---------- */

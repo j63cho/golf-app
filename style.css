@@ -171,3 +171,7 @@ body.mapfull nav.tabs{display:none}
 .lossr{padding:6px 0;border-top:1px solid #EEF1EC}
 .lossb{height:8px;background:#EEF1EC;border-radius:4px;overflow:hidden;margin-top:4px}
 .lossb i{display:block;height:100%;background:var(--g)}
+.howto{margin:8px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
+.swk{border:0;padding:0;background:none;border-radius:10px;overflow:hidden}
+.swk img,.swc{width:100%;display:block;border-radius:10px}
+.swm{padding:7px 0;border-top:1px solid #EEF1EC}
