@@ -168,3 +168,6 @@ body.mapfull nav.tabs{display:none}
 .plrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:8px;background:#EEF4F0;border-radius:10px;padding:7px 10px;font-size:13px}
 .pll{font-size:14px;color:var(--g);font-weight:700}
 .pll b{font-size:20px}
+.lossr{padding:6px 0;border-top:1px solid #EEF1EC}
+.lossb{height:8px;background:#EEF1EC;border-radius:4px;overflow:hidden;margin-top:4px}
+.lossb i{display:block;height:100%;background:var(--g)}
