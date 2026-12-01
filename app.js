@@ -44,13 +44,16 @@ function today() { var d = new Date(); return (d.getMonth() + 1) + '월 ' + d.ge
 
 /* ---------- GPS ---------- */
 var G = null, watchId = null;
+var gpsErr = 0;
 function startGPS() {
   if (watchId != null || !navigator.geolocation) return;
   watchId = navigator.geolocation.watchPosition(function (p) {
-    G = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: Date.now() };
+    G = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: Date.now() }; gpsErr = 0;
     if (view === 'hole') updateHole();
   }, function (e) {
-    toast(e.code === 1 ? '위치 사용을 허락해 주세요: 설정 → 사파리 → 위치' : '위치를 아직 못 찾았습니다');
+    gpsErr = e.code;
+    if (e.code === 1) stopGPS();   /* 허락 안 됨: 다음에 홀 화면을 열 때 다시 물어봄 */
+    if (view === 'hole') updateHole();
   }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
 function stopGPS() { if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId); watchId = null; }
@@ -216,10 +219,26 @@ function go(v) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#tabs button').forEach(function (b) {
-  b.addEventListener('click', function () { var v = b.dataset.go; if (v === 'home' && S.cur) v = 'hole'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
+  b.addEventListener('click', function () { var v = b.dataset.go; if (v === 'home' && S.cur && view !== 'hole') v = 'hole'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
 });
 
 /* ---------- 1. 코스 선택 ---------- */
+var nearPos = null, nearTried = false;
+function findNear(ask) {
+  if (!navigator.geolocation) return;
+  if ($('#nearOut')) $('#nearOut').textContent = '위치를 찾는 중…';
+  navigator.geolocation.getCurrentPosition(function (q) {
+    nearPos = [q.coords.latitude, q.coords.longitude];
+    var best = COURSES.slice().sort(function (a, b) { return meters(nearPos, a.c) - meters(nearPos, b.c); })[0], mi = meters(nearPos, best.c) / 1609;
+    if (mi < 1.5 && !S.cur) { S.pick.course = best.id; save(); }
+    if (view !== 'home') return;
+    home();
+    $('#nearOut').innerHTML = mi < 1.5 ? '📍 지금 <b>' + esc(best.name) + '</b>에 계신 것 같아 골랐습니다' : '가장 가까운 곳: <b>' + esc(best.name) + '</b> (' + mi.toFixed(1) + '마일)';
+  }, function (e) {
+    if (!ask) return;
+    if ($('#nearOut')) $('#nearOut').innerHTML = e.code === 1 ? '<span style="color:#8A5300">위치 허락이 꺼져 있습니다. 아이폰 <b>설정 → 개인정보 보호 및 보안 → 위치 서비스 → Safari 웹사이트 → 앱을 사용하는 동안</b>으로 바꿔 주세요.</span>' : '위치를 찾지 못했습니다. 잠시 뒤 다시 눌러 주세요.';
+  }, { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 });
+}
 function home() {
   var p = S.pick, h = '';
   h += '<div class="head"><div class="grow"><div class="sub">' + today() + '</div><h1>오늘 라운드</h1></div></div>' + backupNag();
@@ -227,10 +246,10 @@ function home() {
     var cc = course(S.cur.course);
     h += '<div class="card"><b>진행 중: ' + esc(cc.name) + '</b> <span class="muted">' + S.cur.hole + '번 홀</span><div class="row" style="margin-top:10px"><button class="btn pri grow" id="resume">이어서 하기</button><button class="btn" id="quit">라운드 마치기</button></div></div>';
   }
-  h += '<div class="lbl">버겐 카운티 퍼블릭 코스</div>';
+  h += '<div class="row" style="justify-content:space-between;align-items:flex-end"><div class="lbl">버겐 카운티 퍼블릭 코스</div><button class="btn sm" id="near">📍 가까운 골프장</button></div><div class="muted" id="nearOut" style="margin-bottom:6px"></div>';
   COURSES.forEach(function (c) {
     var o = S.osm[c.id];
-    h += '<button class="course' + (p.course === c.id ? ' on' : '') + '" data-c="' + c.id + '"><span class="ab num">' + c.ab + '</span><span class="grow"><b style="font-size:16px">' + esc(c.name) + '</b><br><span class="muted">' + c.town + ' · ' + (c.id === 'rockleigh' ? '27홀 (9홀 두 개 고르기)' : c.holes + '홀') + (o ? ' · 지도 자료 ' + o.n + '홀' : '') + '</span></span></button>';
+    h += '<button class="course' + (p.course === c.id ? ' on' : '') + '" data-c="' + c.id + '"><span class="ab num">' + c.ab + '</span><span class="grow"><b style="font-size:16px">' + esc(c.name) + '</b><br><span class="muted">' + c.town + ' · ' + (c.id === 'rockleigh' ? '27홀 (9홀 두 개 고르기)' : c.holes + '홀') + (o ? ' · 지도 자료 ' + o.n + '홀' : '') + (nearPos ? ' · <b>' + (meters(nearPos, c.c) / 1609).toFixed(1) + '마일</b>' : '') + '</span></span></button>';
   });
   if (p.course === 'rockleigh') {
     h += '<div class="lbl">Rockleigh 9홀 두 개</div><div class="grid g3">' + ['레드+화이트', '화이트+블루', '블루+레드'].map(function (x) { return '<button class="chip' + ((p.nines || '레드+화이트') === x ? ' on' : '') + '" data-n="' + x + '">' + x + '</button>'; }).join('') + '</div>';
@@ -243,6 +262,11 @@ function home() {
   document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { S.pick.tee = b.dataset.t; save(); home(); }; });
   document.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { S.pick.nines = b.dataset.n; save(); home(); }; });
   $('#start').onclick = startRound; bindNag();
+  $('#near').onclick = function () { findNear(true); };
+  if (!nearPos && !nearTried && navigator.permissions && navigator.permissions.query) {
+    nearTried = true; /* 위치를 이미 허락했으면 저절로 */
+    navigator.permissions.query({ name: 'geolocation' }).then(function (st) { if (st.state === 'granted') findNear(false); }).catch(function () {});
+  }
   if (S.cur) { $('#resume').onclick = function () { go('hole'); }; $('#quit').onclick = function () { if (confirm('이 라운드를 마치고 저장할까요?')) finishRound(); }; }
 }
 function startRound() {
@@ -271,6 +295,7 @@ function hole() {
   startGPS(); meM = null; tapM = null; hzL = null; hzKey = '';
   var r = S.cur, n = r.hole, c = course(r.course), H = r.holes[n], par = parOf(c.id, n), tot = totalTo(n - 1);
   var h = '<div class="head"><button class="btn sm" id="prev" aria-label="이전 홀">‹</button><div class="grow" style="text-align:center"><h1>' + n + '번 홀</h1><div class="sub">파' + par + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</div></div><span class="pill" style="padding:6px 9px">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span><button class="btn sm" id="next" aria-label="다음 홀">›</button></div>';
+  h += '<div style="text-align:center;margin:-4px 0 8px"><button class="btn sm" id="toHome">코스 바꾸기 · 라운드 마치기</button></div>';
   h += '<div class="dist"><div><span>앞</span><b class="num" id="dF">-</b></div><div class="mid"><span>그린 중간</span><b class="num" id="dC">-</b></div><div><span>뒤</span><b class="num" id="dB">-</b></div></div>';
   h += '<div class="muted" id="gps" style="margin-top:6px">위치 찾는 중…</div><div class="hzrow" id="hz"></div>';
   h += '<div class="mapwrap"><div id="map" class="' + (mapBig ? 'big' : '') + '"></div><button class="mapbtn" id="big" aria-label="지도 크게 보기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '지도를 누르면 그곳까지 · 그곳에서 그린까지 거리') + '</div></div>';
@@ -290,6 +315,7 @@ function hole() {
   $('#shot').onclick = recordShot;
   $('#undo').onclick = function () { if (H.shots.length && confirm('마지막 샷을 지울까요?')) { H.shots.pop(); if (H.shots.length) delete H.shots[H.shots.length - 1].d; save(); hole(); } };
   $('#fin').onclick = function () { go('end'); };
+  $('#toHome').onclick = function () { go('home'); };
   drawMap();
   updateHole();
 }
@@ -324,11 +350,16 @@ var meM = null, tapM = null;
 function updateHole() {
   if (!S.cur || view !== 'hole' || !$('#dC')) return;
   var r = S.cur, n = r.hole, c = course(r.course), H = r.holes[n], gr = greenOf(c.id, n), p = here();
-  var d = greenDist(gr, p);
+  /* 코스에서 멀리 있으면(집 등) 내 위치 대신 티에서 잰 거리 */
+  var o = S.osm[c.id] && S.osm[c.id].holes[n], far = p && gr && meters(p, gr.c) > 1500;
+  var tee = o && o.line ? o.line[0] : null;
+  var d = greenDist(gr, far ? tee : p);
   $('#dF').textContent = d && d.f != null ? d.f : '-';
   $('#dC').textContent = d ? d.c : '-';
   $('#dB').textContent = d && d.b != null ? d.b : '-';
-  $('#gps').textContent = !p ? '위치 찾는 중… (하늘이 트인 곳에서 더 정확)' : gpsAge() > 15000 ? '위치 새로 찾는 중…' : ('위치 정확도 ±' + Math.round(G.acc * YD) + '야드' + (G.acc > 20 ? ' — 아직 부정확해요, 잠시 기다려 주세요' : ''));
+  $('#gps').innerHTML = gpsErr === 1 ? '<span style="color:#8A5300"><b>위치 허락이 꺼져 있습니다.</b> 아이폰 <b>설정 → 개인정보 보호 및 보안 → 위치 서비스</b>를 켜고, 그 안의 <b>Safari 웹사이트 → 앱을 사용하는 동안</b>, <b>정확한 위치 켬</b>으로 바꾼 뒤 앱을 다시 열어 주세요.</span>' :
+    far ? '<span style="color:#8A5300">지금 코스 밖에 있습니다 (그린까지 약 ' + (meters(p, gr.c) / 1609).toFixed(1) + '마일). 위 숫자는 <b>티에서 잰 거리</b>입니다.</span>' :
+    !p ? (gpsErr ? '위치를 아직 못 찾았습니다 — 하늘이 트인 곳으로 가 보세요' : '위치 찾는 중… (하늘이 트인 곳에서 더 정확)') : gpsAge() > 15000 ? '위치 새로 찾는 중…' : ('위치 정확도 ±' + Math.round(G.acc * YD) + '야드' + (G.acc > 20 ? ' — 아직 부정확해요, 잠시 기다려 주세요' : ''));
   showHazards(c, n, gr, p);
   $('#gsrc').textContent = !gr ? '이 홀 그린 위치가 없습니다' : (gr.src === 'mine' ? '그린: 내가 찍은 위치 (가운데만)' : '그린: 지도 자료');
   $('#shots').innerHTML = '<span class="muted" style="border:0;padding:5px 0;background:none">이번 홀</span>' + (H.shots.length ? H.shots.map(function (s, i) { return '<button class="chip" data-land="' + i + '" style="min-height:40px;font-size:13px;padding:4px 9px"><b>' + (i + 1) + '</b> ' + esc(clubName(s.club)) + (s.d ? ' · <b class="num">' + s.d + '</b>' : '') + (s.c ? ' <span class="muted">(캐리 ' + s.c + ')</span>' : '') + '</button>'; }).join('') + '<span class="muted" style="border:0;background:none;padding:5px 0">샷을 누르면 떨어진 곳 찍기</span>' : '<span>아직 없음</span>');
@@ -336,9 +367,9 @@ function updateHole() {
   var rec = recommend(d && d.c);
   $('#rec').innerHTML = rec ? '<div class="row"><span class="pill dark">추천</span><b style="font-size:17px">' + esc(rec.a.club) + '</b><span class="muted grow" style="text-align:right">평균 <b class="num">' + rec.a.d + '</b> · ' + rec.a.src + '</span></div>' + (rec.b ? '<div class="row muted" style="margin-top:6px"><span class="pill">2순위</span><span><b style="color:#18201B">' + esc(rec.b.club) + '</b> ' + rec.b.d + ' — 핀이 뒤쪽이거나 앞이 위험할 때</span></div>' : '') : '<span class="muted">클럽 추천: 거리표에 내 클럽 거리를 넣거나 샷이 쌓이면 나옵니다.</span>';
   if (map && window.L) {
-    if (p) { if (!meM) meM = L.circleMarker(p, { radius: 8, color: '#1E5A3A', fillColor: '#fff', fillOpacity: 1, weight: 3 }); meM.setLatLng(p); if (!map.hasLayer(meM)) meM.addTo(map); }
+    if (p && !far) { if (!meM) meM = L.circleMarker(p, { radius: 8, color: '#1E5A3A', fillColor: '#fff', fillOpacity: 1, weight: 3 }); meM.setLatLng(p); if (!map.hasLayer(meM)) meM.addTo(map); }
     if (tapPt) {
-      var a = p ? yards(p, tapPt) : null, b = gr ? yards(tapPt, gr.c) : null;
+      var from = far ? tee : p, a = from ? yards(from, tapPt) : null, b = gr ? yards(tapPt, gr.c) : null;
       if (!tapM) tapM = L.circleMarker(tapPt, { radius: 8, color: '#fff', fillColor: '#F0B44C', fillOpacity: 1, weight: 3 });
       tapM.setLatLng(tapPt).unbindTooltip().bindTooltip((a != null ? '여기까지 ' + a : '') + (b != null ? ' · 그린까지 ' + b : ''), { permanent: true, direction: 'top', className: 'lbtag' });
       if (!map.hasLayer(tapM)) tapM.addTo(map);
