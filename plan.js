@@ -1,0 +1,132 @@
+/* 내 골프 — ① GPS 상황 처방: 지금 자리(티·세컨·그린 옆·벙커·그린 위)와 앞의 물·벙커를 보고 처방 카드를 골라 줌
+              ② 홀 공략 메모: 지도 자료(길이·꺾임·벙커·물)로 Claude가 홀마다 한 번 써서 이 아이폰에 저장 */
+
+function inPoly(pt, poly) {
+  var x = pt[1], y = pt[0], ins = false;
+  for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    var xi = poly[i][1], yi = poly[i][0], xj = poly[j][1], yj = poly[j][0];
+    if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / ((yj - yi) || 1e-12) + xi)) ins = !ins;
+  }
+  return ins;
+}
+function rxBySit(name) { return RX ? RX.items.filter(function (it) { return it.sit === name; })[0] : null; }
+/* 홀이 꺾이는 방향과 정도 (지도 자료의 홀 선으로) */
+function dogleg(o) {
+  if (!o || !o.line || o.line.length < 3) return null;
+  var a = o.line[0], m = o.line[Math.floor(o.line.length / 2)], b = o.line[o.line.length - 1];
+  var v1 = xy(m, a), v2 = xy(b, m), cr = v1[0] * v2[1] - v1[1] * v2[0], dt = v1[0] * v2[0] + v1[1] * v2[1];
+  var ang = Math.abs(Math.atan2(cr, dt) * 180 / Math.PI);
+  return ang < 18 ? null : { side: cr > 0 ? '왼쪽' : '오른쪽', ang: Math.round(ang) };
+}
+
+/* ---------- ① 지금 상황 → 처방 ---------- */
+function situation() {
+  var r = S.cur; if (!r) return null;
+  var n = r.hole, c = course(r.course), H = r.holes[n], par = parOf(c.id, n), gr = greenOf(c.id, n), p = here();
+  var o = S.osm[c.id] && S.osm[c.id].holes[n], tee = o && o.line ? o.line[0] : null;
+  var far = p && gr && meters(p, gr.c) > 1500, from = (!p || far) ? tee : p;
+  if (!gr || !from) return null;
+  var d = greenDist(gr, from), pin = H.pin || 'c', pd = d.c;
+  if (pin === 'f' && d.f != null) pd = Math.round((d.f + d.c) / 2);
+  if (pin === 'b' && d.b != null) pd = Math.round((d.b + d.c) / 2);
+  var shotNo = H.shots.length, hz = hazardsAhead(c.id, n, from, gr.c);
+  var water = hz.filter(function (h) { return h.t === 'w'; }), bunk = hz.filter(function (h) { return h.t === 'b'; });
+  var inFront = function (list) { return list.filter(function (h) { return h.f < pd; }); };
+  var onGreen = gr.poly ? inPoly(from, gr.poly) : meters(from, gr.c) < 12;
+  var inBunker = o && o.hz && o.hz.some(function (h) { return h.t === 'b' && inPoly(from, h.pts); });
+  var prevH = n > 1 && r.holes[n - 1], prev = prevH && prevH.done ? prevH.score - prevH.par : 0;
+  var names = [], label = '';
+  var hzTxt = function (h) { return (h.t === 'w' ? '물 ' : '벙커 ') + h.side + ' 앞 ' + h.f; };
+  if (onGreen) { label = '그린 위 · 퍼팅'; names = ['거리별 목표', '오르막·내리막·옆 경사']; }
+  else if (inBunker) { label = '벙커 안 · 그린까지 ' + pd; names = pd < 60 ? ['그린 옆 벙커', '벙커 거리 조절'] : ['페어웨이 벙커', '트러블에 빠졌을 때 먼저 할 일']; }
+  else if (shotNo === 0) {
+    label = '티샷 · ' + (far || !p ? '티에서 ' : '') + '그린까지 ' + pd + (hz[0] ? ' · ' + hzTxt(hz[0]) : '');
+    if (prev >= 2) names.push('큰 실수 뒤 / 더블보기 신호');
+    if (par === 3) { if (water.length) names.push('한쪽에 OB나 물이 있는 홀'); names.push('파3'); names.push('핀 위치에 따라 겨냥'); }
+    else {
+      if (n === 1) names.push('첫 홀 티샷, 긴장됨');
+      var land = hz.filter(function (h) { return h.f > 140 && h.f < 290; });
+      if (land.some(function (h) { return h.t === 'w'; })) names.push('한쪽에 OB나 물이 있는 홀');
+      if (land.some(function (h) { return h.t === 'b'; })) names.push('페어웨이가 좁거나 위험한 홀');
+      if (dogleg(o)) names.push('도그레그 홀');
+      if (par === 4 && pd <= 310) names.push('짧은 파4');
+      names.push('홀 공략 계획');
+    }
+  }
+  else if (pd < 30) { label = '그린 옆 · 핀까지 ' + pd; names = ['그린 옆, 어떤 샷을 고를까', inFront(bunk).length ? '앞에 벙커나 둔덕' : (pin !== 'c' ? '핀 위치별 어프로치' : '라이 읽기')]; }
+  else if (pd <= 100) { label = '웨지 거리 · 핀까지 ' + pd + (hz[0] ? ' · ' + hzTxt(hz[0]) : ''); names = ['애매한 거리 (30~100m)', inFront(hz).length ? '앞에 벙커나 둔덕' : '좋은 퍼트를 남기는 법(그린 밖에서)']; }
+  else if (pd <= 200) { label = '세컨샷 · 핀까지 ' + pd + (hz[0] ? ' · ' + hzTxt(hz[0]) : ''); names = ['아이언 클럽 고르기', inFront(water).length ? '레이업 할 때' : (pin !== 'c' ? '핀 위치에 따라 겨냥' : '아이언 셋업')]; }
+  else { label = '긴 샷 · 핀까지 ' + pd + (hz[0] ? ' · ' + hzTxt(hz[0]) : ''); names = [par === 5 && shotNo === 1 ? '파5 두 번째 샷' : '페어웨이 우드 셋업과 미스', inFront(water).length ? '레이업 할 때' : '하이브리드에서 뒤땅·탑볼이 번갈아']; }
+  var seen = {}, items = [];
+  names.forEach(function (nm) { var it = rxBySit(nm); if (it && !seen[nm]) { seen[nm] = 1; items.push(it); } });
+  return { label: label, items: items.slice(0, 3) };
+}
+var rxNowKey = '', rxLoading = false;
+function renderRxNow() {
+  var box = $('#rxNow'); if (!box) return;
+  if (!RX) { if (!rxLoading) { rxLoading = true; loadRx().then(function () { rxLoading = false; renderRxNow(); }).catch(function () { rxLoading = false; }); } return; }
+  var s = situation();
+  var key = s ? s.label + '|' + s.items.map(function (i) { return i.sit; }).join('|') + rxLevel() : '';
+  if (key === rxNowKey && box.innerHTML) return; rxNowKey = key;
+  if (!s || !s.items.length) { box.innerHTML = ''; return; }
+  var it = s.items[0], a = rxAns(it), lv = rxLevel();
+  var h = '<div class="rxnow"><div class="row" style="justify-content:space-between"><b>📋 지금 처방</b><span class="pill">' + lv + '타 깨기</span></div>';
+  h += '<div class="muted" style="margin:2px 0 6px">' + esc(s.label) + '</div>';
+  h += '<button class="rxnt" data-rxi="' + RX.items.indexOf(it) + '">' + esc(it.sit) + ' ›</button>';
+  h += '<dl class="rxans" style="margin-top:6px">' + [['할 것', a.do], ['생각할 말', a.say]].filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('') + '</dl>';
+  if (s.items.length > 1) h += '<div class="qchips">' + s.items.slice(1).map(function (x) { return '<button class="chip" data-rxi="' + RX.items.indexOf(x) + '">' + esc(x.sit) + '</button>'; }).join('') + '</div>';
+  box.innerHTML = h + '</div>';
+  box.querySelectorAll('[data-rxi]').forEach(function (b) { b.onclick = function () { rxView.mode = 'find'; rxView.q = ''; rxView.st = ''; rxView.open = +b.dataset.rxi; go('rx'); setTimeout(function () { var el = document.querySelector('[data-close="' + rxView.open + '"]'); if (el) { el.scrollIntoView({ block: 'start' }); window.scrollBy(0, -8); } }, 400); }; });
+}
+
+/* ---------- ② 홀 공략 메모 (Claude가 한 번 쓰고 저장) ---------- */
+function holeFacts(c, n) {
+  var o = S.osm[c.id] && S.osm[c.id].holes[n], gr = greenOf(c.id, n);
+  if (!o || !o.line || !gr) return null;
+  var tee = o.line[0], d = greenDist(gr, tee), par = parOf(c.id, n), dl = dogleg(o);
+  var hz = hazardsAhead(c.id, n, tee, gr.c);
+  var t = [c.name + ' ' + n + '번 홀, 파' + par + ', 티(지도 자료의 티 자리)에서 그린 가운데까지 ' + d.c + '야드' + (d.f != null ? ' (그린 앞 ' + d.f + ', 뒤 ' + d.b + ', 그린 깊이 약 ' + (d.b - d.f) + '야드)' : '')];
+  t.push(dl ? '홀이 ' + dl.side + '으로 약 ' + dl.ang + '도 꺾임(도그레그)' : '홀은 거의 곧음');
+  t.push(hz.length ? '공 가는 길의 위험(티에서 잰 거리): ' + hz.map(function (h) { return (h.t === 'w' ? '물' : '벙커') + ' ' + h.side + ' 앞 ' + h.f + '·넘기 ' + h.b; }).join(', ') : '지도 자료에 공 가는 길의 벙커·물 없음');
+  return t.join('\n');
+}
+function makePlan(c, n) {
+  var f = holeFacts(c, n); if (!f) return Promise.reject(new Error('지도 자료에 이 홀이 없습니다'));
+  return loadRx().catch(function () {}).then(function () {
+    var lv = rxLevel(), sys = BOOK + (typeof rxSystem === 'function' ? rxSystem('홀 공략 계획 ' + (parOf(c.id, n) === 3 ? '파3' : '티샷 도그레그 물 벙커')) : '') +
+      '\n\n[이번 일] 아래 홀 정보와 사용자 클럽 거리로 「이 홀 공략 메모」를 쓴다. 꼭 4줄, 줄마다 45자 안팎:\n① 티샷: 클럽과 겨냥(피할 쪽·보낼 곳, 야드)\n② 두 번째 샷: 남는 거리와 클럽 또는 레이업 자리\n③ 그린 주변: 주의할 것\n④ 목표: ' + lv + '타 깨기 기준 이 홀 목표 점수와 한마디\n홀 정보에 없는 것(나무·OB·경사·바람)은 지어내지 말 것. 거리는 야드. 머리말·출처 줄 없이 4줄만.';
+    var msg = '[홀 정보]\n' + f + '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기';
+    return askClaude([{ role: 'user', content: msg }], { system: sys, max_tokens: 400 });
+  }).then(function (t) {
+    S.plans = S.plans || {}; S.plans[c.id] = S.plans[c.id] || {};
+    S.plans[c.id][n] = { t: t.trim(), at: Date.now(), lv: rxLevel() }; save();
+    return S.plans[c.id][n];
+  });
+}
+function renderPlan() {
+  var box = $('#plan'); if (!box || !S.cur) return;
+  var c = course(S.cur.course), n = S.cur.hole, pl = S.plans && S.plans[c.id] && S.plans[c.id][n], can = !!holeFacts(c, n);
+  var h = '<div class="card planc"><div class="row" style="justify-content:space-between"><b>🧠 이 홀 공략</b>' + (pl ? '<button class="btn sm" id="planRe" style="height:32px">다시 만들기</button>' : '') + '</div>';
+  if (pl) h += '<div class="plant">' + esc(pl.t) + '</div><div class="muted" style="font-size:11px">지도 자료와 책 원칙으로 Claude가 씀 · ' + pl.lv + '타 깨기 기준 · 나무·OB·경사는 코스에서 확인</div>';
+  else if (!can) h += '<div class="muted">지도 자료에 이 홀(티·그린)이 없어 공략을 만들 수 없습니다.</div>';
+  else h += '<button class="btn full" id="planMk" style="margin-top:6px">이 홀 공략 만들기 (Claude · 약 1센트)</button>';
+  box.innerHTML = h + '<div class="muted" id="planOut"></div></div>';
+  var run = function () { $('#planOut').textContent = 'Claude가 쓰는 중…'; makePlan(c, n).then(function () { if (view === 'hole') renderPlan(); }).catch(function (e) { if ($('#planOut')) $('#planOut').textContent = '만들지 못했습니다: ' + e.message; }); };
+  if ($('#planMk')) $('#planMk').onclick = run;
+  if ($('#planRe')) $('#planRe').onclick = run;
+}
+/* 코스 전체 미리 만들기 (집에서) */
+function makeAllPlans(c, out) {
+  out.textContent = '지도 자료를 받는 중…';
+  return loadOSM(c).then(function (o) {
+    var ns = Object.keys(o.holes).map(Number).filter(function (n) { return holeFacts(c, n) && !(S.plans && S.plans[c.id] && S.plans[c.id][n]); }).sort(function (a, b) { return a - b; });
+    var total = ns.length, done = 0, fail = 0;
+    if (!total) { out.textContent = '만들 홀이 없습니다 (이미 다 만들었거나 지도 자료에 홀이 없음)'; return; }
+    function next() {
+      if (!ns.length) { out.textContent = '✓ ' + done + '개 홀 공략을 만들었습니다' + (fail ? ' (' + fail + '개 실패 — 다시 누르면 그 홀만 다시)' : '') + '. 홀 화면에서 봅니다.'; return; }
+      var n = ns.shift(); out.textContent = 'Claude가 쓰는 중… ' + (done + fail + 1) + ' / ' + total + ' (' + n + '번 홀)';
+      return makePlan(c, n).then(function () { done++; }, function () { fail++; }).then(next);
+    }
+    return next();
+  }).catch(function (e) { out.textContent = '지도 자료를 받지 못했습니다: ' + e.message; });
+}
