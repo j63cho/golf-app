@@ -137,10 +137,12 @@ function showHazards(c, n, gr, p) {
   var list = gr ? hazardsAhead(c.id, n, from, gr.c) : [];
   var key = JSON.stringify(list.map(function (h) { return [h.t, h.f, h.b, h.side]; })) + fromTee;
   if (key === hzKey && box.innerHTML) return; hzKey = key;
+  var fz = $('#fhz');
   if (!o || !o.hz) { box.innerHTML = ''; return; }
   box.innerHTML = list.length ? (fromTee ? '<span class="muted" style="font-size:12px">티에서 본 거리</span>' : '') + list.map(function (h) {
     return '<span class="hzp ' + (h.t === 'w' ? 'w' : 'b') + '">' + (h.t === 'w' ? '물' : '벙커') + ' <small>' + h.side + '</small> 앞 <b class="num">' + h.f + '</b> · 넘기 <b class="num">' + h.b + '</b></span>';
   }).join('') : '<span class="muted" style="font-size:12px">가는 길에 벙커·물 없음 (지도 자료 기준)</span>';
+  if (fz) fz.innerHTML = list.map(function (h) { return '<span class="hzp ' + (h.t === 'w' ? 'w' : 'b') + '">' + (h.t === 'w' ? '물' : '벙커') + ' <small>' + h.side + '</small> 앞 <b class="num">' + h.f + '</b> · 넘기 <b class="num">' + h.b + '</b></span>'; }).join('');
   if (map && window.L) {
     if (!hzL) hzL = L.layerGroup().addTo(map); hzL.clearLayers();
     list.slice(0, 3).forEach(function (h) { L.marker(centroid(h.pts), { opacity: 0, interactive: false, icon: L.divIcon({ className: '', iconSize: [0, 0] }) }).bindTooltip((h.t === 'w' ? '물 ' : '벙커 ') + h.f + '/' + h.b, { permanent: true, direction: 'center', className: 'lbtag hzt' }).addTo(hzL); });
@@ -212,7 +214,7 @@ var view = 'home', map = null, layers = null, tapMode = null, tapPt = null, mapB
 function go(v) {
   view = v;
   if (map) { map.remove(); map = null; }
-  if (v !== 'hole') stopGPS();
+  if (v !== 'hole') { stopGPS(); document.body.classList.remove('mapfull'); }
   if ((v === 'hole' || v === 'end') && S.cur) wakeOn(); else wakeOff();
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === v || (v === 'hole' || v === 'end') && b.dataset.go === 'home'); });
   ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen })[v]();
@@ -296,9 +298,15 @@ function hole() {
   var r = S.cur, n = r.hole, c = course(r.course), H = r.holes[n], par = parOf(c.id, n), tot = totalTo(n - 1);
   var h = '<div class="head"><button class="btn sm" id="prev" aria-label="이전 홀">‹</button><div class="grow" style="text-align:center"><h1>' + n + '번 홀</h1><div class="sub">파' + par + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</div></div><span class="pill" style="padding:6px 9px">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span><button class="btn sm" id="next" aria-label="다음 홀">›</button></div>';
   h += '<div style="text-align:center;margin:-4px 0 8px"><button class="btn sm" id="toHome">코스 바꾸기 · 라운드 마치기</button></div>';
-  h += '<div class="dist"><div><span>앞</span><b class="num" id="dF">-</b></div><div class="mid"><span>그린 중간</span><b class="num" id="dC">-</b></div><div><span>뒤</span><b class="num" id="dB">-</b></div></div>';
-  h += '<div class="muted" id="gps" style="margin-top:6px">위치 찾는 중…</div><div class="hzrow" id="hz"></div>';
-  h += '<div class="mapwrap"><div id="map" class="' + (mapBig ? 'big' : '') + '"></div><button class="mapbtn" id="big" aria-label="지도 크게 보기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '지도를 누르면 그곳까지 · 그곳에서 그린까지 거리') + '</div></div>';
+  h += '<div class="dist"><div><span>앞</span><b class="num" id="dF">-</b></div><div class="mid"><span id="dCl">그린 중간</span><b class="num" id="dC">-</b></div><div><span>뒤</span><b class="num" id="dB">-</b></div></div>';
+  var pin = H.pin || 'c';
+  h += '<div class="pinrow"><span class="muted">핀 위치</span>' + [['f', '앞핀'], ['c', '중핀'], ['b', '뒤핀']].map(function (x) { return '<button class="chip' + (pin === x[0] ? ' solid on' : '') + '" data-pin="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  h += '<div class="muted" id="gps" style="margin-top:6px">위치 찾는 중…</div><div class="livep" id="live"></div><div class="hzrow" id="hz"></div>';
+  h += '<div class="mapwrap' + (mapBig ? ' full' : '') + '" id="mapwrap"><div id="map"></div>' +
+    '<div class="fs fstop"><button class="fsx" id="fsx" aria-label="지도 작게"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+    '<div class="fsd"><div><span>앞</span><b class="num" id="fF">-</b></div><div class="mid"><span id="fCl">' + n + '번 홀 · 파' + par + '</span><b class="num" id="fC">-</b></div><div><span>뒤</span><b class="num" id="fB">-</b></div></div></div>' +
+    '<div class="fs fshz" id="fhz"></div>' +
+    '<div class="fs fsbot"><div class="livep" id="flive"></div><div class="grid g2"><button class="btn" id="fsSmall">지도 작게</button><button class="btn pri" id="fsShot">여기서 샷 기록 (' + esc(clubName(sel)) + ')</button></div></div><button class="mapbtn" id="big" aria-label="지도 크게 보기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '지도를 누르면 그곳까지 · 그곳에서 그린까지 거리') + '</div></div>';
   h += '<div class="row" style="margin-top:8px"><button class="btn sm" id="setGreen">' + (greenOf(c.id, n) ? '그린 위치 고치기' : '그린 위치 찍기') + '</button><span class="muted grow" id="gsrc"></span></div>';
   h += '<div class="shots" id="shots"></div>';
   h += '<div class="card" id="rec" style="margin-top:8px"></div>';
@@ -309,13 +317,23 @@ function hole() {
   $('#app').innerHTML = h;
   $('#prev').onclick = function () { if (r.hole > 1) { r.hole--; tapPt = null; E = null; save(); hole(); } };
   $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; save(); hole(); } };
-  $('#big').onclick = function () { mapBig = !mapBig; $('#map').classList.toggle('big', mapBig); if (map) setTimeout(function () { map.invalidateSize(); }, 50); };
+  var setBig = function (on) { mapBig = on; $('#mapwrap').classList.toggle('full', on); document.body.classList.toggle('mapfull', on); if (map) setTimeout(function () { map.invalidateSize(); if (layers && layers.getLayers().length) { try { map.fitBounds(L.featureGroup(layers.getLayers()).getBounds(), { padding: on ? [90, 40] : [20, 20] }); } catch (e) {} } }, 60); };
+  $('#big').onclick = function () { setBig(!mapBig); };
+  $('#fsx').onclick = $('#fsSmall').onclick = function () { setBig(false); };
+  $('#fsShot').onclick = recordShot;
+  document.body.classList.toggle('mapfull', mapBig);
   $('#setGreen').onclick = function () { tapMode = 'green'; $('#tip').textContent = '지도에서 그린 가운데를 누르세요'; toast('지도에서 그린 가운데를 누르세요'); };
   document.querySelectorAll('[data-club]').forEach(function (b) { b.onclick = function () { sel = b.dataset.club; document.querySelectorAll('[data-club]').forEach(function (x) { x.className = 'chip num' + (x.dataset.club === sel ? ' solid on' : ''); }); $('#shot').textContent = '여기서 샷 기록 (' + clubName(sel) + ')'; }; });
   $('#shot').onclick = recordShot;
   $('#undo').onclick = function () { if (H.shots.length && confirm('마지막 샷을 지울까요?')) { H.shots.pop(); if (H.shots.length) delete H.shots[H.shots.length - 1].d; save(); hole(); } };
-  $('#fin').onclick = function () { go('end'); };
+  $('#fin').onclick = function () {
+    /* 마지막 샷(그린에 올린 샷) 거리도 재 둠 */
+    var Hs = S.cur.holes[S.cur.hole].shots, ls = Hs[Hs.length - 1], q = here();
+    if (ls && ls.d == null && q && gpsAge() < 15000) { var gr2 = greenOf(S.cur.course, S.cur.hole); if (!gr2 || meters(q, gr2.c) < 60) { ls.d = yards([ls.lat, ls.lng], q); save(); toast('마지막 샷 ' + ls.d + '야드'); } }
+    go('end');
+  };
   $('#toHome').onclick = function () { go('home'); };
+  document.querySelectorAll('[data-pin]').forEach(function (b) { b.onclick = function () { S.cur.holes[S.cur.hole].pin = b.dataset.pin; save(); document.querySelectorAll('[data-pin]').forEach(function (x) { x.classList.toggle('on', x === b); x.classList.toggle('solid', x === b); }); updateHole(); }; });
   drawMap();
   updateHole();
 }
@@ -355,16 +373,32 @@ function updateHole() {
   var tee = o && o.line ? o.line[0] : null;
   var d = greenDist(gr, far ? tee : p);
   $('#dF').textContent = d && d.f != null ? d.f : '-';
-  $('#dC').textContent = d ? d.c : '-';
+  /* 핀 위치: 앞핀은 앞과 가운데 사이, 뒤핀은 가운데와 뒤 사이 */
+  var pin = H.pin || 'c', pd = d ? d.c : null;
+  if (d && pin === 'f' && d.f != null) pd = Math.round((d.f + d.c) / 2);
+  if (d && pin === 'b' && d.b != null) pd = Math.round((d.b + d.c) / 2);
+  $('#dCl').textContent = pin === 'c' ? '그린 중간 · 중핀' : (pin === 'f' ? '앞핀까지' : '뒤핀까지');
+  $('#dC').textContent = pd != null ? pd : '-';
   $('#dB').textContent = d && d.b != null ? d.b : '-';
+  if ($('#fC')) { $('#fF').textContent = $('#dF').textContent; $('#fC').textContent = $('#dC').textContent; $('#fCl').textContent = n + '번 홀 · ' + (pin === 'c' ? '중핀' : pin === 'f' ? '앞핀' : '뒤핀'); $('#fB').textContent = $('#dB').textContent; }
   $('#gps').innerHTML = gpsErr === 1 ? '<span style="color:#8A5300"><b>위치 허락이 꺼져 있습니다.</b> 아이폰 <b>설정 → 개인정보 보호 및 보안 → 위치 서비스</b>를 켜고, 그 안의 <b>Safari 웹사이트 → 앱을 사용하는 동안</b>, <b>정확한 위치 켬</b>으로 바꾼 뒤 앱을 다시 열어 주세요.</span>' :
     far ? '<span style="color:#8A5300">지금 코스 밖에 있습니다 (그린까지 약 ' + (meters(p, gr.c) / 1609).toFixed(1) + '마일). 위 숫자는 <b>티에서 잰 거리</b>입니다.</span>' :
     !p ? (gpsErr ? '위치를 아직 못 찾았습니다 — 하늘이 트인 곳으로 가 보세요' : '위치 찾는 중… (하늘이 트인 곳에서 더 정확)') : gpsAge() > 15000 ? '위치 새로 찾는 중…' : ('위치 정확도 ±' + Math.round(G.acc * YD) + '야드' + (G.acc > 20 ? ' — 아직 부정확해요, 잠시 기다려 주세요' : ''));
   showHazards(c, n, gr, p);
+  /* 방금 친 샷: 공까지 걸어가는 동안 거리 */
+  var ls = H.shots[H.shots.length - 1], lt = '';
+  if (ls && ls.d == null && p && !far && gpsAge() < 15000) {
+    var dd = yards([ls.lat, ls.lng], p);
+    if (dd >= 5) lt = '🏌 친 거리 (' + esc(clubName(ls.club)) + ') <b class="num">' + dd + '</b>야드' + (G.acc > 15 ? ' <small>(±' + Math.round(G.acc * YD) + ')</small>' : '');
+  }
   $('#gsrc').textContent = !gr ? '이 홀 그린 위치가 없습니다' : (gr.src === 'mine' ? '그린: 내가 찍은 위치 (가운데만)' : '그린: 지도 자료');
   $('#shots').innerHTML = '<span class="muted" style="border:0;padding:5px 0;background:none">이번 홀</span>' + (H.shots.length ? H.shots.map(function (s, i) { return '<button class="chip" data-land="' + i + '" style="min-height:40px;font-size:13px;padding:4px 9px"><b>' + (i + 1) + '</b> ' + esc(clubName(s.club)) + (s.d ? ' · <b class="num">' + s.d + '</b>' : '') + (s.c ? ' <span class="muted">(캐리 ' + s.c + ')</span>' : '') + '</button>'; }).join('') + '<span class="muted" style="border:0;background:none;padding:5px 0">샷을 누르면 떨어진 곳 찍기</span>' : '<span>아직 없음</span>');
   document.querySelectorAll('[data-land]').forEach(function (b) { b.onclick = function () { landIdx = +b.dataset.land; tapMode = 'land'; if ($('#tip')) $('#tip').textContent = (landIdx + 1) + '번째 샷: 공이 떨어진 곳을 지도에서 누르세요'; toast((landIdx + 1) + '번째 샷: 공이 처음 떨어진 곳을 지도에서 누르세요'); }; });
-  var rec = recommend(d && d.c);
+  var rec = recommend(pd);
+  /* 친 거리 → 남은 거리 → 추천 클럽 */
+  var nx = pd ? '남은 <b class="num">' + pd + '</b>' + (rec ? ' → <b>' + esc(rec.a.club) + '</b> <small>(평균 ' + rec.a.d + ')</small>' : '') : '';
+  $('#live').innerHTML = lt ? lt + (nx ? '<br>' + nx : '') : '';
+  if ($('#flive')) $('#flive').innerHTML = lt ? lt + (nx ? '<br>' + nx : '') : (nx ? '그린까지 ' + nx.replace('남은 ', '') : '');
   $('#rec').innerHTML = rec ? '<div class="row"><span class="pill dark">추천</span><b style="font-size:17px">' + esc(rec.a.club) + '</b><span class="muted grow" style="text-align:right">평균 <b class="num">' + rec.a.d + '</b> · ' + rec.a.src + '</span></div>' + (rec.b ? '<div class="row muted" style="margin-top:6px"><span class="pill">2순위</span><span><b style="color:#18201B">' + esc(rec.b.club) + '</b> ' + rec.b.d + ' — 핀이 뒤쪽이거나 앞이 위험할 때</span></div>' : '') : '<span class="muted">클럽 추천: 거리표에 내 클럽 거리를 넣거나 샷이 쌓이면 나옵니다.</span>';
   if (map && window.L) {
     if (p && !far) { if (!meM) meM = L.circleMarker(p, { radius: 8, color: '#1E5A3A', fillColor: '#fff', fillOpacity: 1, weight: 3 }); meM.setLatLng(p); if (!map.hasLayer(meM)) meM.addTo(map); }
