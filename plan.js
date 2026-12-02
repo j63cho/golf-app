@@ -134,3 +134,85 @@ function makeAllPlans(c, out) {
     return next();
   }).catch(function (e) { out.textContent = '지도 자료를 받지 못했습니다: ' + e.message; });
 }
+
+/* ---------- ③ 홀 특징 (지도 자료 + 고도) ---------- */
+function holeFeature(c, n) {
+  var o = S.osm[c.id] && S.osm[c.id].holes[n], gr = greenOf(c.id, n); if (!o || !o.line || !gr) return '';
+  var tee = o.line[0], d = greenDist(gr, tee), dl = dogleg(o), par = parOf(c.id, n), t = [];
+  t.push('파' + par + ' · ' + d.c + '야드');
+  t.push(dl ? dl.side + '으로 꺾임(' + dl.ang + '°)' : '곧은 홀');
+  if (typeof loadElev === 'function') { loadElev([tee, gr.c]); var e1 = ELEV[ekey(tee)], e2 = ELEV[ekey(gr.c)]; if (e1 != null && e2 != null) { var ft = Math.round((e2 - e1) * 3.281); if (Math.abs(ft) >= 6) t.push((ft > 0 ? '오르막 ' : '내리막 ') + Math.abs(ft) + '피트'); else t.push('평지'); } }
+  if (d.f != null) t.push('그린 깊이 ' + (d.b - d.f) + '야드');
+  var hz = o.hz || [], nb = hz.filter(function (h) { return h.t === 'b'; }).length, nw = hz.filter(function (h) { return h.t === 'w'; }).length;
+  if (nb || nw) t.push((nb ? '벙커 ' + nb : '') + (nb && nw ? ' · ' : '') + (nw ? '물 ' + nw : '')); else t.push('벙커·물 없음');
+  /* 그린 둘레 벙커가 어느 쪽인지 */
+  var gside = hazardsAhead(c.id, n, tee, gr.c).filter(function (h) { return h.t === 'b' && h.b >= d.c - 25; }).map(function (h) { return h.side; });
+  if (gside.length) t.push('그린 ' + gside.filter(function (x, i, a) { return a.indexOf(x) === i; }).join('·') + ' 벙커');
+  return t.join(' · ');
+}
+
+/* ---------- ④ GPS 지금 공략: 남은 거리·클럽 캐리·앞의 벙커·물로 계산 (Claude 없이) ---------- */
+function carryOf(id) {
+  var st = shotStats(id), k = clubOf(id);
+  if (st.nC >= 3 && st.carry) return st.carry;
+  if (k && k.baseC) return k.baseC;
+  var a = clubAvg(id); return a ? Math.round(a.d * 0.9) : null;
+}
+function clubFor(target, noDr) { /* 총거리가 target에 가장 가까운 클럽 (noDr: 티가 아니면 드라이버 빼기) */
+  var best = null; S.bag.forEach(function (k) { if (noDr && (/드라이버/.test(k.kind || '') || /^dr/i.test(k.id))) return; var a = clubAvg(k.id); if (!a) return; if (!best || Math.abs(a.d - target) < Math.abs(best.d - target)) best = { id: k.id, name: k.name, d: a.d, carry: carryOf(k.id) }; }); return best;
+}
+function liveStrategy() {
+  var r = S.cur; if (!r) return null;
+  var n = r.hole, c = course(r.course), H = r.holes[n], gr = greenOf(c.id, n), p = here();
+  var o = S.osm[c.id] && S.osm[c.id].holes[n], tee = o && o.line ? o.line[0] : null;
+  var far = p && gr && meters(p, gr.c) > 1500, from = (!p || far) ? tee : p; if (!gr || !from) return null;
+  var d = greenDist(gr, from), pin = H.pin || 'c', pd = d.c;
+  if (pin === 'f' && d.f != null) pd = Math.round((d.f + d.c) / 2);
+  if (pin === 'b' && d.b != null) pd = Math.round((d.b + d.c) / 2);
+  if (pd < 30) return null; /* 그린 옆·그린 위는 처방 카드가 맡음 */
+  var plv = typeof playsLike === 'function' ? playsLike(pd, from, gr.c) : null, eff = plv ? plv.d : pd;
+  var isTee = H.shots.length === 0, hz = hazardsAhead(c.id, n, from, gr.c), lines = [], longest = clubFor(999, !isTee);
+  if (!longest) return { lines: ['거리표에 클럽 거리를 넣으면 공략이 나옵니다.'] };
+  var maxD = longest.d, wedge = clubFor(100), par = parOf(c.id, n);
+  var green = hz.filter(function (h) { return h.b >= pd - 25; }), route = hz.filter(function (h) { return h.b < pd - 25; });
+  var safe = green.length ? '그린 ' + ({ '왼쪽': '오른쪽', '오른쪽': '왼쪽', '가운데': '가운데' })[green[0].side] : '그린 가운데';
+  var check = function (k) { /* 이 클럽 캐리가 벙커·물에 떨어지나 */
+    var cy = k.carry || Math.round(k.d * 0.9);
+    return route.filter(function (h) { return cy >= h.f - 5 && cy <= h.b + 5; })[0];
+  };
+  var goFor = eff <= maxD + 5 && !(H.shots.length === 0 && par >= 4 && eff > 230);
+  if (goFor) {
+    var k = clubFor(eff, !isTee), bad = check(k);
+    lines.push('🎯 <b>' + esc(k.name) + '</b>로 그린을 노림 — ' + safe + ' 겨냥' + (plv ? ' <small>(체감 ' + eff + ')</small>' : ''));
+    if (bad) lines.push('⚠ 캐리 ' + (k.carry || '') + '야드가 ' + (bad.t === 'w' ? '물' : '벙커') + '(' + bad.side + ' 앞 ' + bad.f + '·넘기 ' + bad.b + ') 거리와 겹침 → ' + (bad.side === '가운데' ? (bad.t === 'w' ? '확실히 넘기거나 앞에 두기' : '넘기거나 앞에 두기') : bad.side + '으로 휘지 않게 반대쪽 겨냥'));
+    if (green.length) lines.push('그린 둘레: ' + green.map(function (h) { return (h.t === 'w' ? '물 ' : '벙커 ') + h.side; }).join(', ') + ' — 짧게 치면 앞에서 굴려 올리기');
+  } else {
+    /* 레이업: 좋아하는 거리(약 100야드)를 남기기 */
+    var leave = wedge ? Math.round(wedge.d) : 100, want = eff - leave, k2 = clubFor(Math.max(want, 60), !isTee);
+    var bad2 = k2 && check(k2); if (bad2 && bad2.side !== '가운데') bad2 = null; /* 옆 위험은 겨냥으로 피함 */
+    if (bad2) { var under = clubFor(bad2.f - 15, !isTee); if (under && under.d < k2.d) { k2 = under; } }
+    var left = Math.max(0, Math.round(eff - (k2 ? k2.d : 0)));
+    lines.push('🎯 한 번에 안 닿음 → <b>' + esc(k2 ? k2.name : '-') + '</b>로 ' + (k2 ? k2.d : '') + '야드 보내 <b>' + left + '야드</b> 남기기' + (wedge && Math.abs(left - wedge.d) <= 15 ? ' (' + esc(wedge.name) + ' 거리)' : ''));
+    if (route.length) lines.push('가는 길: ' + route.slice(0, 2).map(function (h) { return (h.t === 'w' ? '물 ' : '벙커 ') + h.side + ' 앞 ' + h.f + '·넘기 ' + h.b; }).join(', ') + (bad2 ? ' — 그 앞에 두는 클럽으로 바꿈' : ''));
+    lines.push('다음 샷은 ' + safe + ' 겨냥');
+  }
+  return { lines: lines, pd: pd, eff: eff, from: from, hz: hz, d: d };
+}
+var liveKey = '';
+function renderLive() {
+  var box = $('#liveS'); if (!box) return;
+  var s = liveStrategy(), key = s ? s.lines.join('|') : '';
+  if (key === liveKey && box.innerHTML) return; liveKey = key;
+  var c = S.cur && course(S.cur.course), f = c ? holeFeature(c, S.cur.hole) : '';
+  box.innerHTML = (f ? '<div class="feat">🏞 ' + esc(f) + '</div>' : '') + (s ? '<div class="rxnow" style="border-color:#C9A227"><div class="row" style="justify-content:space-between"><b>🧭 지금 공략</b><span class="muted" style="font-size:12px">내 자리·클럽 거리로 계산</span></div><div class="lvl">' + s.lines.map(function (x) { return '<div>' + x + '</div>'; }).join('') + '</div>' +
+    '<button class="btn sm full" id="liveAsk" style="margin-top:6px">Claude에게 지금 공략 묻기 (약 1센트)</button><div class="plant" id="liveOut" style="font-size:14px"></div></div>' : '');
+  if ($('#liveAsk')) $('#liveAsk').onclick = function () {
+    var me = this; me.disabled = true; $('#liveOut').textContent = 'Claude가 생각하는 중…';
+    var c2 = course(S.cur.course), n = S.cur.hole, pl = S.plans && S.plans[c2.id] && S.plans[c2.id][n];
+    var msg = '[홀] ' + (holeFacts(c2, n) || '') + '\n[홀 특징] ' + holeFeature(c2, n) + (pl ? '\n[미리 세운 공략] ' + pl.t : '') +
+      '\n[지금] 이 홀 ' + (S.cur.holes[n].shots.length + 1) + '번째 샷, 핀까지 ' + s.pd + '야드' + (s.eff !== s.pd ? ' (체감 ' + s.eff + ')' : '') + ', 앞의 위험: ' + (s.hz.map(function (h) { return (h.t === 'w' ? '물 ' : '벙커 ') + h.side + ' 앞 ' + h.f + '·넘기 ' + h.b; }).join(', ') || '없음') +
+      '\n[앱 계산] ' + s.lines.map(function (x) { return x.replace(/<[^>]+>/g, ''); }).join(' / ') + '\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + rxLevel() + '타 깨기';
+    askClaude([{ role: 'user', content: msg }], { system: BOOK + '\n\n[이번 일] 지금 이 샷 하나의 공략을 3줄로: ① 클럽과 겨냥 ② 피할 것 ③ 마음에 둘 한마디. 줄마다 40자 안팎, 야드로. 앱 계산이 맞으면 그대로 따르고, 다르면 이유를 짧게. 지도에 없는 것(나무·OB·경사)은 지어내지 않는다.', max_tokens: 300 })
+      .then(function (t) { if ($('#liveOut')) $('#liveOut').textContent = t.trim(); me.disabled = false; }).catch(function (e) { if ($('#liveOut')) $('#liveOut').textContent = '묻지 못했습니다: ' + e.message; me.disabled = false; });
+  };
+}

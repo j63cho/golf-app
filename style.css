@@ -183,3 +183,6 @@ body.mapfull nav.tabs{display:none}
 .ent input.aif{background:#FFF3C4;border-color:#E3C25A}
 .ent select{height:38px;border:1px solid var(--line);border-radius:8px;font-size:14px;max-width:76px;background:#fff}
 .ent tr.half td{border-top:2px solid var(--g3)}
+.feat{background:#EEF4F0;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.5;margin-top:8px;color:var(--tx)}
+.lvl{line-height:1.6;font-size:15px;margin-top:4px}
+.lvl div+div{margin-top:4px}

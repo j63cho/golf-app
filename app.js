@@ -320,7 +320,7 @@ function hole() {
     '<div class="fs fsbot"><div class="livep" id="flive"></div><div class="grid g2"><button class="btn" id="fsSmall">지도 작게</button><button class="btn pri" id="fsShot">여기서 샷 기록 (' + esc(clubName(sel)) + ')</button></div></div><button class="mapbtn" id="big" aria-label="지도 크게 보기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '지도를 누르면 그곳까지 · 그곳에서 그린까지 거리') + '</div></div>';
   h += '<div class="row" style="margin-top:8px"><button class="btn sm" id="setGreen">' + (greenOf(c.id, n) ? '그린 위치 고치기' : '그린 위치 찍기') + '</button><span class="muted grow" id="gsrc"></span></div>';
   h += '<div class="shots" id="shots"></div>';
-  h += '<div class="card" id="rec" style="margin-top:8px"></div><div id="rxNow"></div><div id="plan"></div>';
+  h += '<div class="card" id="rec" style="margin-top:8px"></div><div id="liveS"></div><div id="rxNow"></div><div id="plan"></div>';
   if (!clubOf(sel) && S.bag.length) sel = S.bag[0].id;
   h += '<div class="grid g4">' + S.bag.map(function (k) { return '<button class="chip num' + (k.id === sel ? ' solid on' : '') + '" data-club="' + esc(k.id) + '">' + esc(k.name) + '</button>'; }).join('') + '</div>';
   h += '<div style="margin-top:10px"><button class="btn pri big" id="shot">여기서 샷 기록 (' + esc(clubName(sel)) + ')</button></div>';
@@ -344,7 +344,7 @@ function hole() {
     go('end');
   };
   $('#toHome').onclick = function () { go('home'); };
-  rxNowKey = ''; renderPlan();
+  rxNowKey = ''; liveKey = ''; renderPlan();
   document.querySelectorAll('[data-pin]').forEach(function (b) { b.onclick = function () { S.cur.holes[S.cur.hole].pin = b.dataset.pin; save(); document.querySelectorAll('[data-pin]').forEach(function (x) { x.classList.toggle('on', x === b); x.classList.toggle('solid', x === b); }); updateHole(); }; });
   drawMap();
   updateHole();
@@ -412,7 +412,7 @@ function updateHole() {
   /* 친 거리 → 남은 거리 → 추천 클럽 */
   var nx = pd ? '남은 <b class="num">' + pd + '</b>' + (pl ? ' <small>(체감 ' + pl.d + ')</small>' : '') + (rec ? ' → <b>' + esc(rec.a.club) + '</b> <small>(평균 ' + rec.a.d + ')</small>' : '') : '';
   $('#live').innerHTML = lt ? lt + (nx ? '<br>' + nx : '') : '';
-  renderRxNow();
+  renderLive(); renderRxNow();
   if ($('#flive')) $('#flive').innerHTML = lt ? lt + (nx ? '<br>' + nx : '') : (nx ? '그린까지 ' + nx.replace('남은 ', '') : '');
   $('#rec').innerHTML = rec ? '<div class="row"><span class="pill dark">추천</span><b style="font-size:17px">' + esc(rec.a.club) + '</b><span class="muted grow" style="text-align:right">평균 <b class="num">' + rec.a.d + '</b> · ' + rec.a.src + '</span></div>' + (rec.b ? '<div class="row muted" style="margin-top:6px"><span class="pill">2순위</span><span><b style="color:#18201B">' + esc(rec.b.club) + '</b> ' + rec.b.d + ' — 핀이 뒤쪽이거나 앞이 위험할 때</span></div>' : '') : '<span class="muted">클럽 추천: 거리표에 내 클럽 거리를 넣거나 샷이 쌓이면 나옵니다.</span>';
   if (map && window.L) {
