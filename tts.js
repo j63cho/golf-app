@@ -93,7 +93,8 @@
       (vs.length ? vs.map(function (v) { return '<button data-voice="' + (v.voiceURI || v.name).replace(/"/g, '&quot;') + '" class="' + (cur && (cur.voiceURI || cur.name) === (v.voiceURI || v.name) ? 'on' : '') + '">' +
         v.name.replace(/\s*\(.*?\)\s*/g, ' ').trim() + (/premium|enhanced|고급/i.test(v.name + ' ' + (v.voiceURI || '')) ? ' ★' : '') + '</button>'; }).join('')
         : '<div class="note">이 기기에서 한국어 목소리를 찾지 못했습니다.</div>') + '</div>' +
-      '<div class="note">★는 「고급」 목소리입니다. 아이폰: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어에서 고급 목소리를 받으면 여기에 나옵니다.</div>' +
+      (/iPhone|iPad|iPod/.test(navigator.userAgent) ? '<div class="note" style="background:#FBF1E1;color:#8A5300;border-radius:10px;padding:10px 12px"><b>아이폰은 사파리에서 한국어 목소리를 「기본 목소리」 하나만 씁니다.</b> 그래서 여기서 다른 목소리를 눌러도 같은 목소리로 들릴 수 있습니다. 목소리를 바꾸려면 아이폰 <b>설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어</b>에서 원하는 목소리(고급 목소리는 받기)를 고른 뒤, 앱을 완전히 닫았다가 다시 여세요.</div>' : '') +
+      '<div class="note">★는 「고급」 목소리입니다.</div>' +
       '<button class="btn close">닫기</button></div>';
     sh.innerHTML = h; sh.style.display = 'flex';
     sh.onclick = function (e) {
