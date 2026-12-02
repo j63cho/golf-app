@@ -1,0 +1,212 @@
+/* 내 골프 — ① 코스 전체 보기(18홀 위성지도, 홀 누르면 길이·벙커·물·공략)
+              ② 지난 라운드 넣기(직접 입력 / 스코어카드 사진을 Claude가 읽어 채우기) */
+
+/* ---------- ① 코스 전체 보기 ---------- */
+var cmapSel = null;
+function cmapScreen() {
+  var c = course(S.pick.course);
+  $('#app').innerHTML = '<div class="mapwrap full" id="mapwrap"><div id="map"></div>' +
+    '<div class="fs fstop"><button class="fsx" id="cmx" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+    '<div class="fsd" style="display:flex;flex-direction:column;justify-content:center;text-align:left;padding:8px 12px"><span>코스 전체 보기</span><b style="font-size:20px;font-weight:700">' + esc(c.name) + '</b></div></div>' +
+    '<div class="fs fsbot"><div class="livep cmcard" id="cmCard">지도 자료를 받는 중…</div></div></div>';
+  document.body.classList.add('mapfull');
+  $('#cmx').onclick = function () { go('home'); };
+  map = L.map('map', { zoomControl: false, attributionControl: true });
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
+  map.setView(c.c, 15);
+  loadOSM(c).then(function (o) {
+    if (view !== 'cmap') return;
+    var ns = Object.keys(o.holes).map(Number).sort(function (a, b) { return a - b; });
+    if (!ns.length) { $('#cmCard').textContent = '이 코스는 지도 자료에 홀이 없습니다.'; return; }
+    var all = [];
+    ns.forEach(function (n) {
+      var h = o.holes[n], gr = greenOf(c.id, n);
+      (h.hz || []).forEach(function (z) { L.polygon(z.pts, z.t === 'w' ? { color: '#7CC4E8', weight: 1.5, fillOpacity: .2, interactive: false } : { color: '#F2E3B3', weight: 1.5, fillOpacity: .25, interactive: false }).addTo(map); });
+      if (h.line) { L.polyline(h.line, { color: '#fff', weight: 2, dashArray: '5 6', opacity: .85, interactive: false }).addTo(map); all = all.concat(h.line); }
+      if (gr && gr.poly) L.polygon(gr.poly, { color: '#B8F0C8', weight: 2, fillOpacity: .25, interactive: false }).addTo(map);
+      var at = h.line ? h.line[0] : gr && gr.c; if (!at) return;
+      L.marker(at, { icon: L.divIcon({ className: '', html: '<button class="cmn" data-cm="' + n + '">' + n + '</button>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(map).on('click', function () { cmapHole(c, n); });
+    });
+    if (all.length) map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [30, 110], paddingBottomRight: [30, 120] });
+    $('#cmCard').innerHTML = '<b>' + ns.length + '개 홀</b> · 흰 번호를 누르면 그 홀을 봅니다';
+  }).catch(function (e) { if ($('#cmCard')) $('#cmCard').textContent = '지도 자료를 받지 못했습니다: ' + e.message; });
+}
+function cmapHole(c, n) {
+  var o = S.osm[c.id] && S.osm[c.id].holes[n], gr = greenOf(c.id, n), par = parOf(c.id, n);
+  var tee = o && o.line ? o.line[0] : null, d = gr && tee ? greenDist(gr, tee) : null;
+  var hz = gr && tee ? hazardsAhead(c.id, n, tee, gr.c) : [], dl = typeof dogleg === 'function' ? dogleg(o) : null;
+  var pl = S.plans && S.plans[c.id] && S.plans[c.id][n];
+  var h = '<div class="row" style="justify-content:space-between"><b style="font-size:18px">' + n + '번 홀 · 파' + par + '</b><span class="num" style="font-size:20px;font-weight:800;color:var(--g)">' + (d ? d.c + '야드' : '') + '</span></div>';
+  h += '<div class="muted" style="margin:2px 0 6px">' + (d && d.f != null ? '그린 앞 ' + d.f + ' · 뒤 ' + d.b + ' · ' : '') + (dl ? dl.side + '으로 꺾임' : '거의 곧음') + ' · 지도 자료의 티 기준</div>';
+  if (hz.length) h += '<div class="hzrow" style="margin:0 0 6px">' + hz.map(function (z) { return '<span class="hzp ' + (z.t === 'w' ? 'w' : 'b') + '">' + (z.t === 'w' ? '물' : '벙커') + ' <small>' + z.side + '</small> 앞 <b class="num">' + z.f + '</b> · 넘기 <b class="num">' + z.b + '</b></span>'; }).join('') + '</div>';
+  h += pl ? '<div class="plant" style="font-size:14px;margin:4px 0">' + esc(pl.t) + '</div>' : '<button class="btn sm full" id="cmPlan" style="margin:4px 0">🧠 이 홀 공략 만들기 (Claude)</button>';
+  h += '<div class="grid g2" style="margin-top:6px"><button class="btn sm" id="cmAll">코스 전체</button><button class="btn sm" id="cmZoom">이 홀 크게</button></div>';
+  $('#cmCard').innerHTML = h;
+  var zoom = function () { var pts = (o && o.line ? o.line : []).concat(gr && gr.poly ? gr.poly : gr ? [gr.c] : []); if (pts.length) map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [40, 120], paddingBottomRight: [40, ($('#cmCard') ? $('#cmCard').offsetHeight : 240) + 40], maxZoom: 18 }); };
+  zoom();
+  $('#cmZoom').onclick = zoom;
+  $('#cmAll').onclick = function () { cmapScreen(); };
+  if ($('#cmPlan')) $('#cmPlan').onclick = function () { this.disabled = true; this.textContent = 'Claude가 쓰는 중…'; makePlan(c, n).then(function () { if (view === 'cmap') cmapHole(c, n); }).catch(function (e) { toast('만들지 못했습니다: ' + e.message); }); };
+}
+
+/* ---------- ② 지난 라운드 넣기 ---------- */
+var ENT = null;
+function entryNew() {
+  var c = course(S.pick.course), d = new Date();
+  ENT = { course: c.id, tee: S.pick.tee || '화이트', date: d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2), rows: {} };
+  entryRows();
+}
+function entryRows() {
+  var c = course(ENT.course);
+  for (var n = 1; n <= c.holes; n++) ENT.rows[n] = ENT.rows[n] || { par: parOf(c.id, n), score: '', putts: '', pen: '', tee: '' };
+}
+function entryScreen() {
+  if (!ENT) entryNew();
+  var c = course(ENT.course);
+  var h = '<div class="head"><button class="btn sm" id="enBack">‹ 기록</button><div class="grow"><div class="sub">종이 스코어카드 옮겨 적기</div><h1>지난 라운드 넣기</h1></div></div>';
+  h += '<div class="card"><div class="grid g2" style="gap:8px"><label class="muted">코스<select id="enC" class="sinput" style="width:100%;height:44px;border-radius:12px">' + COURSES.map(function (x) { return '<option value="' + x.id + '"' + (x.id === ENT.course ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="muted">날짜<input id="enD" type="date" class="sinput" style="width:100%;height:44px;border-radius:12px" value="' + ENT.date + '"></label></div>' +
+    '<div class="grid g4" style="margin-top:8px">' + TEES.map(function (t) { return '<button class="chip' + (ENT.tee === t ? ' on' : '') + '" data-et="' + t + '">' + t + '</button>'; }).join('') + '</div></div>';
+  h += '<div class="card"><b>📷 사진으로 채우기</b><div class="muted" style="margin:2px 0 6px">스코어카드를 반듯하게 찍으면 Claude가 읽어 아래 표를 채웁니다. 저장 전에 꼭 확인해 주세요. (한 장 약 1~2센트)</div>' +
+    '<div class="row" style="gap:6px"><input id="enName" class="sinput grow" placeholder="카드에 쓴 내 이름" value="' + esc(S.cardName || '') + '"><label class="btn pri" style="display:flex;align-items:center;flex:none">사진<input type="file" accept="image/*" capture="environment" id="enPhoto" hidden></label><label class="btn" style="display:flex;align-items:center;flex:none">앨범<input type="file" accept="image/*" id="enPick" hidden></label></div><div class="muted" id="enOut" style="margin-top:6px"></div></div>';
+  h += '<div class="card" style="padding:8px 6px"><table class="t ent"><tr><th>홀</th><th>파</th><th>타수</th><th>퍼트</th><th>벌타</th><th>티샷</th></tr>';
+  for (var n = 1; n <= c.holes; n++) {
+    var R = ENT.rows[n];
+    h += '<tr' + (n === 10 ? ' class="half"' : '') + '><td>' + n + '</td>' + ['par', 'score', 'putts', 'pen'].map(function (k) { return '<td><input inputmode="numeric" pattern="[0-9]*" data-n="' + n + '" data-k="' + k + '" value="' + (R[k] === '' || R[k] == null ? '' : R[k]) + '"' + (R.ai && R.ai[k] ? ' class="aif"' : '') + '></td>'; }).join('') +
+      '<td><select data-n="' + n + '" data-k="tee"' + (+R.par === 3 ? ' disabled' : '') + '><option value="">-</option><option value="F"' + (R.tee === 'F' ? ' selected' : '') + '>가운데</option><option value="L"' + (R.tee === 'L' ? ' selected' : '') + '>왼쪽</option><option value="R"' + (R.tee === 'R' ? ' selected' : '') + '>오른쪽</option></select></td></tr>';
+  }
+  h += '</table><div class="row" style="justify-content:space-between;margin:8px 6px 0" id="enSum"></div></div>';
+  h += '<button class="btn pri big" id="enSave">이 라운드 저장</button><div style="height:20px"></div>';
+  $('#app').innerHTML = h;
+  var sum = function () {
+    var t = 0, p = 0, pu = 0, k = 0;
+    for (var n = 1; n <= c.holes; n++) { var R = ENT.rows[n]; if (+R.score > 0) { t += +R.score; p += +R.par || 0; pu += +R.putts || 0; k++; } }
+    $('#enSum').innerHTML = '<span class="muted">' + k + '홀 넣음</span><b>' + (k ? t + '타 (' + (t - p >= 0 ? '+' : '') + (t - p) + ') · 퍼트 ' + pu : '') + '</b>';
+  };
+  sum();
+  $('#enBack').onclick = function () { go('card'); };
+  $('#enC').onchange = function () { ENT.course = this.value; ENT.rows = {}; entryRows(); entryScreen(); };
+  $('#enD').onchange = function () { ENT.date = this.value; };
+  document.querySelectorAll('[data-et]').forEach(function (b) { b.onclick = function () { ENT.tee = b.dataset.et; document.querySelectorAll('[data-et]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+  document.querySelectorAll('.ent [data-k]').forEach(function (el) {
+    el.oninput = el.onchange = function () { var R = ENT.rows[+el.dataset.n]; R[el.dataset.k] = el.value === '' ? '' : (el.dataset.k === 'tee' ? el.value : +el.value); if (R.ai) delete R.ai[el.dataset.k]; el.classList.remove('aif'); sum(); if (el.dataset.k === 'par') { var s = el.closest('tr').querySelector('select'); s.disabled = +el.value === 3; } };
+  });
+  $('#enName').onchange = function () { S.cardName = this.value.trim(); save(); };
+  $('#enPhoto').onchange = $('#enPick').onchange = function () { if (this.files && this.files[0]) entryPhoto(this.files[0]); };
+  $('#enSave').onclick = entrySave;
+}
+function shrinkImage(file, max) {
+  return new Promise(function (res, rej) {
+    var u = URL.createObjectURL(file), im = new Image();
+    im.onload = function () { var k = Math.min(1, max / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); res(cv.toDataURL('image/jpeg', 0.82)); };
+    im.onerror = function () { rej(new Error('사진을 열지 못했습니다')); }; im.src = u;
+  });
+}
+function entryPhoto(file) {
+  var out = $('#enOut'), c = course(ENT.course), name = ($('#enName').value || '').trim();
+  out.textContent = '사진을 줄이는 중…';
+  shrinkImage(file, 1600).then(function (d) {
+    out.textContent = 'Claude가 스코어카드를 읽는 중… (20초쯤)';
+    var pars = []; for (var n = 1; n <= c.holes; n++) pars.push(parOf(c.id, n));
+    var content = [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: d.split(',')[1] } },
+      { type: 'text', text: '골프 스코어카드 사진이다. 코스는 ' + c.name + '(' + c.holes + '홀)로 보인다(앱에 저장된 파: ' + pars.join(',') + ').\n' + (name ? '읽을 사람: 이름 칸에 「' + name + '」(또는 그 머리글자)라고 쓴 줄.' : '선수가 여럿이면 첫 번째 선수 줄.') + '\n홀마다 파, 타수, 퍼트 수(카드에 있으면), 벌타(카드에 있으면)를 읽어 JSON만 답한다. 다른 말 없이:\n{"player":"읽은 이름","date":"YYYY-MM-DD 또는 null","holes":[{"n":1,"par":4,"score":5,"putts":2,"pen":null}],"unsure":[읽기 애매한 홀 번호]}\n안 보이거나 없는 값은 null. 숫자를 짐작해서 채우지 말 것.' }];
+    return askClaude([{ role: 'user', content: content }], { system: '너는 골프 스코어카드를 정확히 옮겨 적는 도우미다. 보이는 숫자만 옮긴다.', max_tokens: 1500 });
+  }).then(function (t) {
+    var m = String(t).match(/\{[\s\S]*\}/); if (!m) throw new Error('읽은 내용을 알아보지 못했습니다');
+    var j = JSON.parse(m[0]), k = 0;
+    (j.holes || []).forEach(function (x) {
+      var R = ENT.rows[x.n]; if (!R) return; R.ai = {};
+      ['par', 'score', 'putts', 'pen'].forEach(function (f) { if (x[f] != null && !isNaN(+x[f])) { R[f] = +x[f]; R.ai[f] = 1; } });
+      if (x.score != null) k++;
+    });
+    if (j.date && /^\d{4}-\d\d-\d\d$/.test(j.date)) ENT.date = j.date;
+    entryScreen();
+    $('#enOut').innerHTML = '✓ ' + esc(j.player || '') + ' 줄에서 ' + k + '홀을 읽었습니다. <b>노란 칸</b>이 사진에서 읽은 값입니다 — 사진과 맞는지 확인해 주세요.' + (j.unsure && j.unsure.length ? ' <span style="color:#8A5300">애매한 홀: ' + j.unsure.join(', ') + '</span>' : '');
+  }).catch(function (e) { if ($('#enOut')) $('#enOut').textContent = '읽지 못했습니다: ' + e.message; });
+}
+function entrySave() {
+  var c = course(ENT.course), holes = {}, k = 0, bad = [];
+  for (var n = 1; n <= c.holes; n++) {
+    var R = ENT.rows[n], sc = +R.score, par = +R.par || parOf(c.id, n);
+    if (!(sc > 0)) { holes[n] = { shots: [] }; continue; }
+    var pu = R.putts === '' || R.putts == null ? null : +R.putts, pen = +R.pen || 0;
+    if (pu != null && pu >= sc) bad.push(n);
+    holes[n] = { shots: [], done: true, par: par, score: sc, putts: pu == null ? 2 : pu, pen: pen, tee: par >= 4 && R.tee ? R.tee : null, first: null, manual: true, noPutts: pu == null };
+    k++;
+  }
+  if (k < 9) { toast('9홀 이상 타수를 넣어 주세요'); return; }
+  if (bad.length) { toast(bad.join(', ') + '번 홀: 퍼트 수가 타수보다 같거나 많습니다'); return; }
+  var dt = new Date(ENT.date + 'T12:00:00');
+  var r = { id: Date.now(), course: c.id, tee: ENT.tee, nines: null, date: dt.toISOString(), hole: 1, holes: holes, end: Date.now(), manual: true };
+  S.rounds.push(r);
+  S.rounds.sort(function (a, b) { return new Date(a.date) - new Date(b.date); });
+  if (!S.pars[c.id]) S.pars[c.id] = {};
+  for (n = 1; n <= c.holes; n++) if (holes[n].par) S.pars[c.id][n] = holes[n].par;
+  save(); ENT = null;
+  toast('저장했습니다 — ' + roundSum(r).score + '타');
+  go('card');
+}
+
+/* ---------- ③ 골프장 찾아 추가 (OpenStreetMap) ---------- */
+function addMyCourses() { (S.myCourses || []).forEach(function (c) { if (!COURSES.some(function (x) { return x.id === c.id; })) COURSES.push(c); }); }
+function abOf(name) { var w = String(name).replace(/golf|course|club|country|&|the/gi, ' ').trim().split(/\s+/).filter(Boolean); return ((w[0] || 'G')[0] + ((w[1] || w[0] || 'C')[w[1] ? 0 : 1] || 'C')).toUpperCase(); }
+var addRes = [];
+function addcScreen() {
+  var mine = S.myCourses || [];
+  var h = '<div class="head"><button class="btn sm" id="acBack">‹ 라운드</button><div class="grow"><div class="sub">지도 자료(OpenStreetMap)에서 찾기</div><h1>골프장 추가</h1></div></div>';
+  h += '<div class="row" style="margin-bottom:8px"><input id="acQ" class="grow sinput" placeholder="골프장 이름 (예: Bethpage, Pebble Beach)"><button class="btn pri" id="acGo">찾기</button></div>';
+  h += '<button class="btn full" id="acNear">📍 내 근처 골프장 찾기 (30km 안)</button>';
+  h += '<div class="muted" id="acOut" style="margin:8px 0"></div><div id="acList"></div>';
+  if (mine.length) h += '<div class="lbl">내가 추가한 골프장</div>' + mine.map(function (c) { return '<div class="card row" style="justify-content:space-between"><span><b>' + esc(c.name) + '</b><br><span class="muted">' + esc(c.town || '') + ' · ' + c.holes + '홀</span></span><button class="btn sm" data-del="' + esc(c.id) + '">지우기</button></div>'; }).join('');
+  h += '<p class="muted" style="font-size:12px">지도 자료에 홀까지 그려진 골프장은 거리·벙커·물·공략이 저절로 나옵니다. 홀이 없는 곳은 홀마다 그린을 한 번 눌러 두면 그린까지 거리가 나옵니다.</p>';
+  $('#app').innerHTML = h;
+  $('#acBack').onclick = function () { go('home'); };
+  $('#acGo').onclick = acSearch; $('#acQ').onkeydown = function (e) { if (e.key === 'Enter') acSearch(); };
+  $('#acNear').onclick = acNear;
+  document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () {
+    var id = b.dataset.del; if (!confirm('목록에서 지울까요? (그 골프장에서 친 라운드 기록은 남습니다)')) return;
+    S.myCourses = (S.myCourses || []).filter(function (c) { return c.id !== id; });
+    if (!S.rounds.some(function (r) { return r.course === id; })) { var i = COURSES.findIndex(function (c) { return c.id === id; }); if (i >= 0) COURSES.splice(i, 1); }
+    if (S.pick.course === id) S.pick.course = COURSES[0].id;
+    save(); addcScreen(); }; });
+}
+function acShow(list, note) {
+  addRes = list;
+  $('#acOut').textContent = list.length ? note : '찾지 못했습니다. 영어 이름이나 다른 낱말로 찾아 보세요.';
+  $('#acList').innerHTML = list.map(function (x, i) {
+    var has = COURSES.some(function (c) { return c.osm && c.osm.id === x.id; });
+    return '<div class="card"><div class="row" style="justify-content:space-between"><span><b>' + esc(x.name) + '</b><br><span class="muted">' + esc(x.town || '') + (x.mi != null ? ' · ' + x.mi.toFixed(1) + '마일' : '') + '</span></span>' + (has ? '<span class="pill">추가됨</span>' : '') + '</div>' +
+      (has ? '' : '<div class="grid g3" style="margin-top:8px">' + [9, 18, 27].map(function (n) { return '<button class="chip" data-add="' + i + '" data-h="' + n + '">' + n + '홀로 추가</button>'; }).join('') + '</div>') + '</div>';
+  }).join('');
+  document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () {
+    var x = addRes[+b.dataset.add], c = { id: 'my' + x.t[0] + x.id, name: x.name, ab: abOf(x.name), town: x.town || '', holes: +b.dataset.h, q: x.name, c: [x.lat, x.lon], osm: { t: x.t, id: x.id }, mine: true };
+    S.myCourses = (S.myCourses || []).concat([c]); addMyCourses(); S.pick.course = c.id; save();
+    toast(c.name + '을(를) 추가했습니다'); go('home');
+  }; });
+}
+function acSearch() {
+  var q = ($('#acQ').value || '').trim(); if (!q) return;
+  $('#acOut').textContent = '찾는 중…'; $('#acList').innerHTML = '';
+  fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=15&q=' + encodeURIComponent(q + (/golf/i.test(q) ? '' : ' golf')) + '&accept-language=ko,en')
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      var list = j.filter(function (x) { return (x.type === 'golf_course' || /golf/i.test(x.name || '')) && (x.osm_type === 'way' || x.osm_type === 'relation'); }).map(function (x) {
+        var a = x.address || {}; return { name: x.name || x.display_name.split(',')[0], t: x.osm_type, id: +x.osm_id, lat: +x.lat, lon: +x.lon, town: [a.city || a.town || a.village || a.county, a.state].filter(Boolean).join(', ') };
+      });
+      acShow(list, list.length + '곳을 찾았습니다. 홀 수를 골라 추가하세요.');
+    }).catch(function () { $('#acOut').textContent = '찾지 못했습니다 (인터넷 확인)'; });
+}
+function acNear() {
+  $('#acOut').textContent = '위치를 찾는 중…'; $('#acList').innerHTML = '';
+  navigator.geolocation.getCurrentPosition(function (q) {
+    var p = [q.coords.latitude, q.coords.longitude];
+    $('#acOut').textContent = '근처 골프장을 찾는 중…';
+    var ql = '[out:json][timeout:25];(way["leisure"="golf_course"](around:30000,' + p[0] + ',' + p[1] + ');relation["leisure"="golf_course"](around:30000,' + p[0] + ',' + p[1] + '););out center tags;';
+    fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(ql) }).then(function (r) { return r.json(); }).then(function (j) {
+      var list = (j.elements || []).filter(function (e) { return e.tags && e.tags.name && e.center; }).map(function (e) {
+        return { name: e.tags.name, t: e.type, id: e.id, lat: e.center.lat, lon: e.center.lon, town: e.tags['addr:city'] || '', mi: meters(p, [e.center.lat, e.center.lon]) / 1609 };
+      }).sort(function (a, b) { return a.mi - b.mi; }).slice(0, 25);
+      acShow(list, '가까운 순서로 ' + list.length + '곳입니다.');
+    }).catch(function () { $('#acOut').textContent = '찾지 못했습니다 (인터넷 확인)'; });
+  }, function (e) { $('#acOut').textContent = e.code === 1 ? '위치 허락이 꺼져 있습니다. 이름으로 찾아 주세요.' : '위치를 찾지 못했습니다.'; }, { timeout: 15000, maximumAge: 60000 });
+}

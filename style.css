@@ -175,3 +175,11 @@ body.mapfull nav.tabs{display:none}
 .swk{border:0;padding:0;background:none;border-radius:10px;overflow:hidden}
 .swk img,.swc{width:100%;display:block;border-radius:10px}
 .swm{padding:7px 0;border-top:1px solid #EEF1EC}
+.cmn{width:34px;height:34px;border-radius:17px;border:2px solid #fff;background:var(--g);color:#fff;font-weight:800;font-size:15px;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.cmcard{max-height:46vh;overflow:auto}
+.ent td,.ent th{padding:3px 2px;text-align:center}
+.ent td:first-child{font-weight:700;color:var(--g)}
+.ent input{width:100%;max-width:52px;height:38px;border:1px solid var(--line);border-radius:8px;text-align:center;font-size:16px;padding:0}
+.ent input.aif{background:#FFF3C4;border-color:#E3C25A}
+.ent select{height:38px;border:1px solid var(--line);border-radius:8px;font-size:14px;max-width:76px;background:#fff}
+.ent tr.half td{border-top:2px solid var(--g3)}
