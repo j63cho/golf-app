@@ -186,3 +186,36 @@ body.mapfull nav.tabs{display:none}
 .feat{background:#EEF4F0;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.5;margin-top:8px;color:var(--tx)}
 .lvl{line-height:1.6;font-size:15px;margin-top:4px}
 .lvl div+div{margin-top:4px}
+/* ---------- 디자인 정리 2026-12-15: 홀 화면 = 지도 전체 + 아래 판 ---------- */
+:root{--shH:220px}
+.fsx:disabled{opacity:.35}
+.fsx{color:var(--g)}
+.fsd{padding:8px 8px 6px}
+.fsd b{font-size:24px}
+.fsd .mid b{font-size:44px;line-height:1}
+.mapwrap.full .tip{bottom:calc(var(--shH) + 10px);left:16px;right:16px}
+.mapwrap.full .leaflet-bottom{bottom:var(--shH)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:1600;max-width:520px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -2px 14px rgba(0,0,0,.22);padding:0 14px calc(env(safe-area-inset-bottom) + 12px);max-height:44vh;overflow:hidden;transition:max-height .22s ease}
+.sheet.open{max-height:82vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.grab{display:block;width:100%;height:26px;border:0;background:none;padding:0;position:sticky;top:0;z-index:2}
+.sheet.open .grab{background:#fff}
+.grab i{display:block;width:44px;height:5px;border-radius:3px;background:#C9D2CB;margin:9px auto 0}
+.shhead{display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
+.shhead b{font-size:19px}
+.shhead .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet .livep{margin:0 0 8px;font-size:14px;padding:6px 10px}
+.sheet .livep b{font-size:19px}
+.shrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px}
+.shrow .btn{height:58px}
+.shrow .btn.pri{font-size:19px}
+.clubbtn{display:flex;align-items:center;gap:6px;text-align:left;color:var(--tx)!important}
+.clubbtn small{font-size:11px;color:var(--tx3);font-weight:500}
+.clubbtn span{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.clubbtn i{font-style:normal;color:var(--g)}
+.clubgrid{margin-top:8px}
+.shmore{display:none;border-top:1px solid var(--line);margin-top:12px;padding-top:4px}
+.sheet.open .shmore{display:block}
+.shlbl{font-size:13px;font-weight:700;color:var(--tx2);margin:8px 0 2px}
+.sheet #live{display:none}
+[hidden]{display:none!important}
+.sheet:has(.clubgrid:not([hidden])){max-height:72vh}

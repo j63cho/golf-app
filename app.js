@@ -307,34 +307,40 @@ function hole() {
   if (!S.cur) return go('home');
   startGPS(); meM = null; tapM = null; hzL = null; hzKey = '';
   var r = S.cur, n = r.hole, c = course(r.course), H = r.holes[n], par = parOf(c.id, n), tot = totalTo(n - 1);
-  var h = '<div class="head"><button class="btn sm" id="prev" aria-label="이전 홀">‹</button><div class="grow" style="text-align:center"><h1>' + n + '번 홀</h1><div class="sub">파' + par + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</div></div><span class="pill" style="padding:6px 9px">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span><button class="btn sm" id="next" aria-label="다음 홀">›</button></div>';
-  h += '<div style="text-align:center;margin:-4px 0 8px"><button class="btn sm" id="toHome">코스 바꾸기 · 라운드 마치기</button></div>';
-  h += '<div class="dist"><div><span>앞</span><b class="num" id="dF">-</b></div><div class="mid"><span id="dCl">그린 중간</span><b class="num" id="dC">-</b></div><div><span>뒤</span><b class="num" id="dB">-</b></div></div>';
+  /* 디자인 정리 (2026-12-15): 지도가 화면 전체, 위에 거리, 아래 판(끌어올리면 나머지) — 라운드 중 탭 줄 숨김 */
+  if (!clubOf(sel) && S.bag.length) sel = S.bag[0].id;
   var pin = H.pin || 'c';
+  var h = '<div class="mapwrap full" id="mapwrap"><div id="map"></div>' +
+    '<div class="fs fstop"><button class="fsx" id="prev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+    '<div class="fsd"><div><span>앞</span><b class="num" id="fF">-</b></div><div class="mid"><span id="fCl">' + n + '번 홀 · 파' + par + '</span><b class="num" id="fC">-</b></div><div><span>뒤</span><b class="num" id="fB">-</b></div></div>' +
+    '<button class="fsx" id="next" aria-label="다음 홀"' + (n < c.holes ? '' : ' disabled') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
+    '<div class="fs fshz" id="fhz"></div>' +
+    '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '지도를 누르면 그곳까지 · 그곳에서 그린까지 거리') + '</div></div>';
+  h += '<div class="sheet' + (sheetOpen ? ' open' : '') + '" id="sheet"><button class="grab" id="grab" aria-label="더 보기"><i></i></button>';
+  h += '<div class="shhead"><b>' + n + '번 홀</b><span class="muted grow">파' + par + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</span><span class="pill">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span></div>';
+  h += '<div class="livep" id="flive"></div>';
+  h += '<div class="shrow"><button class="btn clubbtn" id="clubBtn"><small>클럽</small><span id="clubNm">' + esc(clubName(sel)) + '</span><i>▾</i></button><button class="btn pri" id="shot">샷 기록</button></div>';
+  h += '<div class="grid g4 clubgrid" id="clubGrid" hidden>' + S.bag.map(function (k) { return '<button class="chip num' + (k.id === sel ? ' solid on' : '') + '" data-club="' + esc(k.id) + '">' + esc(k.name) + '</button>'; }).join('') + '</div>';
+  h += '<button class="btn full" id="fin" style="margin-top:8px">그린 위 — 홀 마치기</button>';
+  h += '<div class="shmore"><div class="shlbl">이 홀 자세히</div>';
+  h += '<div class="dist" hidden><div><span>앞</span><b class="num" id="dF">-</b></div><div class="mid"><span id="dCl">그린 중간</span><b class="num" id="dC">-</b></div><div><span>뒤</span><b class="num" id="dB">-</b></div></div>';
   h += '<div class="pinrow"><span class="muted">핀 위치</span>' + [['f', '앞핀'], ['c', '중핀'], ['b', '뒤핀']].map(function (x) { return '<button class="chip' + (pin === x[0] ? ' solid on' : '') + '" data-pin="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="plrow" id="pl"></div>';
   h += '<div class="muted" id="gps" style="margin-top:6px">위치 찾는 중…</div><div class="livep" id="live"></div><div class="hzrow" id="hz"></div>';
-  h += '<div class="mapwrap' + (mapBig ? ' full' : '') + '" id="mapwrap"><div id="map"></div>' +
-    '<div class="fs fstop"><button class="fsx" id="fsx" aria-label="지도 작게"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
-    '<div class="fsd"><div><span>앞</span><b class="num" id="fF">-</b></div><div class="mid"><span id="fCl">' + n + '번 홀 · 파' + par + '</span><b class="num" id="fC">-</b></div><div><span>뒤</span><b class="num" id="fB">-</b></div></div></div>' +
-    '<div class="fs fshz" id="fhz"></div>' +
-    '<div class="fs fsbot"><div class="livep" id="flive"></div><div class="grid g2"><button class="btn" id="fsSmall">지도 작게</button><button class="btn pri" id="fsShot">여기서 샷 기록 (' + esc(clubName(sel)) + ')</button></div></div><button class="mapbtn" id="big" aria-label="지도 크게 보기"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '지도를 누르면 그곳까지 · 그곳에서 그린까지 거리') + '</div></div>';
-  h += '<div class="row" style="margin-top:8px"><button class="btn sm" id="setGreen">' + (greenOf(c.id, n) ? '그린 위치 고치기' : '그린 위치 찍기') + '</button><span class="muted grow" id="gsrc"></span></div>';
   h += '<div class="shots" id="shots"></div>';
   h += '<div class="card" id="rec" style="margin-top:8px"></div><div id="liveS"></div><div id="rxNow"></div><div id="plan"></div>';
-  if (!clubOf(sel) && S.bag.length) sel = S.bag[0].id;
-  h += '<div class="grid g4">' + S.bag.map(function (k) { return '<button class="chip num' + (k.id === sel ? ' solid on' : '') + '" data-club="' + esc(k.id) + '">' + esc(k.name) + '</button>'; }).join('') + '</div>';
-  h += '<div style="margin-top:10px"><button class="btn pri big" id="shot">여기서 샷 기록 (' + esc(clubName(sel)) + ')</button></div>';
-  h += '<div class="grid g2" style="margin-top:8px"><button class="btn" id="undo">마지막 샷 지우기</button><button class="btn" id="fin">그린 위 — 홀 마치기</button></div>';
+  h += '<div class="row" style="margin-top:8px"><button class="btn sm" id="setGreen">' + (greenOf(c.id, n) ? '그린 위치 고치기' : '그린 위치 찍기') + '</button><span class="muted grow" id="gsrc"></span></div>';
+  h += '<div class="grid g2" style="margin-top:8px"><button class="btn" id="undo">마지막 샷 지우기</button><button class="btn" id="toHome">코스 바꾸기 · 라운드 마치기</button></div>';
+  h += '<div class="grid g3" style="margin-top:8px"><button class="btn sm" data-jump="card">스코어카드</button><button class="btn sm" data-jump="rx">처방</button><button class="btn sm" data-jump="coach">코치</button></div>';
+  h += '</div></div>';
   $('#app').innerHTML = h;
-  $('#prev').onclick = function () { if (r.hole > 1) { r.hole--; tapPt = null; E = null; save(); hole(); } };
-  $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; save(); hole(); } };
-  var setBig = function (on) { mapBig = on; $('#mapwrap').classList.toggle('full', on); document.body.classList.toggle('mapfull', on); if (map) setTimeout(function () { map.invalidateSize(); if (layers && layers.getLayers().length) { try { map.fitBounds(L.featureGroup(layers.getLayers()).getBounds(), { padding: on ? [90, 40] : [20, 20] }); } catch (e) {} } }, 60); };
-  $('#big').onclick = function () { setBig(!mapBig); };
-  $('#fsx').onclick = $('#fsSmall').onclick = function () { setBig(false); };
-  $('#fsShot').onclick = recordShot;
-  document.body.classList.toggle('mapfull', mapBig);
-  $('#setGreen').onclick = function () { tapMode = 'green'; $('#tip').textContent = '지도에서 그린 가운데를 누르세요'; toast('지도에서 그린 가운데를 누르세요'); };
-  document.querySelectorAll('[data-club]').forEach(function (b) { b.onclick = function () { sel = b.dataset.club; document.querySelectorAll('[data-club]').forEach(function (x) { x.className = 'chip num' + (x.dataset.club === sel ? ' solid on' : ''); }); $('#shot').textContent = '여기서 샷 기록 (' + clubName(sel) + ')'; }; });
+  document.body.classList.add('mapfull');
+  $('#prev').onclick = function () { if (r.hole > 1) { r.hole--; tapPt = null; E = null; selManual = false; save(); hole(); } };
+  $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; selManual = false; save(); hole(); } };
+  bindSheet();
+  document.querySelectorAll('[data-jump]').forEach(function (b) { b.onclick = function () { go(b.dataset.jump); }; });
+  $('#clubBtn').onclick = function () { var g = $('#clubGrid'); g.hidden = !g.hidden; sheetSize(); };
+  $('#setGreen').onclick = function () { tapMode = 'green'; $('#tip').textContent = '지도에서 그린 가운데를 누르세요'; setSheet(false); toast('지도에서 그린 가운데를 누르세요'); };
+  document.querySelectorAll('[data-club]').forEach(function (b) { b.onclick = function () { selManual = true; setSel(b.dataset.club); $('#clubGrid').hidden = true; sheetSize(); }; });
   $('#shot').onclick = recordShot;
   $('#undo').onclick = function () { if (H.shots.length && confirm('마지막 샷을 지울까요?')) { H.shots.pop(); if (H.shots.length) delete H.shots[H.shots.length - 1].d; save(); hole(); } };
   $('#fin').onclick = function () {
@@ -349,6 +355,22 @@ function hole() {
   drawMap();
   updateHole();
 }
+/* 아래 판: 접힘(샷 기록만) ↔ 펼침(나머지) */
+var sheetOpen = false, selManual = false;
+function setSel(id) { sel = id; if ($('#clubNm')) $('#clubNm').textContent = clubName(id); document.querySelectorAll('[data-club]').forEach(function (x) { x.className = 'chip num' + (x.dataset.club === sel ? ' solid on' : ''); }); }
+function sheetSize() { var sh = $('#sheet'); if (!sh) return; var hh = sh.offsetHeight; document.documentElement.style.setProperty('--shH', hh + 'px'); }
+function setSheet(on) { sheetOpen = on; var sh = $('#sheet'); if (!sh) return; sh.classList.toggle('open', on); if (!on) sh.scrollTop = 0; sheetSize(); }
+function bindSheet() {
+  var sh = $('#sheet'), y0 = null, top0 = 0;
+  $('#grab').onclick = function () { setSheet(!sheetOpen); };
+  sh.addEventListener('touchstart', function (e) { y0 = e.touches[0].clientY; top0 = sh.scrollTop; }, { passive: true });
+  sh.addEventListener('touchend', function (e) {
+    if (y0 == null) return; var dy = e.changedTouches[0].clientY - y0; y0 = null;
+    if (!sheetOpen && dy < -40) setSheet(true);
+    else if (sheetOpen && dy > 50 && top0 <= 0) setSheet(false);
+  }, { passive: true });
+  setTimeout(sheetSize, 0);
+}
 function drawMap() {
   if (!window.L) { $('#map').innerHTML = '<div style="color:#fff;padding:20px">지도를 불러오지 못했습니다 (인터넷 확인)</div>'; return; }
   var r = S.cur, n = r.hole, c = course(r.course), gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n];
@@ -361,7 +383,8 @@ function drawMap() {
   if (gr) { if (gr.poly) { L.polygon(gr.poly, { color: '#A8CF8C', weight: 2, fillOpacity: .25 }).addTo(layers); pts = pts.concat(gr.poly); } L.circleMarker(gr.c, { radius: 5, color: '#fff', fillColor: '#E24B4A', fillOpacity: 1, weight: 2 }).addTo(layers); pts.push(gr.c); }
   (S.cur.holes[n].shots || []).forEach(function (s, i) { L.circleMarker([s.lat, s.lng], { radius: 6, color: '#fff', fillColor: '#F0B44C', fillOpacity: 1, weight: 2 }).bindTooltip(String(i + 1), { permanent: true, direction: 'top', className: 'lbtag' }).addTo(layers); });
   var p = here(); if (p && (!pts.length || meters(p, pts[pts.length - 1]) < 1500)) pts.push(p);
-  if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 18 });
+  var shH = $('#sheet') ? $('#sheet').offsetHeight : 0;
+  if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, 130], paddingBottomRight: [30, shH + 20], maxZoom: 18 });
   else map.setView(p || (pts[0]) || c.c, p || pts[0] ? 17 : 15);
   map.on('click', function (e) {
     var pt = [e.latlng.lat, e.latlng.lng];
@@ -405,10 +428,12 @@ function updateHole() {
   }
   $('#gsrc').textContent = !gr ? '이 홀 그린 위치가 없습니다' : (gr.src === 'mine' ? '그린: 내가 찍은 위치 (가운데만)' : '그린: 지도 자료');
   $('#shots').innerHTML = '<span class="muted" style="border:0;padding:5px 0;background:none">이번 홀</span>' + (H.shots.length ? H.shots.map(function (s, i) { return '<button class="chip" data-land="' + i + '" style="min-height:40px;font-size:13px;padding:4px 9px"><b>' + (i + 1) + '</b> ' + esc(clubName(s.club)) + (s.d ? ' · <b class="num">' + s.d + '</b>' : '') + (s.c ? ' <span class="muted">(캐리 ' + s.c + ')</span>' : '') + '</button>'; }).join('') + '<span class="muted" style="border:0;background:none;padding:5px 0">샷을 누르면 떨어진 곳 찍기</span>' : '<span>아직 없음</span>');
-  document.querySelectorAll('[data-land]').forEach(function (b) { b.onclick = function () { landIdx = +b.dataset.land; tapMode = 'land'; if ($('#tip')) $('#tip').textContent = (landIdx + 1) + '번째 샷: 공이 떨어진 곳을 지도에서 누르세요'; toast((landIdx + 1) + '번째 샷: 공이 처음 떨어진 곳을 지도에서 누르세요'); }; });
+  document.querySelectorAll('[data-land]').forEach(function (b) { b.onclick = function () { landIdx = +b.dataset.land; tapMode = 'land'; setSheet(false); if ($('#tip')) $('#tip').textContent = (landIdx + 1) + '번째 샷: 공이 떨어진 곳을 지도에서 누르세요'; toast((landIdx + 1) + '번째 샷: 공이 처음 떨어진 곳을 지도에서 누르세요'); }; });
   var pl = gr && pd ? playsLike(pd, far ? tee : p, gr.c) : null;
   $('#pl').innerHTML = plHtml(pl);
   var rec = recommend(pl ? pl.d : pd);
+  /* 클럽: 직접 고르기 전까지는 남은 거리에 맞는 클럽을 자동으로 (티샷만 드라이버) */
+  if (!selManual && (pl || pd) && !far && typeof clubFor === 'function') { var cf = clubFor(pl ? pl.d : pd, H.shots.length > 0); if (cf && cf.id !== sel) setSel(cf.id); }
   /* 친 거리 → 남은 거리 → 추천 클럽 */
   var nx = pd ? '남은 <b class="num">' + pd + '</b>' + (pl ? ' <small>(체감 ' + pl.d + ')</small>' : '') + (rec ? ' → <b>' + esc(rec.a.club) + '</b> <small>(평균 ' + rec.a.d + ')</small>' : '') : '';
   $('#live').innerHTML = lt ? lt + (nx ? '<br>' + nx : '') : '';
@@ -430,7 +455,7 @@ function recordShot() {
   if (!p || gpsAge() > 15000) { toast('위치를 새로 찾는 중입니다. 몇 초 뒤 다시 눌러 주세요'); startGPS(); return; }
   var H = S.cur.holes[S.cur.hole], last = H.shots[H.shots.length - 1];
   if (last) last.d = yards([last.lat, last.lng], p);
-  H.shots.push({ club: sel, lat: p[0], lng: p[1], t: Date.now(), acc: G.acc });
+  H.shots.push({ club: sel, lat: p[0], lng: p[1], t: Date.now(), acc: G.acc }); selManual = false;
   save(); toast((H.shots.length) + '번째 샷 (' + clubName(sel) + ') 기록' + (last ? ' · 앞 샷 ' + last.d + '야드' : '')); tapPt = null; tapM = null; meM = null; hole();
 }
 
