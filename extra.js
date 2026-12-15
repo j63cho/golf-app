@@ -155,6 +155,7 @@ function addcScreen() {
   var mine = S.myCourses || [];
   var h = '<div class="head"><button class="btn sm" id="acBack">‹ 라운드</button><div class="grow"><div class="sub">지도 자료(OpenStreetMap)에서 찾기</div><h1>골프장 추가</h1></div></div>';
   h += '<div class="row" style="margin-bottom:8px"><input id="acQ" class="grow sinput" placeholder="골프장 이름 (예: Bethpage, Pebble Beach)"><button class="btn pri" id="acGo">찾기</button></div>';
+  h += '<div class="lbl">✈ 여행 갈 곳으로 찾기 <small>· 가기 전에 집에서 미리</small></div><div class="row" style="margin-bottom:8px"><input id="acCity" class="grow sinput" placeholder="도시·지역 (예: Myrtle Beach, Orlando, 제주)"><button class="btn pri" id="acCityGo">찾기</button></div>';
   h += '<button class="btn full" id="acNear">📍 내 근처 골프장 찾기 (30km 안)</button>';
   h += '<div class="muted" id="acOut" style="margin:8px 0"></div><div id="acList"></div>';
   if (mine.length) h += '<div class="lbl">내가 추가한 골프장</div>' + mine.map(function (c) { return '<div class="card row" style="justify-content:space-between"><span><b>' + esc(c.name) + '</b><br><span class="muted">' + esc(c.town || '') + ' · ' + c.holes + '홀</span></span><button class="btn sm" data-del="' + esc(c.id) + '">지우기</button></div>'; }).join('');
@@ -163,6 +164,7 @@ function addcScreen() {
   $('#acBack').onclick = function () { go('home'); };
   $('#acGo').onclick = acSearch; $('#acQ').onkeydown = function (e) { if (e.key === 'Enter') acSearch(); };
   $('#acNear').onclick = acNear;
+  $('#acCityGo').onclick = acCity; $('#acCity').onkeydown = function (e) { if (e.key === 'Enter') acCity(); };
   document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () {
     var id = b.dataset.del; if (!confirm('목록에서 지울까요? (그 골프장에서 친 라운드 기록은 남습니다)')) return;
     S.myCourses = (S.myCourses || []).filter(function (c) { return c.id !== id; });
@@ -181,7 +183,9 @@ function acShow(list, note) {
   document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () {
     var x = addRes[+b.dataset.add], c = { id: 'my' + x.t[0] + x.id, name: x.name, ab: abOf(x.name), town: x.town || '', holes: +b.dataset.h, q: x.name, c: [x.lat, x.lon], osm: { t: x.t, id: x.id }, mine: true };
     S.myCourses = (S.myCourses || []).concat([c]); addMyCourses(); S.pick.course = c.id; save();
-    toast(c.name + '을(를) 추가했습니다'); go('home');
+    toast(c.name + ' 추가 — 지도 자료를 미리 받는 중…'); go('home');
+    loadOSM(c, true).then(function (o) { toast(c.name + ': 지도 자료 ' + o.n + '홀' + (o.n ? ' — 「공략집」에서 홀마다 공략을 미리 만들어 두세요' : ' — 홀 자료가 없어 라운드 때 그린을 찍어 주세요')); if (view === 'home') home(); })
+      .catch(function () { toast('지도 자료를 받지 못했습니다 — 라운드 때 다시 받습니다'); });
   }; });
 }
 function acSearch() {
@@ -196,17 +200,32 @@ function acSearch() {
       acShow(list, list.length + '곳을 찾았습니다. 홀 수를 골라 추가하세요.');
     }).catch(function () { $('#acOut').textContent = '찾지 못했습니다 (인터넷 확인)'; });
 }
+function acAround(p, label) { /* 한 점 둘레 30km 골프장 (내 근처·여행지 공통) */
+  var ql = '[out:json][timeout:25];(way["leisure"="golf_course"](around:30000,' + p[0] + ',' + p[1] + ');relation["leisure"="golf_course"](around:30000,' + p[0] + ',' + p[1] + '););out center tags;';
+  return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(ql) }).then(function (r) { return r.json(); }).then(function (j) {
+    var list = (j.elements || []).filter(function (e) { return e.tags && e.tags.name && e.center; }).map(function (e) {
+      return { name: e.tags.name, t: e.type, id: e.id, lat: e.center.lat, lon: e.center.lon, town: e.tags['addr:city'] || '', mi: meters(p, [e.center.lat, e.center.lon]) / 1609 };
+    }).sort(function (a, b) { return a.mi - b.mi; }).slice(0, 30);
+    acShow(list, label + ' 가까운 순서로 ' + list.length + '곳입니다.');
+  });
+}
 function acNear() {
   $('#acOut').textContent = '위치를 찾는 중…'; $('#acList').innerHTML = '';
   navigator.geolocation.getCurrentPosition(function (q) {
-    var p = [q.coords.latitude, q.coords.longitude];
     $('#acOut').textContent = '근처 골프장을 찾는 중…';
-    var ql = '[out:json][timeout:25];(way["leisure"="golf_course"](around:30000,' + p[0] + ',' + p[1] + ');relation["leisure"="golf_course"](around:30000,' + p[0] + ',' + p[1] + '););out center tags;';
-    fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(ql) }).then(function (r) { return r.json(); }).then(function (j) {
-      var list = (j.elements || []).filter(function (e) { return e.tags && e.tags.name && e.center; }).map(function (e) {
-        return { name: e.tags.name, t: e.type, id: e.id, lat: e.center.lat, lon: e.center.lon, town: e.tags['addr:city'] || '', mi: meters(p, [e.center.lat, e.center.lon]) / 1609 };
-      }).sort(function (a, b) { return a.mi - b.mi; }).slice(0, 25);
-      acShow(list, '가까운 순서로 ' + list.length + '곳입니다.');
-    }).catch(function () { $('#acOut').textContent = '찾지 못했습니다 (인터넷 확인)'; });
+    acAround([q.coords.latitude, q.coords.longitude], '내 자리에서').catch(function () { $('#acOut').textContent = '찾지 못했습니다 (인터넷 확인)'; });
   }, function (e) { $('#acOut').textContent = e.code === 1 ? '위치 허락이 꺼져 있습니다. 이름으로 찾아 주세요.' : '위치를 찾지 못했습니다.'; }, { timeout: 15000, maximumAge: 60000 });
+}
+/* 여행 갈 곳(도시·지역)으로 찾기 — 가기 전에 집에서 미리 */
+function acCity() {
+  var q = ($('#acCity').value || '').trim(); if (!q) { toast('갈 곳(도시)을 적어 주세요'); return; }
+  $('#acOut').textContent = q + ' 위치를 찾는 중…'; $('#acList').innerHTML = '';
+  fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q) + '&accept-language=ko,en')
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (!j.length) { $('#acOut').textContent = '「' + q + '」을(를) 찾지 못했습니다. 영어 도시 이름으로 적어 보세요 (예: Myrtle Beach, SC)'; return; }
+      var p = [+j[0].lat, +j[0].lon], nm = j[0].display_name.split(',').slice(0, 2).join(',');
+      $('#acOut').textContent = nm + ' 둘레 골프장을 찾는 중…';
+      return acAround(p, nm + ' 둘레 30km,');
+    }).catch(function () { $('#acOut').textContent = '찾지 못했습니다 (인터넷 확인)'; });
 }

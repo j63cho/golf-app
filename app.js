@@ -302,7 +302,7 @@ function home() {
   h += '<div class="lbl">티 선택</div><div class="grid g4">' + TEES.map(function (t) { return '<button class="chip' + (p.tee === t ? ' on' : '') + '" data-t="' + t + '">' + t + '</button>'; }).join('') + '</div>';
   h += '<div style="margin-top:16px"><button class="btn pri big" id="start">' + esc(course(p.course).name) + '에서 라운드 시작</button></div>';
   var npl = S.plans && S.plans[p.course] ? Object.keys(S.plans[p.course]).length : 0;
-  h += '<button class="btn full" id="addcBtn" style="margin-top:4px">＋ 골프장 찾아 추가</button>';
+  h += '<button class="btn full" id="addcBtn" style="margin-top:4px">＋ 골프장 찾아 추가 (여행지 포함)</button>';
   h += '<div style="margin-top:8px"><button class="btn full" id="guideBtn">📖 ' + esc(course(p.course).name) + ' 공략집 (홀마다 공략·스윙·구질)</button></div>';
   h += '<div style="margin-top:8px"><button class="btn full" id="cmapBtn">🗺 ' + esc(course(p.course).name) + ' 코스 전체 보기</button></div>';
   h += '<div style="margin-top:8px"><button class="btn full" id="allPlan">🧠 ' + esc(course(p.course).name) + ' 홀 공략 미리 만들기' + (npl ? ' (' + npl + '홀 있음)' : '') + '</button><div class="muted" id="allOut" style="margin-top:4px">지도 자료와 책 원칙으로 Claude가 홀마다 한 번 씀 · 18홀 약 20~30센트</div></div>';
