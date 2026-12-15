@@ -270,7 +270,7 @@ function drawSeg(v) {
 
 var view = 'home', map = null, layers = null, tapMode = null, tapPt = null, mapBig = false, sel = '7i', landIdx = null;
 function go(v) {
-  view = v;
+  view = v; var mo = document.getElementById('menuOv'); if (mo) mo.remove();
   if (map) { map.remove(); map = null; }
   if (v !== 'hole') { stopGPS(); document.body.classList.remove('mapfull'); }
   if ((v === 'hole' || v === 'end') && S.cur) wakeOn(); else wakeOff();
@@ -372,6 +372,7 @@ function hole() {
     '<div class="fs fstop"><button class="fsx" id="prev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<div class="fsd"><div><span>앞</span><b class="num" id="fF">-</b></div><div class="mid"><span id="fCl">' + n + '번 홀 · 파' + par + (hcpOf(c.id, n) ? ' · H' + hcpOf(c.id, n) : '') + '</span><b class="num" id="fC">-</b></div><div><span>뒤</span><b class="num" id="fB">-</b></div></div>' +
     '<button class="fsx" id="next" aria-label="다음 홀"' + (n < c.holes ? '' : ' disabled') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
+    '<button class="fs menubtn" id="menuBtn" aria-label="메뉴"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button>' +
     '<div class="fs fshz" id="fhz"></div>' +
     '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 목표점을 끌거나 지도를 누르면 두 거리가 바뀝니다') + '</div></div>';
   h += '<div class="sheet' + (sheetOpen ? ' open' : '') + '" id="sheet"><button class="grab" id="grab" aria-label="더 보기"><i></i></button>';
@@ -397,6 +398,7 @@ function hole() {
   $('#prev').onclick = function () { if (r.hole > 1) { r.hole--; tapPt = null; E = null; selManual = false; save(); hole(); } };
   $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; selManual = false; save(); hole(); } };
   bindSheet();
+  $('#menuBtn').onclick = openMenu;
   document.querySelectorAll('[data-jump]').forEach(function (b) { b.onclick = function () { go(b.dataset.jump); }; });
   $('#clubBtn').onclick = function () { var g = $('#clubGrid'); g.hidden = !g.hidden; sheetSize(); };
   $('#setGreen').onclick = function () { tapMode = 'green'; $('#tip').textContent = '지도에서 그린 가운데를 누르세요'; setSheet(false); toast('지도에서 그린 가운데를 누르세요'); };
@@ -430,6 +432,21 @@ function bindSheet() {
     else if (sheetOpen && dy > 50 && top0 <= 0) setSheet(false);
   }, { passive: true });
   setTimeout(sheetSize, 0);
+}
+/* 홀 화면 메뉴 (2026-12-15): 탭 줄을 숨긴 동안 처음 화면·다른 화면으로 쉽게 나가기 */
+function openMenu() {
+  var r = S.cur, c = r ? course(r.course) : null;
+  var items = [['home', '🏠', '처음 화면', '코스·티 고르기, 라운드 이어서/마치기'], ['card', '📋', '스코어카드', '이번 라운드 점수'], ['guide', '📖', '공략집', '홀마다 공략·스윙·구질'],
+    ['stats', '📊', '분석', '스트로크 게인드·감점 홀'], ['rx', '🩺', '처방', '상황별 대처법'], ['coach', '💬', '코치', 'Claude에게 묻기'], ['books', '📚', '책', '골프 책 8권'], ['clubs', '🎯', '거리표', '클럽 거리·구질·단위']];
+  var h = '<div class="menuov" id="menuOv"><div class="menupan"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:19px">메뉴</b><button class="btn sm" id="menuX">닫기 ✕</button></div>' +
+    (c ? '<div class="muted" style="margin-bottom:8px">진행 중: ' + esc(c.name) + ' ' + r.hole + '번 홀 — 「라운드」 탭이나 「이어서 하기」로 돌아옵니다</div>' : '') +
+    '<div class="menugrid">' + items.map(function (x) { return '<button class="menuit" data-mgo="' + x[0] + '"><span class="mi">' + x[1] + '</span><b>' + x[2] + '</b><small>' + x[3] + '</small></button>'; }).join('') + '</div>' +
+    '<button class="btn full" id="menuBack" style="margin-top:10px;height:52px">← 홀 화면으로 돌아가기</button></div></div>';
+  document.body.insertAdjacentHTML('beforeend', h);
+  var close = function () { var o = $('#menuOv'); if (o) o.remove(); };
+  $('#menuX').onclick = $('#menuBack').onclick = close;
+  $('#menuOv').onclick = function (e) { if (e.target.id === 'menuOv') close(); };
+  document.querySelectorAll('[data-mgo]').forEach(function (b) { b.onclick = function () { close(); go(b.dataset.mgo); }; });
 }
 var fitPts = [], fitMe = false;
 function fitMap(pts) { var shH = $('#sheet') ? $('#sheet').offsetHeight : 0; map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, 130], paddingBottomRight: [30, shH + 20], maxZoom: 18 }); }
