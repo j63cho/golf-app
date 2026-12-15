@@ -232,3 +232,14 @@ body.mapfull .seg{display:none}
 .aim i::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#fff}
 .alab{background:none;border:0}
 .alab b{display:inline-block;transform:translate(-50%,-50%);white-space:nowrap;background:#fff;color:#18201B;border-radius:9px;padding:3px 8px;font-size:17px;font-weight:800;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+/* 스트로크 게인드 */
+.sgr{display:grid;grid-template-columns:96px minmax(0,1fr) 56px;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.sgr.bad .sgl b{color:var(--red)}
+.sgl b{display:block;font-size:15px}
+.sgl small{display:block;font-size:11px;color:var(--tx3);line-height:1.25}
+.sgbar{height:14px;background:#EEF1EE;border-radius:7px;overflow:hidden}
+.sgbar i{display:block;height:100%;background:#C8643A;border-radius:7px}
+.sgv{text-align:right;font-size:17px}
+.sgtip{background:var(--warnbg);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+.sgd{margin-top:8px;font-size:13px;color:var(--tx2)}
+.sgd summary{cursor:pointer;font-weight:700;color:var(--g)}
