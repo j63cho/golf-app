@@ -50,7 +50,7 @@ function situation() {
       var land = hz.filter(function (h) { return h.f > 140 && h.f < 290; });
       if (land.some(function (h) { return h.t === 'w'; })) names.push('한쪽에 OB나 물이 있는 홀');
       if (land.some(function (h) { return h.t === 'b'; })) names.push('페어웨이가 좁거나 위험한 홀');
-      if (dogleg(o)) names.push('도그레그 홀');
+      if (dogleg(o)) names.push('도그렉 홀');
       if (par === 4 && pd <= 310) names.push('짧은 파4');
       names.push('홀 공략 계획');
     }
@@ -89,15 +89,15 @@ function holeFacts(c, n) {
   var tee = o.line[0], d = greenDist(gr, tee), par = parOf(c.id, n), dl = dogleg(o);
   var hz = hazardsAhead(c.id, n, tee, gr.c);
   var t = [c.name + ' ' + n + '번 홀, 파' + par + ', 티(지도 자료의 티 자리)에서 그린 가운데까지 ' + d.c + '야드' + (d.f != null ? ' (그린 앞 ' + d.f + ', 뒤 ' + d.b + ', 그린 깊이 약 ' + (d.b - d.f) + '야드)' : '')];
-  t.push(dl ? '홀이 ' + dl.side + '으로 약 ' + dl.ang + '도 꺾임(도그레그)' : '홀은 거의 곧음');
+  t.push(dl ? '홀이 ' + dl.side + '으로 약 ' + dl.ang + '도 꺾임(도그렉)' : '홀은 거의 곧음');
   t.push(hz.length ? '공 가는 길의 위험(티에서 잰 거리): ' + hz.map(function (h) { return (h.t === 'w' ? '물' : '벙커') + ' ' + h.side + ' 앞 ' + h.f + '·넘기 ' + h.b; }).join(', ') : '지도 자료에 공 가는 길의 벙커·물 없음');
   return t.join('\n');
 }
 function makePlan(c, n) {
   var f = holeFacts(c, n); if (!f) return Promise.reject(new Error('지도 자료에 이 홀이 없습니다'));
   return loadRx().catch(function () {}).then(function () {
-    var lv = rxLevel(), sys = BOOK + (typeof rxSystem === 'function' ? rxSystem('홀 공략 계획 ' + (parOf(c.id, n) === 3 ? '파3' : '티샷 도그레그 물 벙커')) : '') +
-      '\n\n[이번 일] 아래 홀 정보와 사용자 클럽 거리로 「이 홀 공략 메모」를 쓴다. 꼭 5줄, 줄마다 45자 안팎:\n① 티샷: 클럽과 겨냥(피할 쪽·보낼 곳, 야드)\n② 두 번째 샷: 남는 거리와 클럽 또는 레이업 자리\n③ 그린 주변: 주의할 것\n④ 목표: ' + lv + '타 깨기 기준 이 홀 목표 점수와 한마디\n⑤ 스윙 한마디: 이 홀의 어려움(위험 쪽·도그레그·오르막·바람)에 맞춘 셋업이나 구질 한 가지. 100·90타 깨기 단계면 구질을 바꾸기보다 겨냥을 옮기라고 쓴다(「구질 완전 정복」 원칙)\n홀 정보에 없는 것(나무·OB·경사·바람)은 지어내지 말 것. 거리는 야드. 머리말·출처 줄 없이 5줄만.';
+    var lv = rxLevel(), sys = BOOK + (typeof rxSystem === 'function' ? rxSystem('홀 공략 계획 ' + (parOf(c.id, n) === 3 ? '파3' : '티샷 도그렉 물 벙커')) : '') +
+      '\n\n[이번 일] 아래 홀 정보와 사용자 클럽 거리로 「이 홀 공략 메모」를 쓴다. 꼭 5줄, 줄마다 45자 안팎:\n① 티샷: 클럽과 겨냥(피할 쪽·보낼 곳, 야드)\n② 두 번째 샷: 남는 거리와 클럽 또는 레이업 자리\n③ 그린 주변: 주의할 것\n④ 목표: ' + lv + '타 깨기 기준 이 홀 목표 점수와 한마디\n⑤ 스윙 한마디: 이 홀의 어려움(위험 쪽·도그렉·오르막·바람)에 맞춘 셋업이나 구질 한 가지. 100·90타 깨기 단계면 구질을 바꾸기보다 겨냥을 옮기라고 쓴다(「구질 완전 정복」 원칙)\n홀 정보에 없는 것(나무·OB·경사·바람)은 지어내지 말 것. 거리는 야드. 머리말·출처 줄 없이 5줄만.';
     var tp = typeof teePattern === 'function' ? teePattern() : null;
     var msg = '[홀 정보]\n' + f + '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기' + (typeof myShape === 'function' && myShape() ? '\n[내 평소 구질] ' + shapeName(myShape()) : '') + (tp ? '\n[내 티샷 버릇] ' + tp.n + '번 중 ' + tp.side + ' 미스 ' + tp.pct + '%' : '') + (typeof histText === 'function' && histText(c.id, n) ? '\n[이 홀 지난 기록] ' + histText(c.id, n) + ' — 이 실수를 피하는 공략을 먼저' : '');
     return askClaude([{ role: 'user', content: msg }], { system: sys, max_tokens: 400 });

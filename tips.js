@@ -74,9 +74,9 @@ function shapeFor(cid, n, from, gr, teeShot, plObj) {
     else out.push(side.s + ' ' + side.t + ' → ' + safe + ' 넓은 쪽 겨냥' + (ms ? myAim(ms, side.s) : ''));
   } else if (dl) {
     var same = ms && ((dl.side === '오른쪽' && /fade|slice/.test(ms)) || (dl.side === '왼쪽' && /draw|hook/.test(ms)));
-    if (same) out.push(dl.side + ' 도그레그 · 내 ' + shapeName(ms) + '와 같은 쪽 → 꺾인 바깥 페어웨이로 출발');
-    else if (lv === '80') out.push(dl.side + ' 도그레그 → ' + wantShape(dl.side) + ', 발 2~3cm');
-    else out.push(dl.side + ' 도그레그 → 휘어 돌리지 말고 짧은 클럽으로 꺾인 곳 앞에');
+    if (same) out.push(dl.side + ' 도그렉 · 내 ' + shapeName(ms) + '와 같은 쪽 → 꺾인 바깥 페어웨이로 출발');
+    else if (lv === '80') out.push(dl.side + ' 도그렉 → ' + wantShape(dl.side) + ', 발 2~3cm');
+    else out.push(dl.side + ' 도그렉 → 휘어 돌리지 말고 짧은 클럽으로 꺾인 곳 앞에');
   } else if (ms && /slice|hook/.test(ms)) {
     out.push('내 ' + shapeName(ms) + ' → ' + (ms === 'slice' ? '왼쪽' : '오른쪽') + '으로 휘는 만큼 겨냥 옮기기');
   }
@@ -161,7 +161,7 @@ function guideScreen() {
     var f = holeFacts(c, n), pl = P[n], hl = histLine(c.id, n), gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n];
     if (f) can++; if (pl) have++;
     var len = gr && o && o.line ? greenDist(gr, o.line[0]) : null, dl = o ? dogleg(o) : null;
-    cards += '<div class="card gcard" id="g' + n + '"><div class="row" style="justify-content:space-between"><b style="font-size:18px">' + n + '번 홀</b><span class="muted">파' + parOf(c.id, n) + (len ? ' · ' + len.c + '야드' : '') + (dl ? ' · ' + dl.side + ' 도그레그' : '') + '</span></div>';
+    cards += '<div class="card gcard" id="g' + n + '"><div class="row" style="justify-content:space-between"><b style="font-size:18px">' + n + '번 홀</b><span class="muted">파' + parOf(c.id, n) + (len ? ' · ' + len.c + '야드' : '') + (dl ? ' · ' + dl.side + ' 도그렉' : '') + '</span></div>';
     if (hl) cards += hl;
     if (pl) cards += '<div class="plant">' + esc(pl.t) + '</div><div class="row" style="justify-content:space-between"><span class="muted" style="font-size:11px">' + pl.lv + '타 깨기 기준 · ' + new Date(pl.at).toLocaleDateString('ko-KR') + '</span><button class="btn sm" data-gmk="' + n + '" style="height:32px">다시 만들기</button></div>';
     else if (f) cards += '<button class="btn full" data-gmk="' + n + '" style="margin-top:6px">이 홀 공략 만들기 (약 1센트)</button>';
