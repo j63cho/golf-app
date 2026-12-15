@@ -99,7 +99,7 @@ function makePlan(c, n) {
     var lv = rxLevel(), sys = BOOK + (typeof rxSystem === 'function' ? rxSystem('홀 공략 계획 ' + (parOf(c.id, n) === 3 ? '파3' : '티샷 도그레그 물 벙커')) : '') +
       '\n\n[이번 일] 아래 홀 정보와 사용자 클럽 거리로 「이 홀 공략 메모」를 쓴다. 꼭 4줄, 줄마다 45자 안팎:\n① 티샷: 클럽과 겨냥(피할 쪽·보낼 곳, 야드)\n② 두 번째 샷: 남는 거리와 클럽 또는 레이업 자리\n③ 그린 주변: 주의할 것\n④ 목표: ' + lv + '타 깨기 기준 이 홀 목표 점수와 한마디\n홀 정보에 없는 것(나무·OB·경사·바람)은 지어내지 말 것. 거리는 야드. 머리말·출처 줄 없이 4줄만.';
     var tp = typeof teePattern === 'function' ? teePattern() : null;
-    var msg = '[홀 정보]\n' + f + '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기' + (tp ? '\n[내 티샷 버릇] ' + tp.n + '번 중 ' + tp.side + ' 미스 ' + tp.pct + '%' : '');
+    var msg = '[홀 정보]\n' + f + '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기' + (tp ? '\n[내 티샷 버릇] ' + tp.n + '번 중 ' + tp.side + ' 미스 ' + tp.pct + '%' : '') + (typeof histText === 'function' && histText(c.id, n) ? '\n[이 홀 지난 기록] ' + histText(c.id, n) + ' — 이 실수를 피하는 공략을 먼저' : '');
     return askClaude([{ role: 'user', content: msg }], { system: sys, max_tokens: 400 });
   }).then(function (t) {
     S.plans = S.plans || {}; S.plans[c.id] = S.plans[c.id] || {};

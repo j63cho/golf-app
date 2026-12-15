@@ -243,3 +243,11 @@ body.mapfull .seg{display:none}
 .sgtip{background:var(--warnbg);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
 .sgd{margin-top:8px;font-size:13px;color:var(--tx2)}
 .sgd summary{cursor:pointer;font-weight:700;color:var(--g)}
+/* 홀마다 실수 기록 */
+.hist{font-size:13px;background:#EEF4F0;border-radius:10px;padding:6px 10px;margin:0 0 8px;color:var(--tx)}
+.hist.warn{background:var(--warnbg);color:var(--warn)}
+.missrow{margin-top:6px;align-items:center}
+.missm{background:none;border:0}
+.missm i{display:inline-block;transform:translate(-50%,-50%);width:22px;height:22px;line-height:20px;text-align:center;border-radius:50%;background:#C8341E;color:#fff;font-style:normal;font-weight:800;font-size:13px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.missm span{position:absolute;left:12px;top:-20px;white-space:nowrap;background:rgba(200,52,30,.92);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:1px 5px}
+table.t tr.hot td{color:var(--red)}
