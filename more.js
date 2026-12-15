@@ -39,7 +39,8 @@ function tileList(c) {
 }
 function offlineInfo(cid) { return (S.offline || {})[cid]; }
 function saveOffline(c, out, btn) {
-  if (!window.caches) { out.textContent = '이 브라우저는 미리 받기를 못 합니다'; return; }
+  out = out || document.createElement('div');
+  if (!window.caches) { out.textContent = '이 브라우저는 미리 받기를 못 합니다'; return Promise.resolve(); }
   var go2 = function () {
     var list = tileList(c), done = 0, bad = 0, i = 0;
     out.textContent = '지도 사진 ' + list.length + '장 받는 중… 0%';
@@ -66,14 +67,43 @@ function saveOffline(c, out, btn) {
   };
   /* 홀 자료를 먼저 받아야 홀 둘레를 압니다 */
   out.textContent = '코스 자료 확인 중…';
-  loadOSM(c).catch(function () {}).then(go2);
+  return loadOSM(c).catch(function () {}).then(go2);
 }
+/* 버겐 카운티 6개 코스는 모두 아이폰에 저장 (앱을 열면 저절로, 90일마다 새로) */
+var BERGEN = ['overpeck', 'darlington', 'orchard', 'rockleigh', 'soldier', 'valley'], bergenBusy = false;
+function bergenMissing() { return BERGEN.filter(function (id) { var o = offlineInfo(id); return !o || !o.n || Date.now() - o.at > 90 * 864e5; }); }
+function saveAllBergen(out, btn, quiet) {
+  if (bergenBusy) return Promise.resolve(); bergenBusy = true; if (btn) btn.disabled = true;
+  var ids = quiet ? bergenMissing() : BERGEN.slice(), k = 0;
+  function one() {
+    if (k >= ids.length) return Promise.resolve();
+    var c = course(ids[k++]), sub = document.createElement('div');
+    if (out) out.textContent = k + '/' + ids.length + ' · ' + c.name + ' 받는 중…';
+    return saveOffline(c, sub).then(one);
+  }
+  return one().then(function () {
+    bergenBusy = false; if (btn) btn.disabled = false;
+    S.bergenAt = Date.now(); save();
+    var all = BERGEN.reduce(function (t, id) { var o = offlineInfo(id); return t + (o ? o.n : 0); }, 0);
+    if (out) out.innerHTML = '✓ 버겐 카운티 6개 코스 저장 끝 · 지도 ' + all + '장';
+    if (quiet && ids.length) toast('버겐 카운티 ' + ids.length + '개 코스 지도를 아이폰에 저장했습니다');
+    if (view === 'home') home();
+  });
+}
+function bergenAuto() {
+  if (!navigator.onLine || S.cur || !bergenMissing().length) return;
+  saveAllBergen(null, null, true);
+}
+setTimeout(bergenAuto, 6000);
 function offlineBtnHtml(c) {
-  var o = offlineInfo(c.id), d = o ? new Date(o.at) : null;
-  return '<div style="margin-top:8px"><button class="btn full" id="offBtn">📥 ' + esc(c.name) + ' 지도 미리 받기 (인터넷 없이)</button><div class="muted" id="offOut" style="margin-top:4px">' +
+  var o = offlineInfo(c.id), d = o ? new Date(o.at) : null, miss = bergenMissing();
+  var bg = '<div style="margin-top:8px"><button class="btn full" id="bergenBtn">📥 버겐 카운티 6개 코스 모두 저장</button><div class="muted" id="bergenOut" style="margin-top:4px">' +
+    (bergenBusy ? '저장하는 중…' : miss.length ? '아직 안 받은 코스 ' + miss.length + '개 — 앱을 열면 저절로 받습니다 (와이파이에서 열어 주세요)' : '✓ 6개 코스 모두 저장됨 — 인터넷 없이도 지도와 그린 거리가 나옵니다') + '</div></div>';
+  if (BERGEN.indexOf(c.id) >= 0) return bg;
+  return bg + '<div style="margin-top:8px"><button class="btn full" id="offBtn">📥 ' + esc(c.name) + ' 지도 미리 받기 (인터넷 없이)</button><div class="muted" id="offOut" style="margin-top:4px">' +
     (o ? '✓ 받아 둠 · ' + o.n + '장 · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일' : '집 와이파이에서 한 번 받아 두면 코스에서 지도가 빨리, 끊김 없이 나옵니다') + '</div></div>';
 }
-function bindOfflineBtn(c) { var b = document.getElementById('offBtn'); if (b) b.onclick = function () { saveOffline(c, document.getElementById('offOut'), b); }; }
+function bindOfflineBtn(c) { var g = document.getElementById('bergenBtn'); if (g) g.onclick = function () { saveAllBergen(document.getElementById('bergenOut'), g, false); }; var b = document.getElementById('offBtn'); if (b) b.onclick = function () { saveOffline(c, document.getElementById('offOut'), b); }; }
 
 /* ---------- 2. 동반자 점수 ---------- */
 function players() { return (S.cur && S.cur.players) || []; }
