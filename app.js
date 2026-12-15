@@ -337,7 +337,7 @@ function hole() {
     '<div class="fsd"><div><span>앞</span><b class="num" id="fF">-</b></div><div class="mid"><span id="fCl">' + n + '번 홀 · 파' + par + '</span><b class="num" id="fC">-</b></div><div><span>뒤</span><b class="num" id="fB">-</b></div></div>' +
     '<button class="fsx" id="next" aria-label="다음 홀"' + (n < c.holes ? '' : ' disabled') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     '<div class="fs fshz" id="fhz"></div>' +
-    '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '지도를 누르면 그곳까지 · 그곳에서 그린까지 거리') + '</div></div>';
+    '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 목표점을 끌거나 지도를 누르면 두 거리가 바뀝니다') + '</div></div>';
   h += '<div class="sheet' + (sheetOpen ? ' open' : '') + '" id="sheet"><button class="grab" id="grab" aria-label="더 보기"><i></i></button>';
   h += '<div class="shhead"><b>' + n + '번 홀</b><span class="muted grow">파' + par + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</span><span class="pill">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span></div>';
   h += '<div class="livep" id="flive"></div>';
@@ -396,6 +396,7 @@ function bindSheet() {
 function drawMap() {
   if (!window.L) { $('#map').innerHTML = '<div style="color:#fff;padding:20px">지도를 불러오지 못했습니다 (인터넷 확인)</div>'; return; }
   var r = S.cur, n = r.hole, c = course(r.course), gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n];
+  aimReset();
   map = L.map('map', { zoomControl: false, attributionControl: true });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
   layers = L.layerGroup().addTo(map);
@@ -420,6 +421,36 @@ function drawMap() {
     }
     tapPt = pt; updateHole();
   });
+}
+/* 끌어 옮기는 목표점 (2026-12-15): 나 → 목표 → 그린, 두 거리를 선과 함께 */
+var aimL = null, aimM = null, aimA = null, aimB = null, aimFrom = null, aimGr = null;
+function aimReset() { aimL = aimM = aimA = aimB = null; }
+function lerp(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+function aimDefault(from, gc) { /* 손대기 전: 지금 클럽 평균 거리만큼 (모르면 가운데) */
+  var tot = meters(from, gc); if (tot * YD < 40) return null;
+  var ca = clubAvg(sel), dm = ca ? Math.min(ca.d / YD, tot * 0.97) : tot / 2;
+  return lerp(from, gc, dm / tot);
+}
+function aimDraw(from, tg, gc) {
+  if (!map || !window.L) return;
+  var pts = [from, tg, gc];
+  if (!aimL) aimL = L.polyline(pts, { color: '#fff', weight: 3, opacity: .95, dashArray: '2 7', lineCap: 'round', interactive: false }).addTo(map); else aimL.setLatLngs(pts);
+  if (!aimM) {
+    aimM = L.marker(tg, { draggable: true, autoPan: true, icon: L.divIcon({ className: 'aim', html: '<i></i>', iconSize: [44, 44], iconAnchor: [22, 22] }) }).addTo(map);
+    aimM.on('drag', function (e) { var q = e.target.getLatLng(); tapPt = [q.lat, q.lng]; if (aimFrom && aimGr) aimDraw(aimFrom, tapPt, aimGr.c); });
+    aimM.on('dragend', function () { if (navigator.vibrate) navigator.vibrate(10); });
+  } else aimM.setLatLng(tg);
+  var lab = function (m, at, txt) { var ic = L.divIcon({ className: 'alab', html: '<b class="num">' + txt + '</b>', iconSize: null }); if (!m) m = L.marker(at, { icon: ic, interactive: false, keyboard: false }).addTo(map); else { m.setLatLng(at); m.setIcon(ic); } return m; };
+  aimA = lab(aimA, lerp(from, tg, .5), yards(from, tg));
+  aimB = lab(aimB, lerp(tg, gc, .5), yards(tg, gc));
+}
+function aimClear() { [aimL, aimM, aimA, aimB].forEach(function (x) { if (x && map && map.hasLayer(x)) map.removeLayer(x); }); aimReset(); }
+function aimUpdate(from, gr) {
+  aimFrom = from; aimGr = gr;
+  if (!from || !gr) { aimClear(); return; }
+  var tg = tapPt || aimDefault(from, gr.c);
+  if (!tg) { aimClear(); return; }
+  aimDraw(from, tg, gr.c);
 }
 var meM = null, tapM = null;
 function updateHole() {
@@ -464,12 +495,7 @@ function updateHole() {
   $('#rec').innerHTML = rec ? '<div class="row"><span class="pill dark">추천</span><b style="font-size:17px">' + esc(rec.a.club) + '</b><span class="muted grow" style="text-align:right">평균 <b class="num">' + rec.a.d + '</b> · ' + rec.a.src + '</span></div>' + (rec.b ? '<div class="row muted" style="margin-top:6px"><span class="pill">2순위</span><span><b style="color:#18201B">' + esc(rec.b.club) + '</b> ' + rec.b.d + ' — 핀이 뒤쪽이거나 앞이 위험할 때</span></div>' : '') : '<span class="muted">클럽 추천: 거리표에 내 클럽 거리를 넣거나 샷이 쌓이면 나옵니다.</span>';
   if (map && window.L) {
     if (p && !far) { if (!meM) meM = L.circleMarker(p, { radius: 8, color: '#1E5A3A', fillColor: '#fff', fillOpacity: 1, weight: 3 }); meM.setLatLng(p); if (!map.hasLayer(meM)) meM.addTo(map); }
-    if (tapPt) {
-      var from = far ? tee : p, a = from ? yards(from, tapPt) : null, b = gr ? yards(tapPt, gr.c) : null;
-      if (!tapM) tapM = L.circleMarker(tapPt, { radius: 8, color: '#fff', fillColor: '#F0B44C', fillOpacity: 1, weight: 3 });
-      tapM.setLatLng(tapPt).unbindTooltip().bindTooltip((a != null ? '여기까지 ' + a : '') + (b != null ? ' · 그린까지 ' + b : ''), { permanent: true, direction: 'top', className: 'lbtag' });
-      if (!map.hasLayer(tapM)) tapM.addTo(map);
-    }
+    aimUpdate(far ? tee : p, gr);
   }
 }
 function recordShot() {
