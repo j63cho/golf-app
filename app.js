@@ -665,10 +665,11 @@ function card() {
   });
   h += '<div class="muted" style="margin-bottom:8px">○ 파 · △ 보기 · □ 더블 보기 — 「90타 깨기」 표시</div>';
   h += '<div class="grid g4"><div class="stat"><span>퍼트</span><b class="num">' + s.putts + '</b></div><div class="stat"><span>페어웨이</span><b class="num">' + s.fw + '/' + s.fwN + '</b></div><div class="stat"><span>그린 적중</span><b class="num">' + s.gir + '/' + s.played + '</b></div><div class="stat"><span>업앤다운</span><b class="num">' + s.ud + '/' + s.udN + '</b></div></div>';
+  if (s.played && typeof roundCheck === 'function') h += roundCheck(r);
   if (s.played) h += summaryBox(r);
   if (S.rounds.length) h += '<div class="lbl">지난 라운드</div>' + S.rounds.slice().reverse().slice(0, 10).map(function (x) { var y = roundSum(x), dd = new Date(x.date); return '<div class="card row" data-rid="' + x.id + '" style="cursor:pointer' + (x === r ? ';border:2px solid var(--g)' : '') + '"><span class="grow">' + esc(course(x.course).name) + ' <span class="muted">' + (dd.getMonth() + 1) + '/' + dd.getDate() + ' · ' + y.played + '홀' + (x.manual ? ' · 직접' : '') + '</span></span><b class="num">' + y.score + '</b></div>'; }).join('');
   h += backupBox();
-  $('#app').innerHTML = h; bindBackup(); bindSummary(r);
+  $('#app').innerHTML = h; bindBackup(); bindSummary(r); if (typeof bindRoundCheck === 'function') bindRoundCheck(r);
   $('#toEntry').onclick = function () { ENT = null; go('entry'); };
   document.querySelectorAll('[data-rid]').forEach(function (b) { b.onclick = function () { cardPick = +b.dataset.rid; card(); window.scrollTo(0, 0); }; });
 }

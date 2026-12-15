@@ -259,3 +259,4 @@ table.t tr.hot td{color:var(--red)}
 .tipl.shp{background:#EEF2FA;color:#24406E;margin-top:4px}
 .gcard .plant{margin-top:6px}
 .warnbox{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.chk{border:2px solid var(--g)}

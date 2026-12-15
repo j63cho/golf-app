@@ -100,3 +100,29 @@ function bindSG() {
     if (q) q.value = '내 스트로크 게인드(투어 기준, 18홀 환산): 티샷 ' + per(t.tee) + ', 어프로치 ' + per(t.app) + ', 숏게임 ' + per(t.sg) + ', 퍼팅 ' + per(t.putt) + '. 가장 많이 잃는 ' + worst.c.t + eulReul(worst.c.t) + ' 줄이려면 무엇부터 연습할까요?';
   };
 }
+
+/* ---------- 라운드 뒤 확인 (2026-12-15): 「가장 많이 잃는 곳」이 느낌과 맞나 · 스윙·구질 한 줄이 도움이 됐나 ---------- */
+function roundCheck(r) {
+  if (!r || !r.end) return '';
+  var t = sgRounds([r]); if (t.holes < 9) return '';
+  var rows = SG_CAT.map(function (c) { return { c: c, v: t[c.k] / t.holes * 18 }; }).sort(function (a, b) { return a.v - b.v; });
+  var w = rows[0], k = r.chk || {};
+  var h = '<div class="card chk"><div class="row" style="justify-content:space-between"><b>✔ 라운드 뒤 확인</b><span class="muted">두 가지만</span></div>';
+  h += '<p style="margin:8px 0 4px">① 기록으로 본 <b>가장 많이 잃은 곳: ' + w.c.t + '</b> <span class="muted">(18홀에 ' + Math.abs(w.v).toFixed(1) + '타)</span><br>느낌과 맞나요?</p>';
+  h += '<div class="grid g2">' + [['y', '맞다'], ['n', '아니다']].map(function (x) { return '<button class="chip' + (k.sg === x[0] ? ' solid on' : '') + '" data-chk="sg:' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  if (k.sg === 'n') {
+    h += '<p class="muted" style="margin:8px 0 4px">그러면 실제로 가장 많이 잃은 곳은?</p><div class="grid g4">' + SG_CAT.map(function (c) { return '<button class="chip' + (k.feel === c.k ? ' solid on' : '') + '" data-chk="feel:' + c.k + '" style="font-size:14px">' + c.t + '</button>'; }).join('') + '</div>';
+    if (t.full < t.holes) h += '<p class="muted" style="margin:6px 0 0">샷을 다 기록하지 못한 홀이 ' + (t.holes - t.full) + '개 있어 숫자가 덜 맞을 수 있습니다.</p>';
+  }
+  h += '<p style="margin:12px 0 4px">② 홀 화면의 <b>스윙·구질 한 줄</b>이 도움이 됐나요?</p>';
+  h += '<div class="grid g3">' + [['good', '도움 됨'], ['so', '보통'], ['no', '안 맞음·안 봄']].map(function (x) { return '<button class="chip' + (k.tip === x[0] ? ' solid on' : '') + '" data-chk="tip:' + x[0] + '" style="font-size:14px">' + x[1] + '</button>'; }).join('') + '</div>';
+  h += '<input id="chkNote" class="sinput" style="width:100%;margin-top:8px" placeholder="한마디 (예: 7번 홀 구질 안내가 틀렸음)" value="' + esc(k.note || '') + '">';
+  if (k.sg && k.tip) h += '<p class="muted" style="margin:8px 0 0">고맙습니다. 답은 이 아이폰에만 저장됩니다. 이 카드를 <b>화면 캡처</b>해서 Claude 대화에 올려 주시면, 그 답을 보고 앱을 고칩니다.</p>';
+  return h + '</div>';
+}
+function bindRoundCheck(r) {
+  document.querySelectorAll('[data-chk]').forEach(function (b) {
+    b.onclick = function () { var a = b.dataset.chk.split(':'); r.chk = r.chk || {}; r.chk[a[0]] = a[1]; if (a[0] === 'sg' && a[1] === 'y') delete r.chk.feel; r.chk.at = Date.now(); save(); card(); };
+  });
+  var n = $('#chkNote'); if (n) n.onchange = function () { r.chk = r.chk || {}; r.chk.note = n.value.trim().slice(0, 200); save(); toast('저장했습니다'); };
+}
