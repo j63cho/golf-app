@@ -772,7 +772,7 @@ function clubs() {
       c = c > 0 && c < 400 ? c : null; t = t > 0 && t < 400 ? t : null;
       if (!c && !t) { $('#rgOut').textContent = '캐리나 총거리 중 하나는 넣어 주세요'; return; }
       if (c && t && c > t) { $('#rgOut').textContent = '캐리가 총거리보다 클 수 없습니다'; return; }
-      (S.range[id] = S.range[id] || []).push({ c: c, t: t, at: Date.now() }); save();
+      (S.range[id] = S.range[id] || []).push({ c: c ? fromU(c) : c, t: t ? fromU(t) : t, at: Date.now() }); save();
       $('#rgOut').textContent = clubName(id) + ' 저장 (' + S.range[id].length + '개째) — 다음 공 숫자를 넣으세요'; $('#rgC').value = ''; $('#rgT').value = ''; $('#rgC').focus();
     };
   };
