@@ -77,18 +77,33 @@ function today() { var d = new Date(); return (d.getMonth() + 1) + '월 ' + d.ge
 /* ---------- GPS ---------- */
 var G = null, watchId = null;
 var gpsErr = 0;
-function startGPS() {
-  if (watchId != null || !navigator.geolocation) return;
-  watchId = navigator.geolocation.watchPosition(function (p) {
-    G = { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy), t: Date.now() }; gpsErr = 0;
-    if (view === 'hole') updateHole();
-  }, function (e) {
-    gpsErr = e.code;
-    if (e.code === 1) stopGPS();   /* 허락 안 됨: 다음에 홀 화면을 열 때 다시 물어봄 */
-    if (view === 'hole') updateHole();
-  }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+/* GPS (2026-12-15 고침): 아이폰은 가만히 서 있으면 위치를 새로 보내지 않음 → 8초마다 직접 한 번 더 묻기,
+   오차 큰 위치(100m 넘게)는 좋은 위치가 있으면 버림, 끊기면 다시 켜기 */
+var gpsTick = null, gpsWait = [];
+function gpsTake(p) {
+  var acc = Math.round(p.coords.accuracy);
+  if (G && acc > 100 && G.acc <= 40 && Date.now() - G.t < 60000) return;   /* 엉터리 위치는 버림 */
+  G = { lat: p.coords.latitude, lng: p.coords.longitude, acc: acc, t: Date.now() }; gpsErr = 0;
+  var w = gpsWait; gpsWait = []; w.forEach(function (f) { f(); });
+  if (view === 'hole') updateHole();
 }
-function stopGPS() { if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId); watchId = null; }
+function gpsFail(e) {
+  gpsErr = e.code;
+  if (e.code === 1) { stopGPS(); }                                         /* 허락 안 됨 */
+  else if (e.code === 2) { stopGPS(); setTimeout(function () { if (view === 'hole') startGPS(); }, 4000); }  /* 잠깐 끊김 → 다시 켜기 */
+  if (view === 'hole') updateHole();
+}
+function gpsNow(cb) {   /* 지금 위치를 한 번 바로 묻기 */
+  if (!navigator.geolocation) return;
+  if (cb) gpsWait.push(cb);
+  navigator.geolocation.getCurrentPosition(gpsTake, function (e) { if (e.code === 1) gpsFail(e); }, { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 });
+}
+function startGPS() {
+  if (!navigator.geolocation) return;
+  if (watchId == null) watchId = navigator.geolocation.watchPosition(gpsTake, gpsFail, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  if (!gpsTick) gpsTick = setInterval(function () { if (view !== 'hole' || document.visibilityState !== 'visible') return; if (gpsAge() > 8000) gpsNow(); }, 8000);
+}
+function stopGPS() { if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId); watchId = null; if (gpsTick) { clearInterval(gpsTick); gpsTick = null; } }
 function gpsAge() { return G ? Date.now() - G.t : 1e9; }
 function here() { return G && gpsAge() < 90000 ? [G.lat, G.lng] : null; }
 /* 화면 켜 두기 (라운드 중 홀 화면) */
@@ -373,6 +388,7 @@ function hole() {
     '<div class="fs fstop"><button class="fsx" id="prev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
     '<div class="fsd"><div><span>앞</span><b class="num" id="fF">-</b></div><div class="mid"><span id="fCl">' + n + '번 홀 · 파' + par + (hcpOf(c.id, n) ? ' · H' + hcpOf(c.id, n) : '') + '</span><b class="num" id="fC">-</b></div><div><span>뒤</span><b class="num" id="fB">-</b></div></div>' +
     '<button class="fsx" id="next" aria-label="다음 홀"' + (n < c.holes ? '' : ' disabled') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
+    '<button class="fs gpsp" id="gpsP">📡 찾는 중</button>' +
     '<button class="fs menubtn" id="menuBtn" aria-label="메뉴"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button>' +
     '<div class="fs fshz" id="fhz"></div>' +
     '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 목표점을 끌거나 지도를 누르면 두 거리가 바뀝니다') + '</div></div>';
@@ -400,6 +416,7 @@ function hole() {
   $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; selManual = false; save(); hole(); } };
   bindSheet();
   $('#menuBtn').onclick = openMenu;
+  $('#gpsP').onclick = function () { if (gpsErr === 1) { setSheet(true); var g = $('#gps'); if (g) g.scrollIntoView({ block: 'center' }); } else { toast('위치를 다시 찾습니다'); stopGPS(); startGPS(); gpsNow(); } };
   document.querySelectorAll('[data-jump]').forEach(function (b) { b.onclick = function () { go(b.dataset.jump); }; });
   $('#clubBtn').onclick = function () { var g = $('#clubGrid'); g.hidden = !g.hidden; sheetSize(); };
   $('#setGreen').onclick = function () { tapMode = 'green'; $('#tip').textContent = '지도에서 그린 가운데를 누르세요'; setSheet(false); toast('지도에서 그린 가운데를 누르세요'); };
@@ -409,7 +426,7 @@ function hole() {
   $('#fin').onclick = function () {
     /* 마지막 샷(그린에 올린 샷) 거리도 재 둠 */
     var Hs = S.cur.holes[S.cur.hole].shots, ls = Hs[Hs.length - 1], q = here();
-    if (ls && ls.d == null && q && gpsAge() < 15000) { var gr2 = greenOf(S.cur.course, S.cur.hole); if (!gr2 || meters(q, gr2.c) < 60) { ls.d = yards([ls.lat, ls.lng], q); save(); toast('마지막 샷 ' + ls.d + '야드'); } }
+    if (ls && ls.d == null && q && gpsAge() < 90000) { var gr2 = greenOf(S.cur.course, S.cur.hole); if (!gr2 || meters(q, gr2.c) < 60) { ls.d = yards([ls.lat, ls.lng], q); save(); toast('마지막 샷 ' + ls.d + '야드'); } }
     go('end');
   };
   $('#toHome').onclick = function () { go('home'); };
@@ -532,10 +549,13 @@ function updateHole() {
   $('#gps').innerHTML = gpsErr === 1 ? '<span style="color:#8A5300"><b>위치 허락이 꺼져 있습니다.</b> 아이폰 <b>설정 → 개인정보 보호 및 보안 → 위치 서비스</b>를 켜고, 그 안의 <b>Safari 웹사이트 → 앱을 사용하는 동안</b>, <b>정확한 위치 켬</b>으로 바꾼 뒤 앱을 다시 열어 주세요.</span>' :
     far ? '<span style="color:#8A5300">지금 코스 밖에 있습니다 (그린까지 약 ' + (meters(p, gr.c) / 1609).toFixed(1) + '마일). 위 숫자는 <b>티에서 잰 거리</b>입니다.</span>' :
     !p ? (gpsErr ? '위치를 아직 못 찾았습니다 — 하늘이 트인 곳으로 가 보세요' : '위치 찾는 중… (하늘이 트인 곳에서 더 정확)') : gpsAge() > 15000 ? '위치 새로 찾는 중…' : ('위치 정확도 ±' + du(Math.round(G.acc * YD)) + '야드' + (G.acc > 20 ? ' — 아직 부정확해요, 잠시 기다려 주세요' : ''));
+  var gp = $('#gpsP'); if (gp) { var ag = gpsAge();
+    gp.className = 'fs gpsp' + (gpsErr === 1 ? ' bad' : (!p || ag > 60000) ? ' warn' : (G.acc > 20 ? ' warn' : ''));
+    gp.textContent = gpsErr === 1 ? '📡 위치 허락 꺼짐 — 누르세요' : !p ? '📡 위치 찾는 중…' : ('📡 ±' + du(Math.round(G.acc * YD)) + (UM() ? 'm' : 'yd') + (ag > 60000 ? ' · ' + Math.round(ag / 60000) + '분 전' : '')); }
   showHazards(c, n, gr, p);
   /* 방금 친 샷: 공까지 걸어가는 동안 거리 */
   var ls = H.shots[H.shots.length - 1], lt = '';
-  if (ls && ls.d == null && p && !far && gpsAge() < 15000) {
+  if (ls && ls.d == null && p && !far && gpsAge() < 90000) {
     var dd = yards([ls.lat, ls.lng], p);
     if (dd >= 5) lt = '🏌 친 거리 (' + esc(clubName(ls.club)) + ') <b class="num">' + du(dd) + '</b>야드' + (G.acc > 15 ? ' <small>(±' + du(Math.round(G.acc * YD)) + ')</small>' : '');
   }
@@ -561,9 +581,16 @@ function updateHole() {
     aimUpdate(far ? tee : p, gr);
   }
 }
+var recWaiting = false;
 function recordShot() {
   var p = here();
-  if (!p || gpsAge() > 15000) { toast('위치를 새로 찾는 중입니다. 몇 초 뒤 다시 눌러 주세요'); startGPS(); return; }
+  if (!p) {                                   /* 위치가 아직 없으면: 찾는 대로 저절로 기록 */
+    if (recWaiting) return; recWaiting = true; startGPS(); toast('위치를 찾는 중… 찾으면 바로 기록합니다');
+    gpsNow(function () { recWaiting = false; recordShot(); });
+    setTimeout(function () { if (recWaiting) { recWaiting = false; gpsWait = []; toast('위치를 못 찾았습니다 — 하늘이 트인 곳에서 다시 눌러 주세요'); } }, 13000);
+    return;
+  }
+  if (gpsAge() > 8000) gpsNow(function () { var H2 = S.cur && S.cur.holes[S.cur.hole], s2 = H2 && H2.shots[H2.shots.length - 1]; if (s2 && Date.now() - s2.t < 15000 && G.acc <= (s2.acc || 99)) { s2.lat = G.lat; s2.lng = G.lng; s2.acc = G.acc; save(); } });   /* 서 있던 자리라 마지막 위치로 기록하고, 새 위치가 오면 더 정확하게 고침 */
   var H = S.cur.holes[S.cur.hole], last = H.shots[H.shots.length - 1];
   if (last) last.d = yards([last.lat, last.lng], p);
   H.shots.push({ club: sel, lat: p[0], lng: p[1], t: Date.now(), acc: G.acc }); selManual = false;
