@@ -8,9 +8,12 @@ function cmapScreen() {
   $('#app').innerHTML = '<div class="mapwrap full" id="mapwrap"><div id="map"></div>' +
     '<div class="fs fstop"><button class="fsx" id="cmx" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
     '<div class="fsd" style="display:flex;flex-direction:column;justify-content:center;text-align:left;padding:8px 12px"><span>코스 전체 보기</span><b style="font-size:20px;font-weight:700">' + esc(c.name) + '</b></div></div>' +
-    '<div class="fs fsbot"><div class="livep cmcard" id="cmCard">지도 자료를 받는 중…</div></div></div>';
-  document.body.classList.add('mapfull');
+    '<div class="fs fsbot"><div class="livep cmcard" id="cmCard">지도 자료를 받는 중…</div>' +
+    '<div class="grid g2"><button class="btn" id="cmPick">코스·티 바꾸기</button><button class="btn pri" id="cmStart">' + (S.cur ? '진행 중인 라운드로' : '⛳ 라운드 시작') + '</button></div></div></div>';
+  document.body.classList.add('cmapv');   /* 첫 화면: 탭 줄은 보이게 (2026-12-15) */
   $('#cmx').onclick = function () { go('home'); };
+  $('#cmPick').onclick = function () { go('home'); };
+  $('#cmStart').onclick = function () { if (S.cur) go('hole'); else startRound(); };
   map = L.map('map', { zoomControl: false, attributionControl: true });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
   map.setView(c.c, 15);

@@ -273,6 +273,7 @@ function go(v) {
   view = v; var mo = document.getElementById('menuOv'); if (mo) mo.remove();
   if (map) { map.remove(); map = null; }
   if (v !== 'hole') { stopGPS(); document.body.classList.remove('mapfull'); }
+  if (v !== 'cmap') document.body.classList.remove('cmapv');
   if ((v === 'hole' || v === 'end') && S.cur) wakeOn(); else wakeOff();
   var grp = tabOf(v); if (GROUPS[grp]) GROUPS[grp].last = GROUPS[grp].views.indexOf(v) >= 0 ? v : GROUPS[grp].last;
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === grp); });
@@ -281,7 +282,7 @@ function go(v) {
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#tabs button').forEach(function (b) {
-  b.addEventListener('click', function () { var v = b.dataset.go; if (GROUPS[v]) v = GROUPS[v].last; if (v === 'home' && S.cur && view !== 'hole') v = 'hole'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
+  b.addEventListener('click', function () { var v = b.dataset.go; if (GROUPS[v]) v = GROUPS[v].last; if (v === 'home' && S.cur && view !== 'hole') v = 'hole'; else if (v === 'home' && !S.cur && view !== 'cmap') v = 'cmap'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
 });
 
 /* ---------- 1. 코스 선택 ---------- */
@@ -946,4 +947,4 @@ if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persisted().then(function (y) { return y || navigator.storage.persist(); }).then(function (y) { if (S.persist !== !!y) { S.persist = !!y; save(); } }).catch(function () {});
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-go(S.cur ? 'hole' : 'home');
+go(S.cur ? 'hole' : 'cmap');   /* 첫 화면 = 코스 전체 보기 (2026-12-15) */
