@@ -88,7 +88,7 @@ function holeFacts(c, n) {
   if (!o || !o.line || !gr) return null;
   var tee = o.line[0], d = greenDist(gr, tee), par = parOf(c.id, n), dl = dogleg(o);
   var hz = hazardsAhead(c.id, n, tee, gr.c);
-  var t = [c.name + ' ' + n + '번 홀, 파' + par + ', 티(지도 자료의 티 자리)에서 그린 가운데까지 ' + d.c + '야드' + (d.f != null ? ' (그린 앞 ' + d.f + ', 뒤 ' + d.b + ', 그린 깊이 약 ' + (d.b - d.f) + '야드)' : '')];
+  var t = [c.name + ' ' + n + '번 홀, 파' + par + (hcpOf(c.id, n) ? ' (핸디캡 ' + hcpOf(c.id, n) + ', 1이 가장 어려움)' : '') + ', 티(지도 자료의 티 자리)에서 그린 가운데까지 ' + d.c + '야드' + (d.f != null ? ' (그린 앞 ' + d.f + ', 뒤 ' + d.b + ', 그린 깊이 약 ' + (d.b - d.f) + '야드)' : '')];
   t.push(dl ? '홀이 ' + dl.side + '으로 약 ' + dl.ang + '도 꺾임(도그렉)' : '홀은 거의 곧음');
   t.push(hz.length ? '공 가는 길의 위험(티에서 잰 거리): ' + hz.map(function (h) { return (h.t === 'w' ? '물' : '벙커') + ' ' + h.side + ' 앞 ' + h.f + '·넘기 ' + h.b; }).join(', ') : '지도 자료에 공 가는 길의 벙커·물 없음');
   return t.join('\n');

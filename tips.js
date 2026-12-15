@@ -161,7 +161,7 @@ function guideScreen() {
     var f = holeFacts(c, n), pl = P[n], hl = histLine(c.id, n), gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n];
     if (f) can++; if (pl) have++;
     var len = gr && o && o.line ? greenDist(gr, o.line[0]) : null, dl = o ? dogleg(o) : null;
-    cards += '<div class="card gcard" id="g' + n + '"><div class="row" style="justify-content:space-between"><b style="font-size:18px">' + n + '번 홀</b><span class="muted">파' + parOf(c.id, n) + (len ? ' · ' + len.c + '야드' : '') + (dl ? ' · ' + dl.side + ' 도그렉' : '') + '</span></div>';
+    cards += '<div class="card gcard" id="g' + n + '"><div class="row" style="justify-content:space-between"><b style="font-size:18px">' + n + '번 홀</b><span class="muted">파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' · 핸디 ' + hcpOf(c.id, n) : '') + (len ? ' · ' + len.c + '야드' : '') + (dl ? ' · ' + dl.side + ' 도그렉' : '') + '</span></div>';
     if (hl) cards += hl;
     if (pl) cards += '<div class="plant">' + esc(pl.t) + '</div><div class="row" style="justify-content:space-between"><span class="muted" style="font-size:11px">' + pl.lv + '타 깨기 기준 · ' + new Date(pl.at).toLocaleDateString('ko-KR') + '</span><button class="btn sm" data-gmk="' + n + '" style="height:32px">다시 만들기</button></div>';
     else if (f) cards += '<button class="btn full" data-gmk="' + n + '" style="margin-top:6px">이 홀 공략 만들기 (약 1센트)</button>';

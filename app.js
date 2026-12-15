@@ -14,6 +14,22 @@ var COURSES = [
   { id: 'soldier', name: 'Soldier Hill', ab: 'SH', town: '에머슨', holes: 18, q: 'Soldier Hill', c: [40.970, -74.018] },
   { id: 'valley', name: 'Valley Brook', ab: 'VB', town: '리버베일', holes: 18, q: 'Valley Brook', c: [41.006, -74.004] }
 ];
+/* 코스별 공식 스코어카드 — 홀마다 파와 핸디캡(1 = 가장 어려운 홀) (2026-12-15 여러 스코어카드 자료를 맞춰 봄)
+   Rockleigh는 레드(1~9번)+화이트(10~18번) 18홀 기준 — 블루 9홀은 자료가 서로 달라 넣지 않음 */
+var CARD = {
+  overpeck:   { par: [5,4,3,4,4,4,5,3,4, 4,4,5,4,3,4,4,5,3], hcp: [7,13,15,11,3,1,5,17,9, 4,10,8,12,6,2,16,14,18] },
+  darlington: { par: [5,3,4,4,3,4,4,4,5, 4,5,3,4,5,4,3,4,4], hcp: [9,17,11,13,15,3,7,5,1, 2,8,18,12,10,14,16,4,6] },
+  orchard:    { par: [4,4,5,3,4,4,4,3,4], hcp: [17,9,13,7,15,3,11,5,1] },
+  rockleigh:  { par: [4,4,4,3,5,5,4,3,4, 4,4,4,3,4,5,3,5,4], hcp: [11,17,3,15,9,7,1,13,5, 14,2,8,16,10,4,18,6,12], nines: '레드+화이트' },
+  soldier:    { par: [4,3,5,4,4,4,3,4,4, 5,3,4,4,4,4,4,3,5], hcp: [3,17,9,11,15,5,13,7,1, 10,18,2,16,6,4,14,12,8] },
+  valley:     { par: [4,5,3,4,5,4,3,4,3, 4,4,3,5,4,4,4,3,4], hcp: [13,3,17,7,1,11,9,5,15, 12,14,18,2,10,6,4,16,8] }
+};
+function cardOf(cid) {
+  var k = CARD[cid]; if (!k) return null;
+  if (k.nines) { var nn = (S.cur && S.cur.course === cid) ? S.cur.nines : (S.pick && S.pick.nines); if ((nn || '레드+화이트') !== k.nines) return null; }
+  return k;
+}
+function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null; }
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
@@ -181,6 +197,7 @@ function greenOf(cid, n) {
 function parOf(cid, n) {
   var r = S.cur && S.cur.course === cid && S.cur.holes[n];
   if (r && r.par) return r.par;
+  var k = cardOf(cid); if (k && k.par[n - 1]) return k.par[n - 1];   /* 공식 스코어카드가 먼저 */
   if (S.pars[cid] && S.pars[cid][n]) return S.pars[cid][n];
   var o = S.osm[cid] && S.osm[cid].holes[n];
   return (o && o.par) || 4;
@@ -353,12 +370,12 @@ function hole() {
   var pin = H.pin || 'c';
   var h = '<div class="mapwrap full" id="mapwrap"><div id="map"></div>' +
     '<div class="fs fstop"><button class="fsx" id="prev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
-    '<div class="fsd"><div><span>앞</span><b class="num" id="fF">-</b></div><div class="mid"><span id="fCl">' + n + '번 홀 · 파' + par + '</span><b class="num" id="fC">-</b></div><div><span>뒤</span><b class="num" id="fB">-</b></div></div>' +
+    '<div class="fsd"><div><span>앞</span><b class="num" id="fF">-</b></div><div class="mid"><span id="fCl">' + n + '번 홀 · 파' + par + (hcpOf(c.id, n) ? ' · H' + hcpOf(c.id, n) : '') + '</span><b class="num" id="fC">-</b></div><div><span>뒤</span><b class="num" id="fB">-</b></div></div>' +
     '<button class="fsx" id="next" aria-label="다음 홀"' + (n < c.holes ? '' : ' disabled') + '><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>' +
     '<div class="fs fshz" id="fhz"></div>' +
     '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 목표점을 끌거나 지도를 누르면 두 거리가 바뀝니다') + '</div></div>';
   h += '<div class="sheet' + (sheetOpen ? ' open' : '') + '" id="sheet"><button class="grab" id="grab" aria-label="더 보기"><i></i></button>';
-  h += '<div class="shhead"><b>' + n + '번 홀</b><span class="muted grow">파' + par + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</span><span class="pill">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span></div>';
+  h += '<div class="shhead"><b>' + n + '번 홀</b><span class="muted grow">파' + par + (hcpOf(c.id, n) ? ' · 핸디 ' + hcpOf(c.id, n) : '') + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</span><span class="pill">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span></div>';
   h += '<div id="hist">' + histLine(c.id, n) + '</div>';
   h += '<div class="livep" id="flive"></div>';
   h += '<div class="shrow"><button class="btn clubbtn" id="clubBtn"><small>클럽</small><span id="clubNm">' + esc(clubName(sel)) + '</span><i>▾</i></button><button class="btn pri" id="shot">샷 기록</button></div>';
@@ -493,7 +510,7 @@ function updateHole() {
   $('#dCl').textContent = pin === 'c' ? '그린 중간 · 중핀' : (pin === 'f' ? '앞핀까지' : '뒤핀까지');
   $('#dC').textContent = pd != null ? du(pd) : '-';
   $('#dB').textContent = d && d.b != null ? du(d.b) : '-';
-  if ($('#fC')) { $('#fF').textContent = $('#dF').textContent; $('#fC').textContent = $('#dC').textContent; $('#fCl').textContent = n + '번 홀 · ' + (pin === 'c' ? '중핀' : pin === 'f' ? '앞핀' : '뒤핀'); $('#fB').textContent = $('#dB').textContent; }
+  if ($('#fC')) { $('#fF').textContent = $('#dF').textContent; $('#fC').textContent = $('#dC').textContent; $('#fCl').textContent = n + '번 홀 · 파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' · H' + hcpOf(c.id, n) : '') + ' · ' + (pin === 'c' ? '중핀' : pin === 'f' ? '앞핀' : '뒤핀'); $('#fB').textContent = $('#dB').textContent; }
   $('#gps').innerHTML = gpsErr === 1 ? '<span style="color:#8A5300"><b>위치 허락이 꺼져 있습니다.</b> 아이폰 <b>설정 → 개인정보 보호 및 보안 → 위치 서비스</b>를 켜고, 그 안의 <b>Safari 웹사이트 → 앱을 사용하는 동안</b>, <b>정확한 위치 켬</b>으로 바꾼 뒤 앱을 다시 열어 주세요.</span>' :
     far ? '<span style="color:#8A5300">지금 코스 밖에 있습니다 (그린까지 약 ' + (meters(p, gr.c) / 1609).toFixed(1) + '마일). 위 숫자는 <b>티에서 잰 거리</b>입니다.</span>' :
     !p ? (gpsErr ? '위치를 아직 못 찾았습니다 — 하늘이 트인 곳으로 가 보세요' : '위치 찾는 중… (하늘이 트인 곳에서 더 정확)') : gpsAge() > 15000 ? '위치 새로 찾는 중…' : ('위치 정확도 ±' + du(Math.round(G.acc * YD)) + '야드' + (G.acc > 20 ? ' — 아직 부정확해요, 잠시 기다려 주세요' : ''));
@@ -817,7 +834,7 @@ function clubTable() {
 function holeContext() {
   if (!S.cur) return '지금 라운드 중이 아님.';
   var r = S.cur, n = r.hole, c = course(r.course), gr = greenOf(c.id, n), d = greenDist(gr, here()), H = r.holes[n];
-  return course(r.course).name + ' ' + n + '번 홀 파' + parOf(c.id, n) + (d ? ', 그린 중간까지 ' + d.c + '야드' + (d.f != null ? ' (앞 ' + d.f + ', 뒤 ' + d.b + ')' : '') : '') +
+  return course(r.course).name + ' ' + n + '번 홀 파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' (핸디캡 ' + hcpOf(c.id, n) + ' — 1이 가장 어려운 홀)' : '') + (d ? ', 그린 중간까지 ' + d.c + '야드' + (d.f != null ? ' (앞 ' + d.f + ', 뒤 ' + d.b + ')' : '') : '') +
     ', 이번 홀 친 샷 ' + H.shots.length + '개' + (H.shots.length ? ' (' + H.shots.map(function (x) { return clubName(x.club) + (x.d ? ' ' + x.d : ''); }).join(', ') + ')' : '') + '.' + (histText(c.id, n) ? ' 이 홀 ' + histText(c.id, n) + '.' : '');
 }
 
