@@ -214,18 +214,40 @@ function recommend(target) {
 }
 
 /* ---------- 화면 전환 ---------- */
+/* 탭 4개 (2026-12-15): 라운드 · 기록(스코어카드|분석) · 배우기(처방|코치|책) · 거리표 */
+var GROUPS = {
+  rec: { views: ['card', 'stats'], names: ['스코어카드', '분석'], last: 'card' },
+  learn: { views: ['rx', 'coach', 'books'], names: ['처방', '코치', '책'], last: 'rx' }
+};
+function tabOf(v) {
+  if (v === 'hole' || v === 'end' || v === 'home' || v === 'cmap' || v === 'addc') return 'home';
+  if (v === 'card' || v === 'stats' || v === 'swing' || v === 'entry') return 'rec';
+  if (v === 'rx' || v === 'coach' || v === 'books') return 'learn';
+  return 'clubs';
+}
+function drawSeg(v) {
+  var box = $('#seg'); if (!box) return;
+  var g = GROUPS[tabOf(v)], i = g ? g.views.indexOf(v) : -1;
+  if (!g || i < 0) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '<div class="segin">' + g.views.map(function (x, k) { return '<button data-seg="' + x + '"' + (x === v ? ' class="on"' : '') + '>' + g.names[k] + '</button>'; }).join('') + '</div>';
+  box.querySelectorAll('[data-seg]').forEach(function (b) { b.onclick = function () { var x = b.dataset.seg; if (x === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(x); }; });
+}
+
 var view = 'home', map = null, layers = null, tapMode = null, tapPt = null, mapBig = false, sel = '7i', landIdx = null;
 function go(v) {
   view = v;
   if (map) { map.remove(); map = null; }
   if (v !== 'hole') { stopGPS(); document.body.classList.remove('mapfull'); }
   if ((v === 'hole' || v === 'end') && S.cur) wakeOn(); else wakeOff();
-  document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === v || (v === 'hole' || v === 'end') && b.dataset.go === 'home'); });
+  var grp = tabOf(v); if (GROUPS[grp]) GROUPS[grp].last = GROUPS[grp].views.indexOf(v) >= 0 ? v : GROUPS[grp].last;
+  document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === grp); });
+  drawSeg(v);
   ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen, swing: swingScreen, cmap: cmapScreen, entry: entryScreen, addc: addcScreen })[v]();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#tabs button').forEach(function (b) {
-  b.addEventListener('click', function () { var v = b.dataset.go; if (v === 'home' && S.cur && view !== 'hole') v = 'hole'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
+  b.addEventListener('click', function () { var v = b.dataset.go; if (GROUPS[v]) v = GROUPS[v].last; if (v === 'home' && S.cur && view !== 'hole') v = 'hole'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
 });
 
 /* ---------- 1. 코스 선택 ---------- */

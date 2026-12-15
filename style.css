@@ -66,8 +66,8 @@ table.t td,table.t th{padding:7px 4px;border-top:1px solid #EEF1EC;text-align:ri
 table.t th{font-size:11px;color:var(--tx2);font-weight:400;border-top:0}
 table.t td:first-child,table.t th:first-child{text-align:left;font-weight:700}
 table.t input{width:64px;height:36px;border:1px solid var(--line);border-radius:8px;text-align:right;padding:0 6px;font-size:16px}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(7,1fr);padding-bottom:env(safe-area-inset-bottom)}
-nav.tabs button{height:62px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--tx3)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{height:62px;font-size:12px!important;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--tx3)}
 nav.tabs button.on{color:var(--g);font-weight:700}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 12px);transform:translateX(-50%);background:rgba(24,32,27,.92);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:2000;max-width:90%}
 .warnbox{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:10px}
@@ -219,3 +219,10 @@ body.mapfull nav.tabs{display:none}
 .sheet #live{display:none}
 [hidden]{display:none!important}
 .sheet:has(.clubgrid:not([hidden])){max-height:72vh}
+/* 탭 4개 — 기록·배우기 안의 칸 버튼 */
+.seg{position:sticky;top:0;z-index:900;background:var(--bg);max-width:480px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 16px 4px}
+.segin{display:flex;background:#E6EBE6;border-radius:12px;padding:3px;gap:3px}
+.segin button{flex:1;height:40px;border:0;border-radius:10px;background:none;font-size:15px;font-weight:600;color:var(--tx2)}
+.segin button.on{background:#fff;color:var(--g);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.seg:not([hidden])+#app{padding-top:8px}
+body.mapfull .seg{display:none}
