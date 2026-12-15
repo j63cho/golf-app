@@ -251,3 +251,11 @@ body.mapfull .seg{display:none}
 .missm i{display:inline-block;transform:translate(-50%,-50%);width:22px;height:22px;line-height:20px;text-align:center;border-radius:50%;background:#C8341E;color:#fff;font-style:normal;font-weight:800;font-size:13px;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .missm span{position:absolute;left:12px;top:-20px;white-space:nowrap;background:rgba(200,52,30,.92);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:1px 5px}
 table.t tr.hot td{color:var(--red)}
+/* 스윙 방법·구질 한 줄 */
+.tipl{font-size:14px;background:#F3F6F2;border-radius:10px;padding:6px 10px;margin-top:8px;line-height:1.4}
+.tipl b{font-size:15px}
+.tipl small{display:block;color:var(--tx2);font-size:12px}
+.tipl small i{color:var(--warn);font-style:normal}
+.tipl.shp{background:#EEF2FA;color:#24406E;margin-top:4px}
+.gcard .plant{margin-top:6px}
+.warnbox{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}

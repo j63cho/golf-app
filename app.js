@@ -201,6 +201,7 @@ function clubAvg(club) {
   if (st.n >= 5) return { d: st.avg, src: '기록 ' + st.n + '개' };
   var c = clubOf(club), b = c && c.base;
   if (b) return { d: b, src: '처음 넣은 거리' };
+  if (typeof DEF_D !== 'undefined' && DEF_D[club]) return { d: DEF_D[club], src: '어림값' };
   return null;
 }
 function recommend(target) {
@@ -220,7 +221,7 @@ var GROUPS = {
   learn: { views: ['rx', 'coach', 'books'], names: ['처방', '코치', '책'], last: 'rx' }
 };
 function tabOf(v) {
-  if (v === 'hole' || v === 'end' || v === 'home' || v === 'cmap' || v === 'addc') return 'home';
+  if (v === 'hole' || v === 'end' || v === 'home' || v === 'cmap' || v === 'addc' || v === 'guide') return 'home';
   if (v === 'card' || v === 'stats' || v === 'swing' || v === 'entry') return 'rec';
   if (v === 'rx' || v === 'coach' || v === 'books') return 'learn';
   return 'clubs';
@@ -243,7 +244,7 @@ function go(v) {
   var grp = tabOf(v); if (GROUPS[grp]) GROUPS[grp].last = GROUPS[grp].views.indexOf(v) >= 0 ? v : GROUPS[grp].last;
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === grp); });
   drawSeg(v);
-  ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen, swing: swingScreen, cmap: cmapScreen, entry: entryScreen, addc: addcScreen })[v]();
+  ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen, swing: swingScreen, cmap: cmapScreen, guide: guideScreen, entry: entryScreen, addc: addcScreen })[v]();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#tabs button').forEach(function (b) {
@@ -286,6 +287,7 @@ function home() {
   h += '<div style="margin-top:16px"><button class="btn pri big" id="start">' + esc(course(p.course).name) + '에서 라운드 시작</button></div>';
   var npl = S.plans && S.plans[p.course] ? Object.keys(S.plans[p.course]).length : 0;
   h += '<button class="btn full" id="addcBtn" style="margin-top:4px">＋ 골프장 찾아 추가</button>';
+  h += '<div style="margin-top:8px"><button class="btn full" id="guideBtn">📖 ' + esc(course(p.course).name) + ' 공략집 (홀마다 공략·스윙·구질)</button></div>';
   h += '<div style="margin-top:8px"><button class="btn full" id="cmapBtn">🗺 ' + esc(course(p.course).name) + ' 코스 전체 보기</button></div>';
   h += '<div style="margin-top:8px"><button class="btn full" id="allPlan">🧠 ' + esc(course(p.course).name) + ' 홀 공략 미리 만들기' + (npl ? ' (' + npl + '홀 있음)' : '') + '</button><div class="muted" id="allOut" style="margin-top:4px">지도 자료와 책 원칙으로 Claude가 홀마다 한 번 씀 · 18홀 약 20~30센트</div></div>';
   h += '<p class="muted" style="margin-top:10px">시작하면 위치 사용을 묻습니다. "허용"을 눌러 주세요. 그린 거리는 무료 지도 자료(OpenStreetMap)를 불러오고, 자료가 없는 홀은 위성 지도에서 그린을 한 번 눌러 저장합니다.</p>';
@@ -296,6 +298,7 @@ function home() {
   $('#start').onclick = startRound; bindNag();
   $('#near').onclick = function () { findNear(true); };
   $('#cmapBtn').onclick = function () { go('cmap'); };
+  $('#guideBtn').onclick = function () { go('guide'); };
   $('#addcBtn').onclick = function () { go('addc'); };
   $('#allPlan').onclick = function () { var me = this; me.disabled = true; makeAllPlans(course(S.pick.course), $('#allOut')).then(function () { me.disabled = false; }); };
   if (!nearPos && !nearTried && navigator.permissions && navigator.permissions.query) {
@@ -344,6 +347,7 @@ function hole() {
   h += '<div class="livep" id="flive"></div>';
   h += '<div class="shrow"><button class="btn clubbtn" id="clubBtn"><small>클럽</small><span id="clubNm">' + esc(clubName(sel)) + '</span><i>▾</i></button><button class="btn pri" id="shot">샷 기록</button></div>';
   h += '<div class="grid g4 clubgrid" id="clubGrid" hidden>' + S.bag.map(function (k) { return '<button class="chip num' + (k.id === sel ? ' solid on' : '') + '" data-club="' + esc(k.id) + '">' + esc(k.name) + '</button>'; }).join('') + '</div>';
+  h += '<div id="swtip"></div>';
   h += '<button class="btn full" id="fin" style="margin-top:8px">그린 위 — 홀 마치기</button>';
   h += '<div class="shmore"><div class="shlbl">이 홀 자세히</div>';
   h += '<div class="dist" hidden><div><span>앞</span><b class="num" id="dF">-</b></div><div class="mid"><span id="dCl">그린 중간</span><b class="num" id="dC">-</b></div><div><span>뒤</span><b class="num" id="dB">-</b></div></div>';
@@ -353,7 +357,7 @@ function hole() {
   h += '<div class="card" id="rec" style="margin-top:8px"></div><div id="liveS"></div><div id="rxNow"></div><div id="plan"></div>';
   h += '<div class="row" style="margin-top:8px"><button class="btn sm" id="setGreen">' + (greenOf(c.id, n) ? '그린 위치 고치기' : '그린 위치 찍기') + '</button><span class="muted grow" id="gsrc"></span></div>';
   h += '<div class="grid g2" style="margin-top:8px"><button class="btn" id="undo">마지막 샷 지우기</button><button class="btn" id="toHome">코스 바꾸기 · 라운드 마치기</button></div>';
-  h += '<div class="grid g3" style="margin-top:8px"><button class="btn sm" data-jump="card">스코어카드</button><button class="btn sm" data-jump="rx">처방</button><button class="btn sm" data-jump="coach">코치</button></div>';
+  h += '<div class="grid g4" style="margin-top:8px"><button class="btn sm" data-jump="guide">공략집</button><button class="btn sm" data-jump="card">스코어카드</button><button class="btn sm" data-jump="rx">처방</button><button class="btn sm" data-jump="coach">코치</button></div>';
   h += '</div></div>';
   $('#app').innerHTML = h;
   document.body.classList.add('mapfull');
@@ -491,7 +495,9 @@ function updateHole() {
   $('#pl').innerHTML = plHtml(pl);
   var rec = recommend(pl ? pl.d : pd);
   /* 클럽: 직접 고르기 전까지는 남은 거리에 맞는 클럽을 자동으로 (티샷만 드라이버) */
-  if (!selManual && (pl || pd) && !far && typeof clubFor === 'function') { var cf = clubFor(pl ? pl.d : pd, H.shots.length > 0); if (cf && cf.id !== sel) setSel(cf.id); }
+  var aimFrom = far ? tee : p, tgt = tapPt && aimFrom ? yards(aimFrom, tapPt) : (pl ? pl.d : pd), teeShot = H.shots.length === 0;
+  if (!selManual && tgt && !far && typeof swingFor === 'function') { var sw0 = swingFor(tgt, teeShot); if (sw0 && sw0.k.id !== sel) setSel(sw0.k.id); }
+  if ($('#swtip') && typeof tipHtml === 'function') { $('#swtip').innerHTML = tipHtml(c.id, n, aimFrom, gr, tgt, teeShot, pl, d && d.f != null && d.f <= 0, selManual ? sel : null); }
   /* 친 거리 → 남은 거리 → 추천 클럽 */
   var nx = pd ? '남은 <b class="num">' + pd + '</b>' + (pl ? ' <small>(체감 ' + pl.d + ')</small>' : '') + (rec ? ' → <b>' + esc(rec.a.club) + '</b> <small>(평균 ' + rec.a.d + ')</small>' : '') : '';
   $('#live').innerHTML = lt ? lt + (nx ? '<br>' + nx : '') : '';
@@ -714,6 +720,7 @@ function clubs() {
   }).join('');
   h += '<div class="grid g2"><button class="btn" id="addClub">＋ 클럽 더하기</button><button class="btn pri" id="rangeBtn">연습장 숫자 넣기</button></div><div id="rangeBox"></div>';
   h += '<p class="muted">클럽은 14개까지 가방에 넣을 수 있습니다(규칙). 지금 ' + S.bag.length + '개 + 퍼터.</p>';
+  h += tipSettings();
   h += '<div class="card"><b>칩 굴림 비율</b> <span class="muted">날아감 : 굴러감 · 「90타 깨기」 5장 기본값</span><div class="grid g4 num" style="margin-top:8px;text-align:center">' + [['56°', '1:1'], ['PW', '1:2'], ['9i', '1:3'], ['7i', '1:4']].map(function (x) { return '<div class="stat"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div></div>';
   var ai = S.ai || def().ai;
   h += '<div class="card"><b>Claude 연결</b> <span class="muted">Cloudflare 서버를 거쳐 Claude에 묻습니다</span>' +
@@ -723,7 +730,7 @@ function clubs() {
   h += '<div class="card"><b>라운드 중 화면 · 배터리</b><div class="row" style="justify-content:space-between;margin-top:8px"><span>홀 화면에서 화면 꺼지지 않게</span><button class="chip' + (S.awake === false ? '' : ' solid on') + '" id="awk" style="min-width:64px">' + (S.awake === false ? '끔' : '켬') + '</button></div><div class="row" style="justify-content:space-between;margin-top:8px"><span>체감 거리 (바람·기온·높낮이)</span><button class="chip' + (S.plOff ? '' : ' solid on') + '" id="plk" style="min-width:64px">' + (S.plOff ? '끔' : '켬') + '</button></div><p class="muted">위치(GPS)는 홀 화면에서만 켜지고, 다른 화면이나 아이폰을 잠그면 꺼집니다. 화면 밝기를 조금 낮추면 배터리가 오래갑니다.</p>' +
     '<div class="row" style="justify-content:space-between"><span>기록 보호 <small class="muted">(아이폰이 정리할 때 안 지우게)</small></span><b style="color:' + (S.persist ? '#1E5A3A' : '#8A5300') + '">' + (S.persist ? '켜짐 ✓' : '요청 못 함') + '</b></div>' + (S.persist ? '' : '<p class="muted">홈 화면 아이콘으로 열면 켜집니다. 그래도 라운드 뒤 백업을 꼭 해 주세요.</p>') + '</div>';
   h += '<div class="card muted">다음 단계에서 넣을 것: 그린 주변 도우미 화면, 스윙 카메라</div>';
-  $('#app').innerHTML = h;
+  $('#app').innerHTML = h; bindTipSettings();
   $('#awk').onclick = function () { S.awake = S.awake === false; save(); clubs(); };
   $('#plk').onclick = function () { S.plOff = !S.plOff; save(); clubs(); };
   $('#aiTest').onclick = function () {

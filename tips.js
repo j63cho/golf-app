@@ -1,0 +1,192 @@
+/* 내 골프 — 스윙 방법·구질 한 줄 (2026-12-15)
+   클럽 추천 아래에 "어떻게 칠지"를 한 줄로: 줄인 스윙 · 웨지 시계 스윙 · 그린 주변 · 구질과 겨냥.
+   근거: 「80타 깨기」 4장(클럽 고르기), 「어프로치 기본 완전 정복」, 「구질 완전 정복」, 처방표 「9 구질」. */
+
+/* 거리 기록도 처음 거리도 없을 때 쓰는 어림값 (거리표에서 고치면 그 값을 씀) */
+var DEF_D = { 'Dr': 200, '16.5°': 180, '22H': 165, '4i': 155, '5i': 145, '6i': 135, '7i': 125, '8i': 115, '9i': 105, 'PW': 95, '52°': 80, '56°': 65 };
+/* 웨지 시계 스윙: 풀스윙 대비 비율 (책 기본값) — 거리표에서 야드로 바꿀 수 있음 */
+var CLOCK = [['8', '8시', 0.5], ['9', '9시', 0.7], ['10', '10시 반', 0.85]];
+var SHAPES = [['slice', '슬라이스'], ['fade', '페이드'], ['straight', '곧게'], ['draw', '드로우'], ['hook', '훅']];
+function shapeName(k) { for (var i = 0; i < SHAPES.length; i++) if (SHAPES[i][0] === k) return SHAPES[i][1]; return ''; }
+function myShape() { /* 정해 둔 구질, 없으면 티샷 기록 버릇으로 */
+  if (S.shape) return S.shape;
+  var tp = typeof teePattern === 'function' ? teePattern() : null;
+  if (tp && tp.pct >= 40) return tp.side === '오른쪽' ? 'fade' : 'draw';
+  return null;
+}
+function isWedge(k) { return /^(PW|52°|56°|5[0-9]°|6[0-4]°)$/.test(k.id) || /웨지|PW/.test(k.name); }
+function clockYd(k, c) {                         /* 웨지 시계 거리: 직접 넣은 값 > 풀스윙 × 비율 */
+  var m = S.clock && S.clock[k.id] && S.clock[k.id][c[0]]; if (m) return m;
+  var a = clubAvg(k.id); return a ? Math.round(a.d * c[2]) : null;
+}
+
+/* 목표 거리 → 클럽과 스윙 크기 */
+function swingFor(target, teeShot, forceId) {
+  if (!target) return null;
+  if (forceId) { /* 직접 고른 클럽: 그 클럽으로 어떻게 칠지 */
+    var fk = clubOf(forceId), fa = fk && clubAvg(forceId); if (!fa) return null;
+    if (target <= 100 && isWedge(fk)) {
+      var fb = null; CLOCK.concat([['full', '풀스윙', 1]]).forEach(function (c) { var y = c[0] === 'full' ? fa.d : clockYd(fk, c); if (y && (!fb || Math.abs(y - target) < fb.e)) fb = { e: Math.abs(y - target), how: c[1], y: y }; });
+      if (fb) return { k: fk, how: fb.how === '풀스윙' ? '풀스윙' : fb.how + ' 스윙', y: fb.y, note: fb.how === '풀스윙' ? '' : '팔이 ' + fb.how + ' 자리까지, 리듬은 같게' };
+    }
+    var fg = fa.d - target;
+    if (fg < -7) return { k: fk, how: '풀스윙', y: fa.d, note: '목표보다 ' + (-fg) + '야드 짧음 — 한 클럽 길게 생각' };
+    if (fg <= 7) return { k: fk, how: '풀스윙', y: fa.d, note: '평소 리듬' };
+    if (fg <= 20) return { k: fk, how: '4분의 3 스윙', y: target, note: '그립 2cm 짧게, 백스윙 4분의 3' };
+    return { k: fk, how: '절반 스윙', y: target, note: '그립 짧게, 허리~허리' };
+  }
+  var bag = S.bag.filter(function (k) { return !(!teeShot && (/드라이버/.test(k.kind || '') || /^dr/i.test(k.id))); })
+    .map(function (k) { var a = clubAvg(k.id); return a ? { k: k, d: a.d, src: a.src } : null; }).filter(Boolean)
+    .sort(function (a, b) { return a.d - b.d; });
+  if (!bag.length) return null;
+  /* 100야드 안: 웨지 시계 스윙 가운데 가장 가까운 것 */
+  if (target <= 100) {
+    var best = null;
+    bag.filter(function (x) { return isWedge(x.k); }).forEach(function (x) {
+      CLOCK.concat([['full', '풀스윙', 1]]).forEach(function (c) {
+        var y = c[0] === 'full' ? x.d : clockYd(x.k, c); if (!y) return;
+        var e = Math.abs(y - target); if (!best || e < best.e) best = { e: e, k: x.k, how: c[1], y: y };
+      });
+    });
+    if (best && best.e <= 12) return { k: best.k, how: best.how === '풀스윙' ? '풀스윙' : best.how + ' 스윙', y: best.y, note: best.how === '풀스윙' ? '' : '팔이 ' + best.how + ' 자리까지, 리듬은 같게' };
+  }
+  /* 목표보다 길거나 같은 가장 짧은 클럽 */
+  var up = null; bag.forEach(function (x) { if (!up && x.d >= target) up = x; });
+  if (!up) { var top = bag[bag.length - 1]; return { k: top.k, how: '풀스윙', y: top.d, note: teeShot ? '거리보다 페어웨이 — 평소 리듬' : '한 번에 닿지 않음 — 다음 샷 치기 좋은 자리로' }; }
+  var gap = up.d - target;
+  if (gap <= 7) return { k: up.k, how: '풀스윙', y: up.d, note: '평소 리듬' };
+  if (gap <= 20) return { k: up.k, how: '4분의 3 스윙', y: target, note: '그립 2cm 짧게, 백스윙 4분의 3' };
+  return { k: up.k, how: '절반 스윙', y: target, note: '그립 짧게, 허리~허리' };
+}
+
+/* 상황 → 구질·겨냥 한 줄 (레벨: 100·90은 겨냥 옮기기, 80은 보조 구질까지) */
+function shapeFor(cid, n, from, gr, teeShot, plObj) {
+  var lv = typeof rxLevel === 'function' ? rxLevel() : '90', ms = myShape(), out = [];
+  var o = S.osm[cid] && S.osm[cid].holes[n];
+  var hz = (from && gr && typeof hazardsAhead === 'function') ? hazardsAhead(cid, n, from, gr.c) : [];
+  var side = null; hz.forEach(function (h) { if (!side && h.side !== '가운데' && (h.t === 'w' || h.f < 260)) side = { s: h.side, t: h.t === 'w' ? '물' : '벙커' }; });
+  var dl = teeShot && typeof dogleg === 'function' ? dogleg(o) : null;
+  var away = function (s) { return s === '왼쪽' ? '오른쪽' : '왼쪽'; };
+  var wantShape = function (dir) { return dir === '오른쪽' ? '페이드' : '드로우'; };  /* 공이 휘어 갈 쪽 */
+  if (side) {
+    var safe = away(side.s);
+    if (lv === '80') out.push(side.s + ' ' + side.t + ' → ' + wantShape(safe) + ' (' + side.t + '에서 멀어지는 공)');
+    else out.push(side.s + ' ' + side.t + ' → ' + safe + ' 넓은 쪽 겨냥' + (ms ? myAim(ms, side.s) : ''));
+  } else if (dl) {
+    var same = ms && ((dl.side === '오른쪽' && /fade|slice/.test(ms)) || (dl.side === '왼쪽' && /draw|hook/.test(ms)));
+    if (same) out.push(dl.side + ' 도그레그 · 내 ' + shapeName(ms) + '와 같은 쪽 → 꺾인 바깥 페어웨이로 출발');
+    else if (lv === '80') out.push(dl.side + ' 도그레그 → ' + wantShape(dl.side) + ', 발 2~3cm');
+    else out.push(dl.side + ' 도그레그 → 휘어 돌리지 말고 짧은 클럽으로 꺾인 곳 앞에');
+  } else if (ms && /slice|hook/.test(ms)) {
+    out.push('내 ' + shapeName(ms) + ' → ' + (ms === 'slice' ? '왼쪽' : '오른쪽') + '으로 휘는 만큼 겨냥 옮기기');
+  }
+  if (plObj && plObj.parts) {
+    if (plObj.parts.some(function (p) { return /^맞바람/.test(p); })) out.push('맞바람: 공 반 개 오른쪽, 부드럽게, 피니시 낮게');
+  }
+  if (plObj && plObj.cross) out.push(plObj.cross + ' → 휘게 치지 말고 출발선만 바람 쪽으로');
+  return out;
+}
+function myAim(ms, risk) { /* 내 공이 위험 쪽으로 휘면 한 번 더 일러 줌 */
+  var toward = /slice|fade/.test(ms) ? '오른쪽' : /hook|draw/.test(ms) ? '왼쪽' : null;
+  return toward === risk ? ' (내 ' + shapeName(ms) + '가 ' + risk + '으로 가니 더 멀리)' : '';
+}
+
+/* 그린 주변 (30야드 안, 그린 밖) */
+function aroundGreen(d, cid, n, from, gr) {
+  if (d <= 8) return { t: '퍼터나 9번 굴리기', note: '프린지면 퍼터 먼저 — 「어프로치 기본」' };
+  var bunk = from && gr && typeof hazardsAhead === 'function' ? hazardsAhead(cid, n, from, gr.c).filter(function (h) { return h.t === 'b' && h.f < d; }) : [];
+  if (bunk.length) return { t: '56° 띄우기', note: '앞에 벙커 — 공 가운데, 페이스 조금 열고, 끝까지 휘두르기' };
+  return { t: d <= 18 ? 'PW·9번 굴리기 (칩)' : '52° 칩 — 날아감 1 : 굴러감 1~2', note: '공 오른발 쪽, 체중 왼발 60%, 손목 쓰지 않기' };
+}
+
+/* 홀 화면 한 줄 */
+function tipHtml(cid, n, from, gr, target, teeShot, plObj, onGreen, forceId) {
+  if (!target || onGreen) return '';
+  var lines = [], main = '';
+  if (target < 30) { var a = aroundGreen(target, cid, n, from, gr); main = '<b>' + a.t + '</b>'; lines.push(a.note); }
+  else {
+    var sw = swingFor(target, teeShot, forceId); if (!sw) return '';
+    main = '<b>' + esc(sw.k.name) + '</b> · ' + sw.how + (sw.how !== '풀스윙' ? ' <span class="num">(' + sw.y + ')</span>' : '');
+    if (sw.note) lines.push(sw.note);
+    var src = clubAvg(sw.k.id); if (src && src.src === '어림값') lines.push('<i>거리는 어림값 — 거리표에서 내 거리로 고치세요</i>');
+  }
+  var sh = target >= 60 ? shapeFor(cid, n, from, gr, teeShot, plObj) : [];
+  return '<div class="tipl">🏌 ' + main + (lines.length ? '<small>' + lines.join(' · ') + '</small>' : '') + '</div>' +
+    (sh.length ? '<div class="tipl shp">↪ ' + sh.map(esc).join('<br>↪ ') + '</div>' : '');
+}
+
+/* 거리표 화면: 평소 구질 · 웨지 시계 거리 */
+function tipSettings() {
+  var h = '<div class="card"><b>평소 구질</b> <span class="muted">· 겨냥·구질 한 줄에 씀 (안 고르면 티샷 기록 버릇으로)</span><div class="grid g3" style="margin-top:8px">' +
+    SHAPES.map(function (s) { return '<button class="chip' + (S.shape === s[0] ? ' solid on' : '') + '" data-shape="' + s[0] + '">' + s[1] + '</button>'; }).join('') +
+    '<button class="chip' + (!S.shape ? ' on' : '') + '" data-shape="">모름</button></div>';
+  h += '<div class="lbl">내 레벨</div><div class="grid g3">' + ['100', '90', '80'].map(function (l) { return '<button class="chip' + ((S.level || '90') === l ? ' solid on' : '') + '" data-lvl="' + l + '">' + l + '타 깨기</button>'; }).join('') + '</div>';
+  h += '<p class="muted" style="margin:6px 0 0">100·90타 단계는 구질을 바꾸기보다 <b>겨냥을 옮기라</b>고 알려 줍니다. 80타 단계부터 보조 구질을 권합니다.</p></div>';
+  var w = S.bag.filter(isWedge);
+  if (w.length) {
+    h += '<div class="card"><b>웨지 시계 스윙 거리</b> <span class="muted">· 야드 · 비우면 풀스윙의 50·70·85%</span>' +
+      '<table class="t" style="margin-top:6px"><tr><th>클럽</th>' + CLOCK.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr>' +
+      w.map(function (k) {
+        return '<tr><td><b>' + esc(k.name) + '</b></td>' + CLOCK.map(function (c) {
+          var m = S.clock && S.clock[k.id] && S.clock[k.id][c[0]], a = clubAvg(k.id), ph = a ? Math.round(a.d * c[2]) : '';
+          return '<td><input class="num" inputmode="numeric" data-clk="' + esc(k.id) + ':' + c[0] + '" value="' + (m || '') + '" placeholder="' + ph + '" style="width:56px;height:38px;border:1px solid #E2E6E0;border-radius:8px;text-align:right;padding:0 6px;font-size:16px"></td>';
+        }).join('') + '</tr>';
+      }).join('') + '</table></div>';
+  }
+  return h;
+}
+function bindTipSettings() {
+  document.querySelectorAll('[data-shape]').forEach(function (b) { b.onclick = function () { S.shape = b.dataset.shape || null; save(); clubs(); }; });
+  document.querySelectorAll('[data-lvl]').forEach(function (b) { b.onclick = function () { S.level = b.dataset.lvl; save(); clubs(); }; });
+  document.querySelectorAll('[data-clk]').forEach(function (inp) {
+    inp.onchange = function () {
+      var a = inp.dataset.clk.split(':'), v = parseInt(inp.value, 10);
+      S.clock = S.clock || {}; S.clock[a[0]] = S.clock[a[0]] || {};
+      if (v > 0 && v < 200) S.clock[a[0]][a[1]] = v; else delete S.clock[a[0]][a[1]];
+      save(); toast(v > 0 ? '저장했습니다' : '지웠습니다 (기본값으로)');
+    };
+  });
+}
+
+/* ---------- 코스 공략집: 라운드 전에 집에서 홀마다 미리 보기 ---------- */
+var guideBusy = false;
+function guideCourse() { return course(S.cur ? S.cur.course : (S.pick && S.pick.course)); }
+function guideScreen() {
+  var c = guideCourse(), P = (S.plans && S.plans[c.id]) || {}, have = 0, can = 0;
+  var h = '<div class="head"><button class="btn sm" id="gBack" aria-label="뒤로">‹</button><div class="grow"><div class="sub">홀마다 공략 · 스윙 한마디 · 지난 실수</div><h1>' + esc(c.name) + ' 공략집</h1></div></div>';
+  var cards = '';
+  for (var n = 1; n <= c.holes; n++) {
+    var f = holeFacts(c, n), pl = P[n], hl = histLine(c.id, n), gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n];
+    if (f) can++; if (pl) have++;
+    var len = gr && o && o.line ? greenDist(gr, o.line[0]) : null, dl = o ? dogleg(o) : null;
+    cards += '<div class="card gcard" id="g' + n + '"><div class="row" style="justify-content:space-between"><b style="font-size:18px">' + n + '번 홀</b><span class="muted">파' + parOf(c.id, n) + (len ? ' · ' + len.c + '야드' : '') + (dl ? ' · ' + dl.side + ' 도그레그' : '') + '</span></div>';
+    if (hl) cards += hl;
+    if (pl) cards += '<div class="plant">' + esc(pl.t) + '</div><div class="row" style="justify-content:space-between"><span class="muted" style="font-size:11px">' + pl.lv + '타 깨기 기준 · ' + new Date(pl.at).toLocaleDateString('ko-KR') + '</span><button class="btn sm" data-gmk="' + n + '" style="height:32px">다시 만들기</button></div>';
+    else if (f) cards += '<button class="btn full" data-gmk="' + n + '" style="margin-top:6px">이 홀 공략 만들기 (약 1센트)</button>';
+    else cards += '<p class="muted" style="margin:6px 0 0">지도 자료에 이 홀(티·그린)이 없습니다. 라운드 때 홀 화면에서 그린 위치를 찍어 두면 다음부터 길이가 나옵니다.</p>';
+    cards += '</div>';
+  }
+  var left = can - have;
+  h += '<div class="card"><p style="margin:0 0 8px">라운드 전에 집에서 홀마다 공략을 미리 만들어 읽어 보세요. 라운드 때는 홀 화면에 같은 공략이 나옵니다.</p>' +
+    '<div class="row muted" style="justify-content:space-between"><span>만든 홀 ' + have + ' / 지도 있는 홀 ' + can + ' / 전체 ' + c.holes + '</span></div>' +
+    (left > 0 ? '<button class="btn pri full" id="gAll" style="margin-top:8px">남은 ' + left + '홀 모두 만들기 (약 ' + left + '센트)</button>' : '') +
+    '<div class="muted" id="gMsg" style="margin-top:6px"></div></div>';
+  if (!can) h += '<div class="warnbox">이 코스는 지도 자료(오픈스트리트맵)에 홀이 없습니다. 라운드 탭에서 코스를 고르면 지도 자료를 불러옵니다. 그래도 없으면 라운드 때 그린 위치를 찍어 주세요.</div>';
+  $('#app').innerHTML = h + cards;
+  $('#gBack').onclick = function () { go(S.cur ? 'hole' : 'home'); };
+  document.querySelectorAll('[data-gmk]').forEach(function (b) {
+    b.onclick = function () { if (guideBusy) return; guideBusy = true; b.textContent = 'Claude가 쓰는 중…'; var n = +b.dataset.gmk;
+      makePlan(c, n).then(function () { guideBusy = false; guideScreen(); var el = $('#g' + n); if (el) el.scrollIntoView({ block: 'start' }); })
+        .catch(function (e) { guideBusy = false; b.textContent = '만들지 못했습니다: ' + e.message; }); };
+  });
+  if ($('#gAll')) $('#gAll').onclick = function () {
+    if (guideBusy) return; guideBusy = true;
+    var todo = []; for (var n = 1; n <= c.holes; n++) if (holeFacts(c, n) && !(S.plans && S.plans[c.id] && S.plans[c.id][n])) todo.push(n);
+    var done = 0, step = function () {
+      if (!todo.length) { guideBusy = false; guideScreen(); toast(done + '홀 공략을 만들었습니다'); return; }
+      var n = todo.shift(); if ($('#gMsg')) $('#gMsg').textContent = n + '번 홀 쓰는 중… (' + (done + 1) + '번째)';
+      makePlan(c, n).then(function () { done++; step(); }).catch(function (e) { guideBusy = false; if ($('#gMsg')) $('#gMsg').textContent = n + '번 홀에서 멈춤: ' + e.message + ' — 다시 누르면 이어서 합니다'; });
+    };
+    step();
+  };
+}
