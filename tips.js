@@ -6,7 +6,7 @@
 var DEF_D = { 'Dr': 200, '16.5°': 180, '22H': 165, '4i': 155, '5i': 145, '6i': 135, '7i': 125, '8i': 115, '9i': 105, 'PW': 95, '52°': 80, '56°': 65 };
 /* 웨지 시계 스윙: 풀스윙 대비 비율 (책 기본값) — 거리표에서 야드로 바꿀 수 있음 */
 var CLOCK = [['8', '8시', 0.5], ['9', '9시', 0.7], ['10', '10시 반', 0.85]];
-var SHAPES = [['slice', '슬라이스'], ['fade', '페이드'], ['straight', '곧게'], ['draw', '드로우'], ['hook', '훅']];
+var SHAPES = [['slice', '슬라이스'], ['fade', '페이드'], ['straight', '똑바로'], ['draw', '드로'], ['hook', '훅']];
 function shapeName(k) { for (var i = 0; i < SHAPES.length; i++) if (SHAPES[i][0] === k) return SHAPES[i][1]; return ''; }
 function myShape() { /* 정해 둔 구질, 없으면 티샷 기록 버릇으로 */
   if (S.shape) return S.shape;
@@ -67,7 +67,7 @@ function shapeFor(cid, n, from, gr, teeShot, plObj) {
   var side = null; hz.forEach(function (h) { if (!side && h.side !== '가운데' && (h.t === 'w' || h.f < 260)) side = { s: h.side, t: h.t === 'w' ? '물' : '벙커' }; });
   var dl = teeShot && typeof dogleg === 'function' ? dogleg(o) : null;
   var away = function (s) { return s === '왼쪽' ? '오른쪽' : '왼쪽'; };
-  var wantShape = function (dir) { return dir === '오른쪽' ? '페이드' : '드로우'; };  /* 공이 휘어 갈 쪽 */
+  var wantShape = function (dir) { return dir === '오른쪽' ? '페이드' : '드로'; };  /* 공이 휘어 갈 쪽 */
   if (side) {
     var safe = away(side.s);
     if (lv === '80') out.push(side.s + ' ' + side.t + ' → ' + wantShape(safe) + ' (' + side.t + '에서 멀어지는 공)');
