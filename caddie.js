@@ -52,7 +52,7 @@ function playsLike(d, from, gc) {
 }
 function plHtml(pl) {
   if (!pl) return '';
-  return '<span class="pll">체감 <b class="num">' + pl.d + '</b></span>' + (pl.parts.length ? '<span class="muted">' + esc(pl.parts.join(' · ')) + '</span>' : '') + (pl.cross ? '<span class="muted">· ' + esc(pl.cross) + '</span>' : '') + '<span class="muted" style="font-size:11px">(어림 규칙)</span>';
+  return '<span class="pll">체감 <b class="num">' + du(pl.d) + '</b></span>' + (pl.parts.length ? '<span class="muted">' + esc(pl.parts.join(' · ')) + '</span>' : '') + (pl.cross ? '<span class="muted">· ' + esc(pl.cross) + '</span>' : '') + '<span class="muted" style="font-size:11px">(어림 규칙)</span>';
 }
 
 /* 티샷 미스 방향 → 겨냥 */

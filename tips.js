@@ -106,7 +106,7 @@ function tipHtml(cid, n, from, gr, target, teeShot, plObj, onGreen, forceId) {
   if (target < 30) { var a = aroundGreen(target, cid, n, from, gr); main = '<b>' + a.t + '</b>'; lines.push(a.note); }
   else {
     var sw = swingFor(target, teeShot, forceId); if (!sw) return '';
-    main = '<b>' + esc(sw.k.name) + '</b> · ' + sw.how + (sw.how !== '풀스윙' ? ' <span class="num">(' + sw.y + ')</span>' : '');
+    main = '<b>' + esc(sw.k.name) + '</b> · ' + sw.how + (sw.how !== '풀스윙' ? ' <span class="num">(' + du(sw.y) + ')</span>' : '');
     if (sw.note) lines.push(sw.note);
     var src = clubAvg(sw.k.id); if (src && src.src === '어림값') lines.push('<i>거리는 어림값 — 거리표에서 내 거리로 고치세요</i>');
   }
@@ -117,32 +117,34 @@ function tipHtml(cid, n, from, gr, target, teeShot, plObj, onGreen, forceId) {
 
 /* 거리표 화면: 평소 구질 · 웨지 시계 거리 */
 function tipSettings() {
-  var h = '<div class="card"><b>평소 구질</b> <span class="muted">· 겨냥·구질 한 줄에 씀 (안 고르면 티샷 기록 버릇으로)</span><div class="grid g3" style="margin-top:8px">' +
+  var h = '<div class="card"><b>거리 단위</b> <span class="muted">· 화면에 보이는 거리 (저장은 그대로)</span><div class="grid g2" style="margin-top:8px">' + [['yd', '야드 (yd)'], ['m', '미터 (m)']].map(function (u) { return '<button class="chip' + ((S.unit || 'yd') === u[0] ? ' solid on' : '') + '" data-unit="' + u[0] + '" style="min-height:50px;font-size:17px">' + u[1] + '</button>'; }).join('') + '</div></div>' +
+    '<div class="card"><b>평소 구질</b> <span class="muted">· 겨냥·구질 한 줄에 씀 (안 고르면 티샷 기록 버릇으로)</span><div class="grid g3" style="margin-top:8px">' +
     SHAPES.map(function (s) { return '<button class="chip' + (S.shape === s[0] ? ' solid on' : '') + '" data-shape="' + s[0] + '">' + s[1] + '</button>'; }).join('') +
     '<button class="chip' + (!S.shape ? ' on' : '') + '" data-shape="">모름</button></div>';
   h += '<div class="lbl">내 레벨</div><div class="grid g3">' + ['100', '90', '80'].map(function (l) { return '<button class="chip' + ((S.level || '90') === l ? ' solid on' : '') + '" data-lvl="' + l + '">' + l + '타 깨기</button>'; }).join('') + '</div>';
   h += '<p class="muted" style="margin:6px 0 0">100·90타 단계는 구질을 바꾸기보다 <b>겨냥을 옮기라</b>고 알려 줍니다. 80타 단계부터 보조 구질을 권합니다.</p></div>';
   var w = S.bag.filter(isWedge);
   if (w.length) {
-    h += '<div class="card"><b>웨지 시계 스윙 거리</b> <span class="muted">· 야드 · 비우면 풀스윙의 50·70·85%</span>' +
+    h += '<div class="card"><b>웨지 시계 스윙 거리</b> <span class="muted">· ' + UL() + ' · 비우면 풀스윙의 50·70·85%</span>' +
       '<table class="t" style="margin-top:6px"><tr><th>클럽</th>' + CLOCK.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr>' +
       w.map(function (k) {
         return '<tr><td><b>' + esc(k.name) + '</b></td>' + CLOCK.map(function (c) {
           var m = S.clock && S.clock[k.id] && S.clock[k.id][c[0]], a = clubAvg(k.id), ph = a ? Math.round(a.d * c[2]) : '';
-          return '<td><input class="num" inputmode="numeric" data-clk="' + esc(k.id) + ':' + c[0] + '" value="' + (m || '') + '" placeholder="' + ph + '" style="width:56px;height:38px;border:1px solid #E2E6E0;border-radius:8px;text-align:right;padding:0 6px;font-size:16px"></td>';
+          return '<td><input class="num" inputmode="numeric" data-clk="' + esc(k.id) + ':' + c[0] + '" value="' + (m ? du(m) : '') + '" placeholder="' + du(ph) + '" style="width:56px;height:38px;border:1px solid #E2E6E0;border-radius:8px;text-align:right;padding:0 6px;font-size:16px"></td>';
         }).join('') + '</tr>';
       }).join('') + '</table></div>';
   }
   return h;
 }
 function bindTipSettings() {
+  document.querySelectorAll('[data-unit]').forEach(function (b) { b.onclick = function () { var was = S.unit; S.unit = b.dataset.unit === 'm' ? 'm' : null; save(); if (was === 'm' && !S.unit) { location.reload(); return; } clubs(); toast(S.unit ? '이제 미터로 보여 줍니다' : '이제 야드로 보여 줍니다'); }; });
   document.querySelectorAll('[data-shape]').forEach(function (b) { b.onclick = function () { S.shape = b.dataset.shape || null; save(); clubs(); }; });
   document.querySelectorAll('[data-lvl]').forEach(function (b) { b.onclick = function () { S.level = b.dataset.lvl; save(); clubs(); }; });
   document.querySelectorAll('[data-clk]').forEach(function (inp) {
     inp.onchange = function () {
       var a = inp.dataset.clk.split(':'), v = parseInt(inp.value, 10);
       S.clock = S.clock || {}; S.clock[a[0]] = S.clock[a[0]] || {};
-      if (v > 0 && v < 200) S.clock[a[0]][a[1]] = v; else delete S.clock[a[0]][a[1]];
+      if (v > 0 && v < 200) S.clock[a[0]][a[1]] = fromU(v); else delete S.clock[a[0]][a[1]];
       save(); toast(v > 0 ? '저장했습니다' : '지웠습니다 (기본값으로)');
     };
   });
