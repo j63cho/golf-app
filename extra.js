@@ -13,7 +13,8 @@ function cmapScreen() {
   document.body.classList.add('cmapv');   /* 첫 화면: 탭 줄은 보이게 (2026-12-15) */
   $('#cmx').onclick = function () { go('home'); };
   $('#cmPick').onclick = function () { go('home'); };
-  $('#cmStart').onclick = function () { if (S.cur) go('hole'); else startRound(); };
+  $('#cmStart').onclick = function () { if (S.cur) go('play'); else startRoundHere(); };
+  autoNearPick(function () { if (view === 'cmap') go('cmap'); });
   map = L.map('map', { zoomControl: false, attributionControl: true });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
   map.setView(c.c, 15);

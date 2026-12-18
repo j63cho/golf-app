@@ -85,13 +85,13 @@ function gpsTake(p) {
   if (G && acc > 100 && G.acc <= 40 && Date.now() - G.t < 60000) return;   /* 엉터리 위치는 버림 */
   G = { lat: p.coords.latitude, lng: p.coords.longitude, acc: acc, t: Date.now() }; gpsErr = 0;
   var w = gpsWait; gpsWait = []; w.forEach(function (f) { f(); });
-  if (view === 'hole') updateHole();
+  if (view === 'hole') updateHole(); else if (view === 'play') updatePlay();
 }
 function gpsFail(e) {
   gpsErr = e.code;
   if (e.code === 1) { stopGPS(); }                                         /* 허락 안 됨 */
-  else if (e.code === 2) { stopGPS(); setTimeout(function () { if (view === 'hole') startGPS(); }, 4000); }  /* 잠깐 끊김 → 다시 켜기 */
-  if (view === 'hole') updateHole();
+  else if (e.code === 2) { stopGPS(); setTimeout(function () { if (gpsView()) startGPS(); }, 4000); }  /* 잠깐 끊김 → 다시 켜기 */
+  if (view === 'hole') updateHole(); else if (view === 'play') updatePlay();
 }
 function gpsNow(cb) {   /* 지금 위치를 한 번 바로 묻기 */
   if (!navigator.geolocation) return;
@@ -101,9 +101,10 @@ function gpsNow(cb) {   /* 지금 위치를 한 번 바로 묻기 */
 function startGPS() {
   if (!navigator.geolocation) return;
   if (watchId == null) watchId = navigator.geolocation.watchPosition(gpsTake, gpsFail, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
-  if (!gpsTick) gpsTick = setInterval(function () { if (view !== 'hole' || document.visibilityState !== 'visible') return; if (gpsAge() > 8000) gpsNow(); }, 8000);
+  if (!gpsTick) gpsTick = setInterval(function () { if (!gpsView() || document.visibilityState !== 'visible') return; if (gpsAge() > 8000) gpsNow(); }, 8000);
 }
 function stopGPS() { if (watchId != null && navigator.geolocation) navigator.geolocation.clearWatch(watchId); watchId = null; if (gpsTick) { clearInterval(gpsTick); gpsTick = null; } }
+function gpsView() { return view === 'hole' || view === 'play'; }
 function gpsAge() { return G ? Date.now() - G.t : 1e9; }
 function here() { return G && gpsAge() < 90000 ? [G.lat, G.lng] : null; }
 /* 화면 켜 두기 (라운드 중 홀 화면) */
@@ -111,7 +112,7 @@ var wl = null;
 function wakeOn() { if (S.awake === false || !('wakeLock' in navigator) || wl || document.visibilityState !== 'visible') return; navigator.wakeLock.request('screen').then(function (l) { wl = l; l.addEventListener('release', function () { wl = null; }); }).catch(function () {}); }
 function wakeOff() { if (wl) { wl.release().catch(function () {}); wl = null; } }
 document.addEventListener('visibilitychange', function () {
-  if (document.visibilityState === 'visible') { if (view === 'hole' || view === 'end') { wakeOn(); if (view === 'hole') startGPS(); } }
+  if (document.visibilityState === 'visible') { if (view === 'hole' || view === 'end' || view === 'play') { wakeOn(); if (gpsView()) startGPS(); } }
   else stopGPS();
 });
 
@@ -269,7 +270,7 @@ var GROUPS = {
   learn: { views: ['rx', 'coach', 'books'], names: ['처방', '코치', '책'], last: 'rx' }
 };
 function tabOf(v) {
-  if (v === 'hole' || v === 'end' || v === 'home' || v === 'cmap' || v === 'addc' || v === 'guide') return 'home';
+  if (v === 'hole' || v === 'play' || v === 'end' || v === 'home' || v === 'cmap' || v === 'addc' || v === 'guide') return 'home';
   if (v === 'card' || v === 'stats' || v === 'swing' || v === 'entry') return 'rec';
   if (v === 'rx' || v === 'coach' || v === 'books') return 'learn';
   return 'clubs';
@@ -287,17 +288,19 @@ var view = 'home', map = null, layers = null, tapMode = null, tapPt = null, mapB
 function go(v) {
   view = v; var mo = document.getElementById('menuOv'); if (mo) mo.remove();
   if (map) { map.remove(); map = null; }
-  if (v !== 'hole') { stopGPS(); document.body.classList.remove('mapfull'); }
+  if (v !== 'hole' && v !== 'play') stopGPS();
+  if (v !== 'hole') document.body.classList.remove('mapfull');
+  if (v !== 'play') document.body.classList.remove('playv');
   if (v !== 'cmap') document.body.classList.remove('cmapv');
-  if ((v === 'hole' || v === 'end') && S.cur) wakeOn(); else wakeOff();
+  if ((v === 'hole' || v === 'end' || v === 'play') && S.cur) wakeOn(); else wakeOff();
   var grp = tabOf(v); if (GROUPS[grp]) GROUPS[grp].last = GROUPS[grp].views.indexOf(v) >= 0 ? v : GROUPS[grp].last;
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === grp); });
   drawSeg(v);
-  ({ home: home, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen, swing: swingScreen, cmap: cmapScreen, guide: guideScreen, entry: entryScreen, addc: addcScreen })[v]();
+  ({ home: home, play: playScreen, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen, swing: swingScreen, cmap: cmapScreen, guide: guideScreen, entry: entryScreen, addc: addcScreen })[v]();
   window.scrollTo(0, 0);
 }
 document.querySelectorAll('#tabs button').forEach(function (b) {
-  b.addEventListener('click', function () { var v = b.dataset.go; if (GROUPS[v]) v = GROUPS[v].last; if (v === 'home' && S.cur && view !== 'hole') v = 'hole'; else if (v === 'home' && !S.cur && view !== 'cmap') v = 'cmap'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
+  b.addEventListener('click', function () { var v = b.dataset.go; if (GROUPS[v]) v = GROUPS[v].last; if (v === 'home' && S.cur && view !== 'play') v = 'play'; else if (v === 'home' && !S.cur && view !== 'cmap') v = 'cmap'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
 });
 
 /* ---------- 1. 코스 선택 ---------- */
@@ -345,7 +348,7 @@ function home() {
   document.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { S.pick.course = b.dataset.c; save(); home(); }; });
   document.querySelectorAll('[data-t]').forEach(function (b) { b.onclick = function () { S.pick.tee = b.dataset.t; save(); home(); }; });
   document.querySelectorAll('[data-n]').forEach(function (b) { b.onclick = function () { S.pick.nines = b.dataset.n; save(); home(); }; });
-  $('#start').onclick = startRound; bindNag(); bindOfflineBtn(course(p.course));
+  $('#start').onclick = startRoundHere; bindNag(); bindOfflineBtn(course(p.course));
   $('#near').onclick = function () { findNear(true); };
   $('#cmapBtn').onclick = function () { go('cmap'); };
   $('#guideBtn').onclick = function () { go('guide'); };
@@ -355,7 +358,7 @@ function home() {
     nearTried = true; /* 위치를 이미 허락했으면 저절로 */
     navigator.permissions.query({ name: 'geolocation' }).then(function (st) { if (st.state === 'granted') findNear(false); }).catch(function () {});
   }
-  if (S.cur) { $('#resume').onclick = function () { go('hole'); }; $('#quit').onclick = function () { if (confirm('이 라운드를 마치고 저장할까요?')) finishRound(); }; }
+  if (S.cur) { $('#resume').onclick = function () { go('play'); }; $('#quit').onclick = function () { if (confirm('이 라운드를 마치고 저장할까요?')) finishRound(); }; }
 }
 function startRound() {
   if (S.cur && !confirm('진행 중인 라운드가 있습니다. 저장하고 새로 시작할까요?')) return;
@@ -363,10 +366,10 @@ function startRound() {
   var c = course(S.pick.course);
   S.cur = { id: Date.now(), course: c.id, tee: S.pick.tee, nines: c.id === 'rockleigh' ? (S.pick.nines || '레드+화이트') : null, date: new Date().toISOString(), hole: 1, holes: {} };
   for (var i = 1; i <= c.holes; i++) S.cur.holes[i] = { shots: [] };
-  save();
+  save(); PD = null;
   startGPS();
-  go('hole');
-  loadOSM(c).then(function (o) { toast(o.n ? '지도 자료에서 ' + o.n + '개 홀을 찾았습니다' : '이 코스는 지도 자료가 없습니다. 홀마다 그린을 한 번 눌러 주세요'); if (view === 'hole') hole(); })
+  go('play');
+  loadOSM(c).then(function (o) { toast(o.n ? '지도 자료에서 ' + o.n + '개 홀을 찾았습니다' : '이 코스는 지도 자료가 없습니다. 홀마다 그린을 한 번 눌러 주세요'); if (view === 'hole') hole(); else if (view === 'play') playScreen(); })
     .catch(function () { toast('지도 자료를 못 불러왔습니다. 그린을 직접 눌러 저장해 주세요'); });
 }
 function finishRound(silent) {
@@ -400,7 +403,7 @@ function hole() {
   h += '<div class="shrow"><button class="btn clubbtn" id="clubBtn"><small>클럽</small><span id="clubNm">' + esc(clubName(sel)) + '</span><i>▾</i></button><button class="btn pri" id="shot">샷 기록</button></div>';
   h += '<div class="grid g4 clubgrid" id="clubGrid" hidden>' + S.bag.map(function (k) { return '<button class="chip num' + (k.id === sel ? ' solid on' : '') + '" data-club="' + esc(k.id) + '">' + esc(k.name) + '</button>'; }).join('') + '</div>';
   h += '<div id="swtip"></div>';
-  h += '<button class="btn full" id="fin" style="margin-top:8px">그린 위 — 홀 마치기</button>';
+  h += '<button class="btn full" id="fin" style="margin-top:8px">스코어 적기 (스코어 화면)</button>';
   h += '<div class="shmore"><div class="shlbl">이 홀 자세히</div>';
   h += '<div class="dist" hidden><div><span>앞</span><b class="num" id="dF">-</b></div><div class="mid"><span id="dCl">그린 중간</span><b class="num" id="dC">-</b></div><div><span>뒤</span><b class="num" id="dB">-</b></div></div>';
   h += '<div class="pinrow"><span class="muted">핀 위치</span>' + [['f', '앞핀'], ['c', '중핀'], ['b', '뒤핀']].map(function (x) { return '<button class="chip' + (pin === x[0] ? ' solid on' : '') + '" data-pin="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div><div class="plrow" id="pl"></div>';
@@ -428,7 +431,7 @@ function hole() {
     /* 마지막 샷(그린에 올린 샷) 거리도 재 둠 */
     var Hs = S.cur.holes[S.cur.hole].shots, ls = Hs[Hs.length - 1], q = here();
     if (ls && ls.d == null && q && gpsAge() < 90000) { var gr2 = greenOf(S.cur.course, S.cur.hole); if (!gr2 || meters(q, gr2.c) < 60) { ls.d = yards([ls.lat, ls.lng], q); save(); toast('마지막 샷 ' + ls.d + '야드'); } }
-    go('end');
+    go('play');
   };
   $('#toHome').onclick = function () { go('home'); };
   rxNowKey = ''; liveKey = ''; renderPlan();
@@ -452,21 +455,7 @@ function bindSheet() {
   }, { passive: true });
   setTimeout(sheetSize, 0);
 }
-/* 홀 화면 메뉴 (2026-12-15): 탭 줄을 숨긴 동안 처음 화면·다른 화면으로 쉽게 나가기 */
-function openMenu() {
-  var r = S.cur, c = r ? course(r.course) : null;
-  var items = [['home', '🏠', '처음 화면', '코스·티 고르기, 라운드 이어서/마치기'], ['card', '📋', '스코어카드', '이번 라운드 점수'], ['guide', '📖', '공략집', '홀마다 공략·스윙·구질'],
-    ['stats', '📊', '분석', '스트로크 게인드·감점 홀'], ['rx', '🩺', '처방', '상황별 대처법'], ['coach', '💬', '코치', 'Claude에게 묻기'], ['books', '📚', '책', '골프 책 8권'], ['clubs', '🎯', '거리표', '클럽 거리·구질·단위']];
-  var h = '<div class="menuov" id="menuOv"><div class="menupan"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:19px">메뉴</b><button class="btn sm" id="menuX">닫기 ✕</button></div>' +
-    (c ? '<div class="muted" style="margin-bottom:8px">진행 중: ' + esc(c.name) + ' ' + r.hole + '번 홀 — 「라운드」 탭이나 「이어서 하기」로 돌아옵니다</div>' : '') +
-    '<div class="menugrid">' + items.map(function (x) { return '<button class="menuit" data-mgo="' + x[0] + '"><span class="mi">' + x[1] + '</span><b>' + x[2] + '</b><small>' + x[3] + '</small></button>'; }).join('') + '</div>' +
-    '<button class="btn full" id="menuBack" style="margin-top:10px;height:52px">← 홀 화면으로 돌아가기</button></div></div>';
-  document.body.insertAdjacentHTML('beforeend', h);
-  var close = function () { var o = $('#menuOv'); if (o) o.remove(); };
-  $('#menuX').onclick = $('#menuBack').onclick = close;
-  $('#menuOv').onclick = function (e) { if (e.target.id === 'menuOv') close(); };
-  document.querySelectorAll('[data-mgo]').forEach(function (b) { b.onclick = function () { close(); go(b.dataset.mgo); }; });
-}
+/* 메뉴는 round.js의 openMenu (옆에서 나오는 판, 2026-12-18) */
 var fitPts = [], fitMe = false;
 function fitMap(pts) { var shH = $('#sheet') ? $('#sheet').offsetHeight : 0; map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, 130], paddingBottomRight: [30, shH + 20], maxZoom: 18 }); }
 function drawMap() {
@@ -595,7 +584,7 @@ function recordShot() {
   var H = S.cur.holes[S.cur.hole], last = H.shots[H.shots.length - 1];
   if (last) last.d = yards([last.lat, last.lng], p);
   H.shots.push({ club: sel, lat: p[0], lng: p[1], t: Date.now(), acc: G.acc }); selManual = false;
-  save(); toast((H.shots.length) + '번째 샷 (' + clubName(sel) + ') 기록' + (last ? ' · 앞 샷 ' + last.d + '야드' : '')); tapPt = null; tapM = null; meM = null; hole();
+  save(); toast((H.shots.length) + '번째 샷 (' + clubName(sel) + ') 기록' + (last ? ' · 앞 샷 ' + last.d + '야드' : '')); tapPt = null; tapM = null; meM = null; if (view === 'play') playScreen(); else hole();
 }
 
 /* ---------- 3. 홀 마침 ---------- */
@@ -634,8 +623,8 @@ function saveHole(score) {
   var ms = (E.miss || []).slice(); if (E.putts >= 3 && !ms.some(function (m) { return m.t === 'putt3'; })) ms.push({ t: 'putt3', s: 0 }); H.miss = ms;
   H.par = E.par; H.putts = E.putts; H.first = E.first; H.pen = E.pen; H.tee = E.par >= 4 ? E.tee : null; H.score = score; H.done = true; if (players().length) H.ps = E.ps;
   S.pars[c.id] = S.pars[c.id] || {}; S.pars[c.id][n] = E.par;
-  E = null;
-  if (n < c.holes) { r.hole = n + 1; save(); toast(n + '번 홀 ' + score + '타 저장'); go('hole'); }
+  E = null; PD = null;
+  if (n < c.holes) { r.hole = n + 1; save(); toast(n + '번 홀 ' + score + '타 저장'); go('play'); }
   else { save(); finishRound(); }
 }
 function symName(d) { return d <= -2 ? '이글' : d === -1 ? '버디' : d === 0 ? '○ 파' : d === 1 ? '△ 보기' : d === 2 ? '□ 더블 보기' : '트리플 이상 (+' + d + ')'; }
@@ -713,6 +702,7 @@ function card() {
   if (!r) { $('#app').innerHTML = '<div class="head"><h1>기록</h1></div><div class="card">아직 기록이 없습니다. 라운드를 시작해 보세요.</div>' + entBtn + backupBox(); bindBackup(); $('#toEntry').onclick = function () { ENT = null; go('entry'); }; return; }
   var c = course(r.course), s = roundSum(r), d = new Date(r.date);
   var h = '<div class="head"><div class="grow"><div class="sub">' + esc(c.name) + ' · ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 · ' + esc(r.tee) + ' 티' + (r === S.cur ? ' · 진행 중' : '') + '</div><h1>스코어카드</h1></div></div>';
+  h += roundPlaceBox(r);
   h += backupNag() + entBtn + (r.manual ? '<div class="muted" style="margin:-4px 0 8px">직접 넣은 라운드 — 샷 위치는 없습니다</div>' : '');
   h += '<div class="dist" style="margin-bottom:8px"><div><span>전반 · 목표 44</span><b class="num">' + (s.front || '-') + '</b></div><div><span>후반 · 목표 45</span><b class="num">' + (s.back || '-') + '</b></div><div><span>합계 (' + s.played + '홀)</span><b class="num">' + (s.score || '-') + '</b></div></div>';
   if (s.played) h += '<div class="card row" style="justify-content:space-between;font-size:13px"><span class="muted">○ ' + s.pars + ' · △ ' + s.bog + ' · □ ' + s.dbl + '</span>' + (s.played === 18 ? '<b>90 + 더블 ' + s.dbl + ' − 파 ' + s.pars + ' = ' + (90 + s.dbl - s.pars) + '</b>' : '<b>' + fmtRel(s.score - s.par) + '</b>') + '</div>';
@@ -735,7 +725,7 @@ function card() {
   if (s.played) h += summaryBox(r);
   if (S.rounds.length) h += '<div class="lbl">지난 라운드</div>' + S.rounds.slice().reverse().slice(0, 10).map(function (x) { var y = roundSum(x), dd = new Date(x.date); return '<div class="card row" data-rid="' + x.id + '" style="cursor:pointer' + (x === r ? ';border:2px solid var(--g)' : '') + '"><span class="grow">' + esc(course(x.course).name) + ' <span class="muted">' + (dd.getMonth() + 1) + '/' + dd.getDate() + ' · ' + y.played + '홀' + (x.manual ? ' · 직접' : '') + '</span></span><b class="num">' + y.score + '</b></div>'; }).join('');
   h += backupBox();
-  $('#app').innerHTML = h; bindBackup(); bindSummary(r); if (typeof bindRoundCheck === 'function') bindRoundCheck(r);
+  $('#app').innerHTML = h; bindBackup(); bindRoundPlace(r); bindSummary(r); if (typeof bindRoundCheck === 'function') bindRoundCheck(r);
   $('#toEntry').onclick = function () { ENT = null; go('entry'); };
   document.querySelectorAll('[data-rid]').forEach(function (b) { b.onclick = function () { cardPick = +b.dataset.rid; card(); window.scrollTo(0, 0); }; });
 }
@@ -979,4 +969,4 @@ if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persisted().then(function (y) { return y || navigator.storage.persist(); }).then(function (y) { if (S.persist !== !!y) { S.persist = !!y; save(); } }).catch(function () {});
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
-go(S.cur ? 'hole' : 'cmap');   /* 첫 화면 = 코스 전체 보기 (2026-12-15) */
+go(S.cur ? 'play' : 'cmap');   /* 첫 화면 = 코스 전체 보기, 라운드 중이면 스코어 화면 (2026-12-18) */

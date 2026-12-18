@@ -175,7 +175,7 @@ function guideScreen() {
     '<div class="muted" id="gMsg" style="margin-top:6px"></div></div>';
   if (!can) h += '<div class="warnbox">이 코스는 지도 자료(오픈스트리트맵)에 홀이 없습니다. 라운드 탭에서 코스를 고르면 지도 자료를 불러옵니다. 그래도 없으면 라운드 때 그린 위치를 찍어 주세요.</div>';
   $('#app').innerHTML = h + cards;
-  $('#gBack').onclick = function () { go(S.cur ? 'hole' : 'home'); };
+  $('#gBack').onclick = function () { go(S.cur ? 'play' : 'home'); };
   document.querySelectorAll('[data-gmk]').forEach(function (b) {
     b.onclick = function () { if (guideBusy) return; guideBusy = true; b.textContent = 'Claude가 쓰는 중…'; var n = +b.dataset.gmk;
       makePlan(c, n).then(function () { guideBusy = false; guideScreen(); var el = $('#g' + n); if (el) el.scrollIntoView({ block: 'start' }); })
