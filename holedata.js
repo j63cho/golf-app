@@ -273,9 +273,10 @@ function holeData(c, n) {
   ai = ai.concat(spAi);
   return { rows: rows, text: ai.join('\n'), par: par, tot: tot, cor: cor, hz: hz };
 }
+function holeDataSafe(c, n) { try { return holeData(c, n); } catch (e) { console.error(e); holeDataSafe.err = e.message; return null; } }
 function holeDataHtml(c, n, small, edit) {
-  var hd = holeData(c, n), eb = edit ? '<button class="hdedit" data-hn="1">✏️ 내가 아는 것 적기 <small>물·OB·숲·그린 경사' + (hd ? '' : '·홀 길이') + '</small></button>' : '';
-  if (!hd) return eb ? '<div class="hdtab">' + eb + '</div>' : '';
+  holeDataSafe.err = ''; var hd = holeDataSafe(c, n), eb = edit ? '<button class="hdedit" data-hn="1">✏️ 내가 아는 것 적기 <small>물·OB·숲·그린 경사' + (hd ? '' : '·홀 길이') + '</small></button>' : '';
+  if (!hd) return (holeDataSafe.err ? '<p class="muted" style="margin:6px 2px">이 홀 숫자 계산이 멈췄습니다(' + esc(holeDataSafe.err) + '). 공략은 만들 수 있습니다.</p>' : '') + (eb ? '<div class="hdtab">' + eb + '</div>' : '');
   return '<div class="hdtab' + (small ? ' sm' : '') + '">' + hd.rows.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + (hd.memoOnly ? '' : '<div class="hdnote">지도 자료의 티 기준(실제 티와 다를 수 있음)</div>') + eb + '</div>';
 }
 /* 내가 아는 것 적기 창 */

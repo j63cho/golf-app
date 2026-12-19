@@ -160,7 +160,14 @@ function planDetailHtml(t, part) { /* part: 'tee' 티샷 · 'sec' 빗나갔을 �
     else if (!part || part === (cur || 'tee')) out += '<div class="pdl">' + l + '</div>'; });
   return out;
 }
-function guideScreen() {
+function guideScreen() { /* 어떤 골프장 자료 때문에 멈추면 화면에 까닭을 보이고 뒤로 갈 수 있게 */
+  try { guideScreen0(); } catch (e) {
+    console.error(e); guideBusy = false;
+    $('#app').innerHTML = '<div class="gdwrap"><div class="gdtop"><button class="btn sm" id="gBack">‹</button><div class="grow"><b>공략집</b></div></div><div class="card"><b>공략집을 여는 중 멈췄습니다.</b><p class="muted">' + esc(e.message) + '</p><p class="muted">이 글을 Claude에게 보내 주세요.</p></div></div>';
+    $('#gBack').onclick = function () { go(S.cur ? 'play' : 'home'); };
+  }
+}
+function guideScreen0() {
   var c = guideCourse(), P = (S.plans && S.plans[c.id]) || {}, N = c.holes || 18, have = 0, can = 0, todo = [];
   if (guideHole > N || guideHole < 1) guideHole = S.cur && S.cur.course === c.id ? S.cur.hole : 1;
   for (var i = 1; i <= N; i++) { var ok = canPlan(c, i); if (ok) { can++; if (P[i] && P[i].d) have++; else todo.push(i); } }
