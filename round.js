@@ -210,7 +210,7 @@ function playScreen() {
     };
   });
   $('#pvSave').onclick = function () {
-    if (!H.done || D.touched) { writeHole(H, n, c, D, par); toast(n + '번 홀 ' + pdScore(H, D, par) + '타 저장'); }
+    if (!H.done || D.touched) writeHole(H, n, c, D, par);   /* 저장 알림 글은 숫자를 가려서 뺌 — 표에 바로 보임 */
     if (n < c.holes) moveTo(n + 1);
     else if (confirm('18홀을 다 적으셨습니다. 라운드를 마치고 저장할까요?'.replace('18', c.holes))) finishRound();
     else playScreen();
@@ -327,9 +327,12 @@ var ROUNDV = ['card', 'play', 'hole'], ROUNDN = ['스코어카드', '스코어',
 function rdots() {
   var old = document.getElementById('rdots'); if (old) old.remove();
   if (!S.cur || ROUNDV.indexOf(view) < 0) return;
-  document.querySelectorAll('.rhint [data-rv]').forEach(function (b) { b.onclick = function () { rgo(b.dataset.rv); }; });
-  document.querySelectorAll('.rhint [data-rmenu]').forEach(function (b) { b.onclick = openMenu; });
 }
+/* 위 작은 줄 단추: 화면을 다시 그려도 늘 듣게 문서 전체에서 받음 */
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.rhint button'); if (!b || b.disabled) return;
+  if (b.dataset.rmenu) openMenu(); else if (b.dataset.rv) rgo(b.dataset.rv);
+});
 function rgo(v) { if (v === view) return; if (v === 'card') cardPick = null; go(v); }
 var swp = null;
 document.addEventListener('touchstart', function (e) {
