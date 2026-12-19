@@ -116,7 +116,7 @@ function holeData(c, n) {
   var hz = hdHazards(o, L), fw = hz.filter(function (h) { return !h.green; }), gz = hz.filter(function (h) { return h.green; });
   var rows = [], ai = [];
   var tot = d.c;
-  rows.push({ k: '길이', v: tot + '야드' + (d.f != null ? ' · 그린 앞 ' + d.f + ' · 뒤 ' + d.b : '') });
+  rows.push({ k: '그린까지', v: d.f != null ? '앞 ' + d.f + ' · 가운데 ' + tot + ' · 뒤 ' + d.b : tot + '야드' });
   ai.push('티(지도 자료의 티 자리)에서 그린 가운데 ' + tot + '야드' + (d.f != null ? ', 그린 앞 ' + d.f + ' · 뒤 ' + d.b + '(그린 깊이 ' + (d.b - d.f) + ')' : ''));
   if (cor) {
     rows.push({ k: '도그렉', v: cor.side + ' ' + cor.ang + '° · 모서리까지 ' + cor.yd + ' · 모서리→그린 ' + cor.toG });
@@ -183,7 +183,7 @@ function holeData(c, n) {
   if (trs.length) spAi.push('나무 숲(지도 자료, 홀 선에서 40m 안): ' + trs.map(function (t) { return t.side + ' ' + t.f + '~' + t.b + '야드'; }).join(', '));
   else spAi.push('지도 자료에 홀 가까이 숲 표시 없음(없다는 뜻은 아님)');
   if (gz.length) sp.push('그린 ' + gz.map(function (h) { return h.side + ' ' + (h.t === 'w' ? '물' : '벙커'); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join('·'));
-  var ord = { '길이': 1, '도그렉': 2, '모양': 2, '티샷': 3, '드라이버': 3, '끊어 가기': 4 };
+  var ord = { '그린까지': 1, '도그렉': 2, '모양': 2, '티샷': 3, '드라이버': 3, '끊어 가기': 4 };
   rows = rows.map(function (r, i) { return [r, i]; }).sort(function (a, b) { return ((ord[a[0].k] || 5) - (ord[b[0].k] || 5)) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
   rows.unshift({ k: '특이점', v: sp.length ? sp.join(' · ') : '지도 자료상 물·숲 없음', t: 'sp' });
   ai = ai.concat(spAi);

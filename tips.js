@@ -176,13 +176,13 @@ function guideScreen() {
   h += '<div class="gdtabs">' + tb('data', '홀 자료') + tb('tee', '티샷') + tb('sec', '두 번째') + tb('grn', '그린') + '</div>';
   var body = '';
   if (!f) body = '<p class="muted" style="margin:8px 2px">지도 자료에 이 홀(티·그린)이 없습니다. 라운드 때 홀 화면에서 그린 위치를 찍어 두면 다음부터 숫자가 나옵니다.</p>';
-  else if (guideTab === 'data') body = holeDataHtml(c, n) + (hl ? '<div class="gdlast"><b>지난번</b> ' + hl + '</div>' : '') + (pl && pl.d ? '<div class="row gdfoot"><span class="muted">공략: ' + pl.lv + '타 깨기 기준 · ' + new Date(pl.at).toLocaleDateString('ko-KR') + '</span><button class="btn sm" data-gmk="' + n + '">다시 만들기</button></div>' : '');
+  else if (guideTab === 'data') body = holeDataHtml(c, n) + (hl ? '<div class="gdlast"><b>지난번</b> ' + hl + '</div>' : '') + (pl && pl.d ? '<div class="gdbtns"><button class="btn sm" data-gmk="' + n + '">이 홀 공략 다시 만들기</button></div>' : '');
   else {
     if (pl && pl.d) body = '<div class="pdet">' + planDetailHtml(pl.d, guideTab) + '</div>';
     else body = (pl ? '<div class="plant">' + esc(pl.t) + '</div><div class="muted" style="font-size:13px">짧은 공략만 있습니다.</div>' : '<p class="muted" style="margin:6px 2px">티샷 두 클럽 · 빗나갔을 때 · 두 번째 샷 · 그린 · 점수 계획을 지도 숫자로 씁니다.</p>') +
       '<button class="btn pri full" data-gmk="' + n + '" style="margin-top:8px">이 홀 자세한 공략 만들기 · 약 3센트</button>';
   }
-  if (f && todo.length && (guideTab === 'data' || !(pl && pl.d)) && (todo.length > 1 || todo[0] !== n)) body += '<button class="btn full" id="gAll" style="margin-top:8px">남은 ' + todo.length + '홀 공략 모두 만들기 · 약 ' + (todo.length * 3) + '센트</button>';
+  if (f && todo.length && (guideTab === 'data' || !(pl && pl.d)) && (todo.length > 1 || todo[0] !== n)) body += '<button class="btn full" id="gAll" style="margin-top:6px">남은 ' + todo.length + '홀 공략 모두 만들기 · 약 ' + (todo.length * 3) + '센트</button>';
   if (!can) body += '<div class="warnbox">이 코스는 지도 자료에 홀이 없습니다. 지도 자료를 받는 중이면 잠시 뒤 다시 열어 주세요.</div>';
   h += '<div class="gdbody">' + body + '<div class="muted" id="gMsg" style="margin-top:6px"></div></div>';
   $('#app').innerHTML = '<div class="gdwrap">' + h + '</div>';
