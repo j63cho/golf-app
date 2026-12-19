@@ -156,6 +156,7 @@ function addMyCourses() { (S.myCourses || []).forEach(function (c) { if (!COURSE
 function abOf(name) { var w = String(name).replace(/golf|course|club|country|&|the/gi, ' ').trim().split(/\s+/).filter(Boolean); return ((w[0] || 'G')[0] + ((w[1] || w[0] || 'C')[w[1] ? 0 : 1] || 'C')).toUpperCase(); }
 var addRes = [];
 function addcScreen() {
+  acPickFor = null;
   var mine = S.myCourses || [];
   var h = '<div class="head"><button class="btn sm" id="acBack">‹ 라운드</button><div class="grow"><div class="sub">지도 자료(OpenStreetMap)에서 찾기</div><h1>골프장 추가</h1></div></div>';
   h += '<div class="row" style="margin-bottom:8px"><input id="acQ" class="grow sinput" placeholder="골프장 이름 (예: Bethpage, Pebble Beach)"><button class="btn pri" id="acGo">찾기</button></div>';
@@ -176,17 +177,28 @@ function addcScreen() {
     if (S.pick.course === id) S.pick.course = COURSES[0].id;
     save(); addcScreen(); }; });
 }
+var acPickFor = null;   /* 라운드 「골프장 바꾸기」 창 안에서 찾을 때: { r, after } — 고르면 그 라운드를 그 골프장으로 바꿈 (v49) */
 function acShow(list, note) {
   addRes = list;
   $('#acOut').textContent = list.length ? note : '찾지 못했습니다. 영어 이름이나 다른 낱말로 찾아 보세요.';
+  var pk = acPickFor;
   $('#acList').innerHTML = list.map(function (x, i) {
-    var has = COURSES.some(function (c) { return c.osm && c.osm.id === x.id; });
-    return '<div class="card"><div class="row" style="justify-content:space-between"><span><b>' + esc(x.name) + '</b><br><span class="muted">' + esc(x.town || '') + (x.mi != null ? ' · ' + x.mi.toFixed(1) + '마일' : '') + '</span></span>' + (has ? '<span class="pill">추가됨</span>' : '') + '</div>' +
-      (has ? '' : '<div class="grid g3" style="margin-top:8px">' + [9, 18, 27].map(function (n) { return '<button class="chip" data-add="' + i + '" data-h="' + n + '">' + n + '홀로 추가</button>'; }).join('') + '</div>') + '</div>';
+    var hc = COURSES.filter(function (c) { return c.osm && c.osm.id === x.id; })[0];
+    return '<div class="card acr"><div class="row" style="justify-content:space-between"><span><b>' + esc(x.name) + '</b><br><span class="muted">' + esc(x.town || '') + (x.mi != null ? ' · ' + x.mi.toFixed(1) + '마일' : '') + '</span></span>' + (hc ? (pk ? '<button class="btn sm pri" data-pk="' + esc(hc.id) + '">고르기</button>' : '<span class="pill">추가됨</span>') : '') + '</div>' +
+      (hc ? '' : '<div class="grid g3" style="margin-top:6px">' + [9, 18, 27].map(function (n) { return '<button class="chip" data-add="' + i + '" data-h="' + n + '">' + n + '홀' + (pk ? '' : '로 추가') + '</button>'; }).join('') + '</div>') + '</div>';
   }).join('');
+  var pickIt = function (id) {
+    var r = pk.r, nc = course(id), lost = Object.keys(r.holes).filter(function (n) { return +n > nc.holes && r.holes[n].done; }).length;
+    if (lost && !confirm(nc.name + '는 ' + nc.holes + '홀입니다. ' + (nc.holes + 1) + '번 홀부터 적은 점수는 스코어카드에 보이지 않게 됩니다. 바꿀까요?')) return false;
+    var o = $('#cpOv'); if (o) o.remove(); acPickFor = null;
+    switchCourse(r, id); toast('골프장을 ' + nc.name + '로 바꿨습니다'); if (pk.after) pk.after(); return true;
+  };
+  document.querySelectorAll('[data-pk]').forEach(function (b) { b.onclick = function () { pickIt(b.dataset.pk); }; });
   document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () {
     var x = addRes[+b.dataset.add], c = { id: 'my' + x.t[0] + x.id, name: x.name, ab: abOf(x.name), town: x.town || '', holes: +b.dataset.h, q: x.name, c: [x.lat, x.lon], osm: { t: x.t, id: x.id }, mine: true };
-    S.myCourses = (S.myCourses || []).concat([c]); addMyCourses(); S.pick.course = c.id; save();
+    S.myCourses = (S.myCourses || []).concat([c]); addMyCourses();
+    if (pk) { if (!pickIt(c.id)) save(); return; }
+    S.pick.course = c.id; save();
     toast(c.name + ' 추가 — 지도 자료를 미리 받는 중…'); go('home');
     loadOSM(c, true).then(function (o) { toast(c.name + ': 지도 자료 ' + o.n + '홀' + (o.n ? ' — 「공략집」에서 홀마다 공략을 미리 만들어 두세요' : ' — 홀 자료가 없어 라운드 때 그린을 찍어 주세요')); if (view === 'home') home(); })
       .catch(function () { toast('지도 자료를 받지 못했습니다 — 라운드 때 다시 받습니다'); });

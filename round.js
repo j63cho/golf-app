@@ -85,11 +85,16 @@ function pickCourseSheet(r, after) {
   var list = COURSES.map(function (c) { return { c: c, m: p ? courseDist(c, p) : null }; });
   if (p) list.sort(function (a, b) { return a.m - b.m; });
   var h = '<div class="menuov" id="cpOv"><div class="menupan cpk"><div class="row" style="justify-content:space-between;margin-bottom:4px"><b style="font-size:20px">어느 골프장인가요?</b><button class="btn sm" id="cpX">닫기 ✕</button></div>' +
-    '<p class="muted" style="font-size:14px;margin:0 0 6px">골프장을 바꿔도 적은 타수는 남습니다.</p>' +
     list.map(function (x) { return '<button class="course' + (x.c.id === r.course ? ' on' : '') + '" data-cp="' + esc(x.c.id) + '"><span class="ab num">' + esc(x.c.ab || '⛳') + '</span><span class="grow"><b style="font-size:17px">' + esc(x.c.name) + '</b>' + (x.c.holes !== 18 ? ' <span class="muted">' + x.c.holes + '홀</span>' : '') + '</span><span class="cpm">' + (x.m != null ? (x.m < 400 ? '지금 여기' : miles(x.m) + '마일') : '') + '</span>' + (x.c.id === r.course ? '<span class="cpon">✓</span>' : '') + '</button>'; }).join('') +
+    '<div class="cpsrch"><div class="cpl">목록에 없는 곳 · 여행지 찾기 <small>(적은 타수는 남음)</small></div><div class="cpsb"><input id="acQ" class="sinput" placeholder="이름이나 도시"><button class="btn pri" id="cpByName">이름</button><button class="btn pri" id="cpByCity">도시</button></div></div>' +
+    '<div class="muted" id="acOut" style="margin:6px 0 0"></div><div id="acList"></div>' +
     '</div></div>';
   document.body.insertAdjacentHTML('beforeend', h);
-  var close = function () { var o = $('#cpOv'); if (o) o.remove(); };
+  acPickFor = { r: r, after: after };
+  $('#cpByName').onclick = function () { if (typeof acSearch === 'function') acSearch(); };
+  $('#acQ').onkeydown = function (e) { if (e.key === 'Enter') acSearch(); };
+  $('#cpByCity').onclick = function () { var q = $('#acQ'); if (!$('#acCity')) { var c0 = document.createElement('input'); c0.id = 'acCity'; c0.type = 'hidden'; q.parentNode.appendChild(c0); } $('#acCity').value = q.value; if (typeof acCity === 'function') acCity(); };
+  var close = function () { var o = $('#cpOv'); if (o) o.remove(); acPickFor = null; };
   $('#cpX').onclick = close; $('#cpOv').onclick = function (e) { if (e.target.id === 'cpOv') close(); };
   document.querySelectorAll('[data-cp]').forEach(function (b) {
     b.onclick = function () {
@@ -414,7 +419,7 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !(w
   var b = document.getElementById('menuAll'); if (!b) return;
   b.onclick = function () {
     var mo = document.getElementById('menuOv'); if (mo) { mo.remove(); return; }
-    document.querySelectorAll('.menuov').forEach(function (o) { o.remove(); });
+    document.querySelectorAll('.menuov').forEach(function (o) { o.remove(); }); if (typeof acPickFor !== 'undefined') acPickFor = null;
     openMenu();
   };
 })();
