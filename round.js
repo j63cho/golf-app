@@ -177,7 +177,7 @@ function playScreen() {
   if (!clubOf(sel) && S.bag.length) sel = S.bag[0].id;
   var hc = hcpOf(c.id, n), nx = n < c.holes;
   var h = '<div class="pv">';
-  h += '<div class="pvtop2"><button class="pvcn" id="pvCourse"><span class="pvcf">⛳</span><span class="pvcnm">' + esc(c.name) + '</span><small>바꾸기</small></button><button class="pvmb" id="pvMenu" aria-label="메뉴">☰</button></div>';
+  h += '<div class="pvtop2"><button class="pvcn" id="pvCourse"><span class="pvcf">⛳</span><span class="pvcnm">' + esc(c.name) + '</span><small>바꾸기</small></button><span class="pvmb0"></span></div>';
   h += '<div id="pvWarn"></div>';
   h += '<div class="pvhs"><button class="pvar" id="pvPrev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '>◀</button>' +
     '<button class="pvhm' + (n > 9 ? ' two' : '') + '" id="pvGuide" aria-label="이 홀 공략"><b class="num">' + n + '</b><span class="pvbh">번 홀</span><span class="pvpk"><span>파 ' + par + '</span>' + (hc ? '<span>핸디 ' + hc + '</span>' : '') + '</span><span class="pvgi"><span>공략</span><span>›</span></span></button>' +
@@ -194,7 +194,6 @@ function playScreen() {
   $('#app').innerHTML = h;
   document.body.classList.add('playv');
   var moveTo = function (k) { if (k < 1 || k > c.holes || k === r.hole) return; r.hole = k; PD = null; E = null; tapPt = null; selManual = false; save(); playScreen(); };
-  $('#pvMenu').onclick = openMenu;
   $('#pvCourse').onclick = function () { pickCourseSheet(S.cur, playScreen); };
   $('#pvGuide').onclick = function () { holeGuide(); };
   if ($('#pvRx')) $('#pvRx').onclick = function () { rxView.mode = 'find'; rxView.q = D.putts >= 3 ? '퍼트' : 'OB'; rxView.st = ''; rxView.open = null; go('rx'); };
@@ -326,7 +325,7 @@ function shotTip() {
 function roundSummary(r) {
   var c = course(r.course), s = roundSum(r), putts = 0;
   Object.keys(r.holes).forEach(function (k) { var H = r.holes[k]; if (H.done && H.putts != null) putts += H.putts; });
-  var h = '<div class="pv rsum"><div class="pvtop2"><div class="pvcn" style="pointer-events:none"><span class="pvcf">⛳</span><span class="pvcnm">' + esc(c.name) + '</span></div><button class="pvmb" id="rsMenu" aria-label="메뉴">☰</button></div>';
+  var h = '<div class="pv rsum"><div class="pvtop2"><div class="pvcn" style="pointer-events:none"><span class="pvcf">⛳</span><span class="pvcnm">' + esc(c.name) + '</span></div><span class="pvmb0"></span></div>';
   h += '<h2 style="margin:0;font-size:21px">오늘 라운드</h2>';
   h += '<div class="rcsum"><div><span>' + s.played + '홀</span><b class="num">' + (s.score || '-') + '</b></div><div><span>파보다</span><b class="num g">' + (s.played ? fmtRel(s.score - s.par) : '-') + '</b></div><div><span>퍼트</span><b class="num">' + putts + '</b></div></div>';
   var worst = null;
@@ -336,7 +335,6 @@ function roundSummary(r) {
   h += '<div class="grow"></div><div class="rsbt"><button class="btn" id="rsCard">📋 스코어카드</button><button class="btn" id="rsBook">📚 책</button><button class="btn" id="rsCoach">💬 코치</button></div></div>';
   $('#app').innerHTML = h; document.body.classList.add('playv');
   var tt = $('.toast'); if (tt) tt.style.display = 'none';   /* 위에 '오늘 라운드'가 있으니 알림은 숨김 */
-  $('#rsMenu').onclick = openMenu;
   $('#rsCard').onclick = function () { cardPick = r.id; go('card'); };
   $('#rsBook').onclick = function () { go('books'); };
   $('#rsCoach').onclick = function () { go('coach'); };
@@ -409,3 +407,14 @@ document.addEventListener('touchend', function (e) {
 
 /* 사파리 탭에서 열었을 때(홈 화면 아이콘이 아닐 때): 아래 사파리 주소 막대가 단추를 가리지 않게 여유를 둠 */
 if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !(window.matchMedia && matchMedia('(display-mode: standalone)').matches)) document.documentElement.classList.add('insafari');
+
+/* v49 (12-19 목사님: ☰ 메뉴는 모든 창에 있으면 헷갈리지 않음) — 모든 화면 오른쪽 위 같은 자리에 ☰ 하나.
+   공략 카드·골프장 창 위에서도 보이고, 누르면 열린 창을 닫고 옆 메뉴를 엶 (메뉴가 열려 있으면 닫음) */
+(function () {
+  var b = document.getElementById('menuAll'); if (!b) return;
+  b.onclick = function () {
+    var mo = document.getElementById('menuOv'); if (mo) { mo.remove(); return; }
+    document.querySelectorAll('.menuov').forEach(function (o) { o.remove(); });
+    openMenu();
+  };
+})();
