@@ -299,19 +299,21 @@ function holeGuide() {
   var body = function () {
     var s = typeof situation === 'function' && RX ? situation() : null, it = s && s.items[0];
     var x = '<div class="menuov" id="hgOv"><div class="menupan hg"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:21px">' + n + '번 홀 공략 <span class="muted" style="font-size:15px">파 ' + par + '</span></b><button class="btn sm" id="hgX">닫기 ✕</button></div>';
-    x += '<div class="hgsec"><b>🧠 공략</b>' + (pl ? '<div class="plant">' + esc(pl.t) + '</div>' : (typeof holeFacts === 'function' && holeFacts(c, n) ? '<button class="btn full" id="hgMk">공략 만들기 · 약 1센트</button><div class="muted" id="hgOut"></div>' : '<div class="muted">지도 자료에 이 홀이 없어 공략을 만들 수 없습니다.</div>')) + '</div>';
-    x += '<div class="hgsec"><b>📌 지난번 이 홀</b><div>' + (hl || '<span class="muted">아직 기록이 없습니다.</span>') + '</div></div>';
-    if (it) { var a = rxAns(it); x += '<div class="hgsec"><b>📋 처방 · ' + esc(it.sit) + '</b><dl class="rxans">' + [['할 것', a.do], ['생각할 말', a.say]].filter(function (y) { return y[1]; }).map(function (y) { return '<dt>' + y[0] + '</dt><dd>' + esc(y[1]) + '</dd>'; }).join('') + '</dl></div>'; }
-    x += '<div class="pvtwo2">' + (it ? '<button class="btn" id="hgRx" data-rxi="' + RX.items.indexOf(it) + '">처방 자세히 ›</button>' : '') + '<button class="btn" id="hgAll"' + (it ? '' : ' style="grid-column:1/-1"') + '>코스 공략집 ›</button></div></div></div>';
+    var hd = typeof holeData === 'function' ? holeData(c, n) : null;
+    if (hd) x += '<div class="hdtab sm">' + hd.rows.filter(function (r) { return /특이점|도그렉|드라이버|티샷/.test(r.k); }).map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + '</div>';
+    x += '<div class="hgsec hgpl"><b>🧠 공략</b>' + (pl ? '<div class="plant">' + esc(pl.t) + '</div>' : (typeof holeFacts === 'function' && holeFacts(c, n) ? '<button class="btn full" id="hgMk">공략 만들기 · 약 1센트</button><div class="muted" id="hgOut"></div>' : '<div class="muted">지도 자료에 이 홀이 없어 공략을 만들 수 없습니다.</div>')) + '</div>';
+    if (hl) x += '<div class="hgsec"><b>📌 지난번 이 홀</b><div>' + hl + '</div></div>';
+    x += '<div class="pvtwo2">' + (it ? '<button class="btn" id="hgRx" data-rxi="' + RX.items.indexOf(it) + '">처방 자세히 ›</button>' : '') + '<button class="btn" id="hgAll"' + (it ? '' : ' style="grid-column:1/-1"') + '>이 홀 자세히 ›</button></div></div></div>';
     var o = $('#hgOv'); if (o) o.remove();
     document.body.insertAdjacentHTML('beforeend', x);
     var close = function () { var q = $('#hgOv'); if (q) q.remove(); };
     $('#hgX').onclick = close; $('#hgOv').onclick = function (e) { if (e.target.id === 'hgOv') close(); };
-    $('#hgAll').onclick = function () { close(); go('guide'); };
+    $('#hgAll').onclick = function () { close(); guideHole = n; guideTab = ''; go('guide'); };
     if ($('#hgRx')) $('#hgRx').onclick = function () { close(); rxView.mode = 'find'; rxView.q = ''; rxView.st = ''; rxView.open = +$('#hgRx').dataset.rxi; go('rx'); };
     if ($('#hgMk')) $('#hgMk').onclick = function () { $('#hgOut').textContent = 'Claude가 쓰는 중…'; makePlan(c, n).then(function () { pl = S.plans[c.id][n]; body(); }).catch(function (e) { if ($('#hgOut')) $('#hgOut').textContent = '만들지 못했습니다: ' + e.message; }); };
   };
   if (!RX && typeof loadRx === 'function') loadRx().then(body).catch(body); else body();
+  if (typeof holeDataReady === 'function') { var ev0 = typeof hdElevSig === 'function' ? hdElevSig(c, n) : ''; holeDataReady(c, n).then(function () { if ($('#hgOv') && hdElevSig(c, n) !== ev0) body(); }); }
 }
 /* ② 샷을 기록한 뒤: 지금 자리에 맞는 처방 한 장을 작게 (누르면 자세히, 저절로 사라짐) */
 var shotTipT = null;

@@ -123,20 +123,30 @@ function osmQuery(c) {
   return osmQueryBase(c, bb);
 }
 function osmQueryBase(c, bb) {
-  return '[out:json][timeout:25];(way["leisure"="golf_course"]["name"~"' + c.q + '",i]' + bb + ';relation["leisure"="golf_course"]["name"~"' + c.q + '",i]' + bb + ';)->.c;.c map_to_area->.a;(way["golf"="hole"](area.a);way["golf"="green"](area.a);way["golf"="bunker"](area.a);way["golf"~"^(water_hazard|lateral_water_hazard)$"](area.a);way["natural"="water"](area.a););out geom;';
+  return '[out:json][timeout:25];(way["leisure"="golf_course"]["name"~"' + c.q + '",i]' + bb + ';relation["leisure"="golf_course"]["name"~"' + c.q + '",i]' + bb + ';)->.c;.c map_to_area->.a;(way["golf"="hole"](area.a);way["golf"="green"](area.a);way["golf"="bunker"](area.a);way["golf"~"^(water_hazard|lateral_water_hazard)$"](area.a);way["natural"="water"](area.a);way["natural"="wood"](area.a);way["landuse"="forest"](area.a);way["natural"="tree_row"](area.a););out geom;';
 }
 function loadOSM(c, force) {
-  if (S.osm[c.id] && S.osm[c.id].v === 2 && !force) return Promise.resolve(S.osm[c.id]);
+  /* v3(2026-12-19): 숲(나무)도 받음. 예전(v2) 자료는 그대로 쓰고 뒤에서 조용히 새로 받음 — 코스에서 인터넷이 없어도 지도는 그대로 */
+  if (S.osm[c.id] && S.osm[c.id].v >= 2 && !force) {
+    if (S.osm[c.id].v < 3 && !osmUpg[c.id]) { osmUpg[c.id] = 1; fetchOSM(c).catch(function () {}); }
+    return Promise.resolve(S.osm[c.id]);
+  }
+  return fetchOSM(c);
+}
+var osmUpg = {};
+function slim(pts, max) { if (pts.length <= max) return pts; var k = Math.ceil(pts.length / max), o = []; for (var i = 0; i < pts.length; i += k) o.push(pts[i]); return o; }
+function fetchOSM(c) {
   return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(osmQuery(c)) })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (j) {
-      var holes = {}, greens = [], hz = [];
+      var holes = {}, greens = [], hz = [], tr = [];
       (j.elements || []).forEach(function (e) {
         if (!e.geometry) return;
         var pts = e.geometry.map(function (g) { return [g.lat, g.lon]; });
         if (e.tags.golf === 'green') greens.push({ pts: pts, c: centroid(pts) });
         else if (e.tags.golf === 'bunker') hz.push({ t: 'b', pts: pts.map(rnd6) });
         else if (/water/.test(e.tags.golf || '') || e.tags.natural === 'water') hz.push({ t: 'w', pts: pts.map(rnd6) });
+        else if (e.tags.natural === 'wood' || e.tags.landuse === 'forest' || e.tags.natural === 'tree_row') tr.push({ pts: slim(pts, 240).map(rnd6) });
         if (e.tags.golf === 'hole' && e.tags.ref) {
           var n = parseInt(e.tags.ref, 10);
           if (n && !holes[n]) holes[n] = { par: parseInt(e.tags.par, 10) || null, line: pts };
@@ -148,8 +158,10 @@ function loadOSM(c, force) {
         if (best && bd < 80) holes[n].green = best.pts;
         var line = holes[n].line.concat(holes[n].green ? [centroid(holes[n].green)] : []);
         holes[n].hz = hz.filter(function (h) { return nearLine(dens(h.pts, 10), line) < 40; });
+        holes[n].tr = tr.filter(function (h) { return nearLine(dens(h.pts, 15), line) < 45; });
       });
-      S.osm[c.id] = { v: 2, holes: holes, n: Object.keys(holes).length, nh: hz.length, at: Date.now() };
+      var old = S.osm[c.id]; if (old && old.n && !Object.keys(holes).length) return old;   /* 새로 받은 것이 비면 예전 것 지킴 */
+      S.osm[c.id] = { v: 3, holes: holes, n: Object.keys(holes).length, nh: hz.length, at: Date.now() };
       save();
       return S.osm[c.id];
     });
@@ -292,6 +304,7 @@ function go(v) {
   if (v !== 'hole') document.body.classList.remove('mapfull', 'gsv');
   if (v !== 'play') document.body.classList.remove('playv');
   if (v !== 'cmap') document.body.classList.remove('cmapv');
+  document.body.classList.toggle('guidev', v === 'guide');
   if ((v === 'hole' || v === 'end' || v === 'play') && S.cur) wakeOn(); else wakeOff();
   var grp = tabOf(v); if (GROUPS[grp]) GROUPS[grp].last = GROUPS[grp].views.indexOf(v) >= 0 ? v : GROUPS[grp].last;
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === grp); });
@@ -742,11 +755,16 @@ function card() {
   if (s.played && typeof roundCheck === 'function') h += roundCheck(r);
   h += partnerSummary(r);
   if (s.played) h += summaryBox(r);
+  if (r !== S.cur) h += '<button class="btn full" id="rDel" style="margin:4px 0 10px;color:#B4461B;border-color:#E5B9A6">이 라운드 기록 지우기</button>';
   if (S.rounds.length) h += '<div class="lbl">지난 라운드</div>' + S.rounds.slice().reverse().slice(0, 10).map(function (x) { var y = roundSum(x), dd = new Date(x.date); return '<div class="card row" data-rid="' + x.id + '" style="cursor:pointer' + (x === r ? ';border:2px solid var(--g)' : '') + '"><span class="grow">' + esc(course(x.course).name) + ' <span class="muted">' + (dd.getMonth() + 1) + '/' + dd.getDate() + ' · ' + y.played + '홀' + (x.manual ? ' · 직접' : '') + '</span></span><b class="num">' + y.score + '</b></div>'; }).join('');
   h += backupBox();
   $('#app').innerHTML = h; bindBackup(); bindRoundPlace(r); bindSummary(r); if (typeof bindRoundCheck === 'function') bindRoundCheck(r);
   $('#toEntry').onclick = function () { ENT = null; go('entry'); };
   document.querySelectorAll('[data-rid]').forEach(function (b) { b.onclick = function () { cardPick = +b.dataset.rid; card(); window.scrollTo(0, 0); }; });
+  if ($('#rDel')) $('#rDel').onclick = function () {
+    if (!confirm(c.name + ' ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 라운드 기록을 지울까요? 이 라운드의 타수·샷·지난 기록이 모두 없어지고 되돌릴 수 없습니다.')) return;
+    S.rounds = S.rounds.filter(function (x) { return x !== r; }); cardPick = null; save(); toast('라운드 기록을 지웠습니다'); card(); window.scrollTo(0, 0);
+  };
 }
 function needBackup() { return S.rounds.filter(function (r) { return (r.end || r.id) > (S.lastBackup || 0); }).length; }
 function doBackup() {
