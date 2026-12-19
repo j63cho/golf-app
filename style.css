@@ -711,3 +711,15 @@ body.guidev #app{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
 .gdbody .hdtab{margin:2px 0 4px}
 .gdbtns{margin-top:6px}.gdbtns .btn{width:100%}
 .gdbtns.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gdbtns .btn{height:40px;font-size:14px;padding:0 6px}
+/* v52 내가 아는 것 적기 · 그린 경사 */
+.hdedit{display:block;width:100%;border:0;border-top:1px solid var(--line);background:#F3F8F4;color:var(--g);font-weight:800;font-size:14.5px;padding:9px 10px;text-align:left}
+.hdedit small{font-weight:600;color:var(--tx3);font-size:12px;margin-left:4px}
+.menupan.hnp{max-height:calc(100vh - 24px);overflow:auto;padding-top:12px}
+.hnl{font-size:13px;font-weight:800;color:var(--tx2);margin:8px 0 4px}.hnl small{font-weight:600;color:var(--tx3)}
+.hng{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.hnc{height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14.5px;font-weight:700;padding:0 2px}
+.hnc.on{background:var(--g);color:#fff;border-color:var(--g)}
+.hnrow{display:flex;align-items:center;gap:6px}.hnrow .sinput{flex:1;min-width:0;height:40px;font-size:16px}.hnrow span{font-weight:700;color:var(--tx2)}
+.hnlist{margin-top:8px;border-top:1px solid var(--line)}
+.hni{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+.hni button{border:0;background:none;font-size:18px;color:#B4461B;width:36px;height:32px}

@@ -300,8 +300,8 @@ function holeGuide() {
     var s = typeof situation === 'function' && RX ? situation() : null, it = s && s.items[0];
     var x = '<div class="menuov" id="hgOv"><div class="menupan hg"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:21px">' + n + '번 홀 공략 <span class="muted" style="font-size:15px">파 ' + par + '</span></b><button class="btn sm" id="hgX">닫기 ✕</button></div>';
     var hd = typeof holeData === 'function' ? holeData(c, n) : null;
-    if (hd) x += '<div class="hdtab sm">' + hd.rows.filter(function (r) { return /특이점|도그렉|드라이버|티샷/.test(r.k); }).map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + '</div>';
-    x += '<div class="hgsec hgpl"><b>🧠 공략</b>' + (pl ? '<div class="plant">' + esc(pl.t) + '</div>' : (typeof holeFacts === 'function' && holeFacts(c, n) ? '<button class="btn full" id="hgMk">공략 만들기 · 약 1센트</button><div class="muted" id="hgOut"></div>' : '<div class="muted">지도 자료에 이 홀이 없어 공략을 만들 수 없습니다.</div>')) + '</div>';
+    if (hd) x += '<div class="hdtab sm">' + hd.rows.filter(function (r) { return /특이점|도그렉|드라이버|티샷|내 메모|그린 경사/.test(r.k); }).map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + '</div>';
+    x += '<div class="hgsec hgpl"><b>🧠 공략</b>' + (pl ? '<div class="plant">' + esc(pl.t) + '</div>' : (typeof canPlan === 'function' && canPlan(c, n) ? '<button class="btn full" id="hgMk">공략 만들기 · 약 3센트</button><div class="muted" id="hgOut"></div>' : '<div class="muted">지도 자료에 이 홀이 없어 공략을 만들 수 없습니다.</div>')) + '</div>';
     if (hl) x += '<div class="hgsec"><b>📌 지난번 이 홀</b><div>' + hl + '</div></div>';
     x += '<div class="pvtwo2">' + (it ? '<button class="btn" id="hgRx" data-rxi="' + RX.items.indexOf(it) + '">처방 자세히 ›</button>' : '') + '<button class="btn" id="hgAll"' + (it ? '' : ' style="grid-column:1/-1"') + '>이 홀 자세히 ›</button></div></div></div>';
     var o = $('#hgOv'); if (o) o.remove();

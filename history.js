@@ -17,11 +17,11 @@ function missPt(H, m) {
 
 /* 한 홀의 지난 기록: 라운드 수·평균 오버·실수 횟수·자리 */
 function holeHist(cid, n, skipId) {
-  var o = { n: 0, over: 0, miss: {}, pts: [], pen: 0, p3: 0 };
+  var o = { n: 0, over: 0, miss: {}, pts: [], pen: 0, p3: 0, putts: 0 };
   S.rounds.forEach(function (r) {
     if (r.course !== cid || r.id === skipId) return;
     var H = r.holes[n]; if (!H || !H.done) return;
-    o.n++; o.par = H.par || o.par; o.over += H.score - (H.par || parOf(cid, n)); o.pen += H.pen || 0; if ((H.putts || 0) >= 3) o.p3++;
+    o.n++; o.par = H.par || o.par; o.over += H.score - (H.par || parOf(cid, n)); o.pen += H.pen || 0; o.putts += H.putts || 0; if ((H.putts || 0) >= 3) o.p3++;
     var seen = {};
     (H.miss || []).forEach(function (m) {
       if (!seen[m.t]) { o.miss[m.t] = (o.miss[m.t] || 0) + 1; seen[m.t] = 1; }
