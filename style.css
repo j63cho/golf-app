@@ -655,4 +655,4 @@ body.gsv .gst2{padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 8px}
 .cpk.srch>.course{display:none}.cpk.srch .cpsrch{border-top:0;padding-top:0}
 .pvw1 .grow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* v49b: 코스 전체 보기 위 띠의 오른쪽 이름이 ☰에 가리지 않게 */
-body.cmapv .fstop{padding-right:56px}
+body.cmapv .fstop{right:60px}
