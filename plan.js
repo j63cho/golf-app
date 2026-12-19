@@ -96,7 +96,7 @@ function holeFacts(c, n) {
 function makePlan(c, n) {
   var f = holeFacts(c, n) || (typeof canPlan === 'function' && canPlan(c, n) ? '지도 자료 없음' : null); if (!f) return Promise.reject(new Error('지도 자료에 이 홀이 없습니다 — 「내가 아는 것 적기」에 홀 길이를 적어 주세요'));
   return Promise.all([loadRx().catch(function () {}), typeof holeDataReady === 'function' ? holeDataReady(c, n) : null]).then(function () {
-    var hd = typeof holeData === 'function' ? holeData(c, n) : null;
+    var hd = typeof holeDataSafe === 'function' ? holeDataSafe(c, n) : null;
     var lv = rxLevel(), sys = BOOK + (typeof rxSystem === 'function' ? rxSystem('홀 공략 계획 ' + (parOf(c.id, n) === 3 ? '파3' : '티샷 도그렉 물 벙커')) : '') +
       '\n\n[이번 일] 아래 [홀 자료](앱이 지도로 계산한 숫자)와 내 클럽 거리로 이 홀 공략을 두 부분으로 쓴다.\n' +
       '첫 부분(짧게, 라운드 중 한눈에 볼 것): 꼭 5줄, 줄마다 45자 안팎 — ① 티샷 ② 두 번째 샷 ③ 그린 ④ 목표(' + lv + '타 깨기 기준 목표 점수) ⑤ 스윙 한마디.\n' +

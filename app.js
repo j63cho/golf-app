@@ -309,7 +309,8 @@ function go(v) {
   var grp = tabOf(v); if (GROUPS[grp]) GROUPS[grp].last = GROUPS[grp].views.indexOf(v) >= 0 ? v : GROUPS[grp].last;
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === grp); });
   drawSeg(v);
-  ({ home: home, play: playScreen, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen, swing: swingScreen, cmap: cmapScreen, guide: guideScreen, entry: entryScreen, addc: addcScreen })[v]();
+  try { ({ home: home, play: playScreen, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen, swing: swingScreen, cmap: cmapScreen, guide: guideScreen, entry: entryScreen, addc: addcScreen })[v](); }
+  catch (e) { console.error(e); document.body.classList.remove('guidev', 'playv', 'cmapv', 'mapfull', 'gsv'); toast('화면을 여는 중 멈춤: ' + e.message); }
   window.scrollTo(0, 0);
   if (typeof rdots === 'function') rdots();
 }

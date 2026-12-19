@@ -160,7 +160,14 @@ function planDetailHtml(t, part) { /* part: 'tee' 티샷 · 'sec' 빗나갔을 �
     else if (!part || part === (cur || 'tee')) out += '<div class="pdl">' + l + '</div>'; });
   return out;
 }
-function guideScreen() {
+function guideScreen() { /* 어떤 골프장 자료 때문에 멈추면 화면에 까닭을 보이고 뒤로 갈 수 있게 */
+  try { guideScreen0(); } catch (e) {
+    console.error(e); guideBusy = false;
+    $('#app').innerHTML = '<div class="gdwrap"><div class="gdtop"><button class="btn sm" id="gBack">‹</button><div class="grow"><b>공략집</b></div></div><div class="card"><b>공략집을 여는 중 멈췄습니다.</b><p class="muted">' + esc(e.message) + '</p><p class="muted">이 글을 Claude에게 보내 주세요.</p></div></div>';
+    $('#gBack').onclick = function () { go(S.cur ? 'play' : 'home'); };
+  }
+}
+function guideScreen0() {
   var c = guideCourse(), P = (S.plans && S.plans[c.id]) || {}, N = c.holes || 18, have = 0, can = 0, todo = [];
   if (guideHole > N || guideHole < 1) guideHole = S.cur && S.cur.course === c.id ? S.cur.hole : 1;
   for (var i = 1; i <= N; i++) { var ok = canPlan(c, i); if (ok) { can++; if (P[i] && P[i].d) have++; else todo.push(i); } }
@@ -200,7 +207,7 @@ function guideScreen() {
   if (app) { app.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true }); app.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 70) show(dx < 0 ? (n < N ? n + 1 : 1) : (n > 1 ? n - 1 : N)); }, { passive: true }); }
   /* 지도 자료·높이 받기 (받으면 다시 그림) */
   if (!(S.osm[c.id] && S.osm[c.id].n) && !guideScreen.ld) { guideScreen.ld = 1; loadOSM(c).then(function () { guideScreen.ld = 0; if (view === 'guide') guideScreen(); }).catch(function () { guideScreen.ld = 0; }); }
-  if (holeFacts(c, n) && typeof holeDataReady === 'function') { var key = c.id + n; if (!guideScreen.ev || guideScreen.ev[key] == null) { guideScreen.ev = guideScreen.ev || {}; guideScreen.ev[key] = 1; var ev0 = hdElevSig(c, n); holeDataReady(c, n).then(function () { if (view === 'guide' && guideHole === n && guideTab === 'data' && hdElevSig(c, n) !== ev0) guideScreen(); }); } }
+  try {if (holeFacts(c, n) && typeof holeDataReady === 'function') { var key = c.id + n; if (!guideScreen.ev || guideScreen.ev[key] == null) { guideScreen.ev = guideScreen.ev || {}; guideScreen.ev[key] = 1; var ev0 = hdElevSig(c, n); holeDataReady(c, n).then(function () { if (view === 'guide' && guideHole === n && guideTab === 'data' && hdElevSig(c, n) !== ev0) guideScreen(); }); } }} catch (e) { console.error(e); }
   document.querySelectorAll('[data-gmk]').forEach(function (b) {
     b.onclick = function () { if (guideBusy) return; guideBusy = true; b.textContent = 'Claude가 쓰는 중… (20초쯤)'; var k = +b.dataset.gmk;
       makePlan(c, k).then(function () { guideBusy = false; guideTab = 'tee'; if (view === 'guide') guideScreen(); })

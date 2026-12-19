@@ -132,7 +132,7 @@ function hdUsgs(c, n) {
     S.gsl[c.id][n] = r; save();
   });
 }
-function holeDataReady(c, n) { return Promise.all([hdElev(hdKeyPts(c, n)), hdUsgs(c, n)]); }
+function holeDataReady(c, n) { try { return Promise.all([hdElev(hdKeyPts(c, n)), hdUsgs(c, n)]).catch(function (e) { console.error(e); }); } catch (e) { console.error(e); return Promise.resolve(); } }
 function hdElevSig(c, n) { var g = S.gsl && S.gsl[c.id] && S.gsl[c.id][n]; return (g ? 'u' + g.at : '') + (typeof ELEV === 'undefined' ? '' : hdKeyPts(c, n).map(function (p) { return ELEV[ekey(p)]; }).join(',')); }
 function gslText(g) {
   if (!g || g.fb == null) return null;
@@ -247,7 +247,7 @@ function holeData(c, n) {
   }
   /* 특이점: 물 · 높낮이 · 숲 · 그린 둘레 */
   var sp = (hn && hn.items || []).filter(function (it) { return it.k !== 'g'; }).map(function (it) { return '✏️' + hnText(it); }), spAi = [];
-  hz.filter(function (h) { return h.t === 'w'; }).forEach(function (h) { sp.push('물 ' + h.side + ' ' + h.f + '~' + h.b); });
+  hz.filter(function (h) { return h.t === 'w' && !h.mine; }).forEach(function (h) { sp.push('물 ' + h.side + ' ' + h.f + '~' + h.b); });
   var kp = hdKeyPts(c, n), gsl = S.gsl && S.gsl[c.id] && S.gsl[c.id][n], ev = gsl && gsl.el && gsl.el.length === kp.length ? gsl.el.map(function (f) { return f / 3.281; }) : (typeof ELEV !== 'undefined' ? kp.map(function (p) { return ELEV[ekey(p)]; }) : []);
   if (ev.length === kp.length && ev.every(function (e) { return e != null; })) {
     var ft = function (a, b) { return Math.round((b - a) * 3.281); }, ud = function (f) { return (f > 0 ? '오르막 ' : '내리막 ') + Math.abs(f) + '피트'; };
@@ -273,9 +273,10 @@ function holeData(c, n) {
   ai = ai.concat(spAi);
   return { rows: rows, text: ai.join('\n'), par: par, tot: tot, cor: cor, hz: hz };
 }
+function holeDataSafe(c, n) { try { return holeData(c, n); } catch (e) { console.error(e); holeDataSafe.err = e.message; return null; } }
 function holeDataHtml(c, n, small, edit) {
-  var hd = holeData(c, n), eb = edit ? '<button class="hdedit" data-hn="1">✏️ 내가 아는 것 적기 <small>물·OB·숲·그린 경사' + (hd ? '' : '·홀 길이') + '</small></button>' : '';
-  if (!hd) return eb ? '<div class="hdtab">' + eb + '</div>' : '';
+  holeDataSafe.err = ''; var hd = holeDataSafe(c, n), eb = edit ? '<button class="hdedit" data-hn="1">✏️ 내가 아는 것 적기 <small>물·OB·숲·그린 경사' + (hd ? '' : '·홀 길이') + '</small></button>' : '';
+  if (!hd) return (holeDataSafe.err ? '<p class="muted" style="margin:6px 2px">이 홀 숫자 계산이 멈췄습니다(' + esc(holeDataSafe.err) + '). 공략은 만들 수 있습니다.</p>' : '') + (eb ? '<div class="hdtab">' + eb + '</div>' : '');
   return '<div class="hdtab' + (small ? ' sm' : '') + '">' + hd.rows.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + (hd.memoOnly ? '' : '<div class="hdnote">지도 자료의 티 기준(실제 티와 다를 수 있음)</div>') + eb + '</div>';
 }
 /* 내가 아는 것 적기 창 */
