@@ -744,3 +744,6 @@ body.guidev #app{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
 /* 라운드 중 알림: 홀 번호를 가리지 않게 아래 빈 곳에, 눌러도 지나가게 (v55: 실제 자리는 app.js toast가 타수 줄 위로 맞춤) */
 body.playv .toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);pointer-events:none}
 .cnm{align-items:center}.ctr{align-items:center}
+
+/* v58 지도 자료가 없는 홀: 흐린 점선 */
+.gdc.nod{border-style:dashed;color:#9AA39C;background:#F4F5F3}
