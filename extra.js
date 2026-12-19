@@ -180,8 +180,8 @@ function addcScreen() {
 var acPickFor = null;   /* 라운드 「골프장 바꾸기」 창 안에서 찾을 때: { r, after } — 고르면 그 라운드를 그 골프장으로 바꿈 (v49) */
 function acShow(list, note) {
   addRes = list;
-  $('#acOut').textContent = list.length ? note : '찾지 못했습니다. 영어 이름이나 다른 낱말로 찾아 보세요.';
   var pk = acPickFor;
+  $('#acOut').textContent = list.length ? (pk ? note.replace(' 홀 수를 골라 추가하세요.', '') + ' 홀 수를 누르면 그 골프장으로 바뀝니다.' : note) : '찾지 못했습니다. 영어 이름이나 다른 낱말로 찾아 보세요.';
   $('#acList').innerHTML = list.map(function (x, i) {
     var hc = COURSES.filter(function (c) { return c.osm && c.osm.id === x.id; })[0];
     return '<div class="card acr"><div class="row" style="justify-content:space-between"><span><b>' + esc(x.name) + '</b><br><span class="muted">' + esc(x.town || '') + (x.mi != null ? ' · ' + x.mi.toFixed(1) + '마일' : '') + '</span></span>' + (hc ? (pk ? '<button class="btn sm pri" data-pk="' + esc(hc.id) + '">고르기</button>' : '<span class="pill">추가됨</span>') : '') + '</div>' +
