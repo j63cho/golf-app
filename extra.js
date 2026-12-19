@@ -19,7 +19,7 @@ function cmapScreen() {
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
   map.setView(c.c, 15);
   loadOSM(c).then(function (o) {
-    if (view !== 'cmap') return;
+    if (view !== 'cmap' || S.pick.course !== c.id) return;
     var ns = Object.keys(o.holes).map(Number).sort(function (a, b) { return a - b; });
     if (!ns.length) { $('#cmCard').textContent = '이 코스는 지도 자료에 홀이 없습니다.'; return; }
     var all = [];
@@ -33,7 +33,7 @@ function cmapScreen() {
     });
     if (all.length) map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [30, 110], paddingBottomRight: [30, 120] });
     $('#cmCard').innerHTML = '<b>' + ns.length + '개 홀</b> · 흰 번호를 누르면 그 홀을 봅니다';
-  }).catch(function (e) { if ($('#cmCard')) $('#cmCard').textContent = '지도 자료를 받지 못했습니다: ' + e.message; });
+  }).catch(function (e) { if ($('#cmCard') && S.pick.course === c.id) $('#cmCard').textContent = '지도 자료를 받지 못했습니다: ' + e.message; });
 }
 function cmapHole(c, n) {
   var o = S.osm[c.id] && S.osm[c.id].holes[n], gr = greenOf(c.id, n), par = parOf(c.id, n);
