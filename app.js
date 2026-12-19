@@ -401,7 +401,7 @@ function hole() {
   /* 2026-12-19 정리안: 지도는 진짜 전체 화면 — 위 얇은 띠(홀·파, 앞·가운데·뒤), 아래 얇은 띠(◀ 이전 · ＋ 샷 · 다음 ▶) */
   h += '<div class="gst2"><button class="gsh3" id="gGuide" aria-label="이 홀 공략"><b class="num">' + n + '</b><i>파' + par + '</i></button>' +
     '<div class="gds"><div><span>앞</span><b class="num" id="gF">-</b></div><div class="mid"><span id="gCl">가운데</span><b class="num" id="gC">-</b></div><div><span>뒤</span><b class="num" id="gB">-</b></div></div>' +
-    '<button class="gmb" id="gMenu2" aria-label="메뉴">☰</button></div>';
+    '<span class="gmb0"></span></div>';
   h += '<div class="gsbar"><button id="gPrevB"' + (n > 1 ? '' : ' disabled') + '>◀ 이전</button><button class="pri" id="gShot"><b>＋ 샷</b><small>클럽 <u id="gsClub">' + esc(clubName(sel)) + '</u></small></button><button id="gNextB"' + (n < c.holes ? '' : ' disabled') + '>다음 ▶</button></div>';
   h += '<div class="sheet' + (sheetOpen ? ' open' : '') + '" id="sheet"><button class="grab" id="grab" aria-label="더 보기"><i></i></button>';
   h += '<div class="shhead"><b>' + n + '번 홀</b><span class="muted grow">파' + par + (hcpOf(c.id, n) ? ' · 핸디 ' + hcpOf(c.id, n) : '') + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</span><span class="pill">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span></div>';
@@ -424,7 +424,6 @@ function hole() {
   $('#app').innerHTML = h;
   document.body.classList.add('mapfull', 'gsv');
   $('#gGuide').onclick = function () { holeGuide(); };
-  $('#gMenu2').onclick = openMenu;
   $('#gPrevB').onclick = function () { $('#prev').click(); };
   $('#gNextB').onclick = function () { $('#next').click(); };
   $('#gShot').onclick = function (e) { if (e.target.id === 'gsClub') { clubPick(); return; } recordShot(); setTimeout(function () { if (typeof shotTip === 'function') shotTip(); }, 400); };
