@@ -180,7 +180,7 @@ function playScreen() {
   h += '<div class="pvtop2"><button class="pvcn" id="pvCourse"><span class="pvcf">⛳</span><span class="pvcnm">' + esc(c.name) + '</span><small>바꾸기</small></button><button class="pvmb" id="pvMenu" aria-label="메뉴">☰</button></div>';
   h += '<div id="pvWarn"></div>';
   h += '<div class="pvhs"><button class="pvar" id="pvPrev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '>◀</button>' +
-    '<button class="pvhm" id="pvGuide" aria-label="이 홀 공략"><b class="num">' + n + '</b><span class="pvbh">번 홀</span><span class="pvpk"><span>파 ' + par + '</span>' + (hc ? '<span>핸디 ' + hc + '</span>' : '') + '</span><span class="pvgi">공략 ›</span></button>' +
+    '<button class="pvhm" id="pvGuide" aria-label="이 홀 공략"><b class="num">' + n + '</b><span class="pvbh">번 홀</span><span class="pvpk"><span>파 ' + par + '</span>' + (hc ? '<span>핸디 ' + hc + '</span>' : '') + '</span><span class="pvgi"><span>공략</span><span>›</span></span></button>' +
     '<button class="pvar" id="pvNext" aria-label="다음 홀"' + (nx ? '' : ' disabled') + '>▶</button></div>';
   h += '<div class="pvcard">' + playGrid(r, c) + '</div>';
   h += '<div class="pvd3" id="pvDist"><div><span>앞</span><b class="num" id="pvF">-</b></div><div class="c"><span id="pvCl">그린 가운데</span><b class="num" id="pvC">-</b></div><div><span>뒤</span><b class="num" id="pvB">-</b></div></div>';
@@ -294,10 +294,10 @@ function holeGuide() {
   var body = function () {
     var s = typeof situation === 'function' && RX ? situation() : null, it = s && s.items[0];
     var x = '<div class="menuov" id="hgOv"><div class="menupan hg"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:21px">' + n + '번 홀 공략 <span class="muted" style="font-size:15px">파 ' + par + '</span></b><button class="btn sm" id="hgX">닫기 ✕</button></div>';
-    x += '<div class="hgsec"><b>🧠 공략</b>' + (pl ? '<div class="plant">' + esc(pl.t) + '</div>' : (typeof holeFacts === 'function' && holeFacts(c, n) ? '<button class="btn full" id="hgMk">이 홀 공략 만들기 (Claude · 약 1센트)</button><div class="muted" id="hgOut"></div>' : '<div class="muted">지도 자료에 이 홀이 없어 공략을 만들 수 없습니다.</div>')) + '</div>';
+    x += '<div class="hgsec"><b>🧠 공략</b>' + (pl ? '<div class="plant">' + esc(pl.t) + '</div>' : (typeof holeFacts === 'function' && holeFacts(c, n) ? '<button class="btn full" id="hgMk">공략 만들기 · 약 1센트</button><div class="muted" id="hgOut"></div>' : '<div class="muted">지도 자료에 이 홀이 없어 공략을 만들 수 없습니다.</div>')) + '</div>';
     x += '<div class="hgsec"><b>📌 지난번 이 홀</b><div>' + (hl || '<span class="muted">아직 기록이 없습니다.</span>') + '</div></div>';
-    if (it) { var a = rxAns(it); x += '<div class="hgsec"><b>📋 처방 · ' + esc(it.sit) + '</b><dl class="rxans">' + [['할 것', a.do], ['생각할 말', a.say]].filter(function (y) { return y[1]; }).map(function (y) { return '<dt>' + y[0] + '</dt><dd>' + esc(y[1]) + '</dd>'; }).join('') + '</dl><button class="btn sm" id="hgRx" data-rxi="' + RX.items.indexOf(it) + '">처방 자세히 ›</button></div>'; }
-    x += '<button class="btn full" id="hgAll" style="margin-top:8px">코스 공략집 전체 보기</button></div></div>';
+    if (it) { var a = rxAns(it); x += '<div class="hgsec"><b>📋 처방 · ' + esc(it.sit) + '</b><dl class="rxans">' + [['할 것', a.do], ['생각할 말', a.say]].filter(function (y) { return y[1]; }).map(function (y) { return '<dt>' + y[0] + '</dt><dd>' + esc(y[1]) + '</dd>'; }).join('') + '</dl></div>'; }
+    x += '<div class="pvtwo2">' + (it ? '<button class="btn" id="hgRx" data-rxi="' + RX.items.indexOf(it) + '">처방 자세히 ›</button>' : '') + '<button class="btn" id="hgAll"' + (it ? '' : ' style="grid-column:1/-1"') + '>코스 공략집 ›</button></div></div></div>';
     var o = $('#hgOv'); if (o) o.remove();
     document.body.insertAdjacentHTML('beforeend', x);
     var close = function () { var q = $('#hgOv'); if (q) q.remove(); };
@@ -315,6 +315,7 @@ function shotTip() {
   var show = function () {
     var s = RX ? situation() : null, it = s && s.items[0]; if (!it) return;
     var a = rxAns(it), old = $('#shotTip'); if (old) old.remove();
+    var tt = $('.toast'); if (tt) tt.style.display = 'none';
     document.body.insertAdjacentHTML('beforeend', '<button class="shottip" id="shotTip"><b>📋 ' + esc(it.sit) + '</b><span>' + esc(a.do || a.say || '') + '</span><i>자세히 ›</i></button>');
     $('#shotTip').onclick = function () { this.remove(); rxView.mode = 'find'; rxView.q = ''; rxView.st = ''; rxView.open = RX.items.indexOf(it); go('rx'); };
     clearTimeout(shotTipT); shotTipT = setTimeout(function () { var t = $('#shotTip'); if (t) t.remove(); }, 9000);
@@ -352,16 +353,17 @@ function roundSummary(r) {
 function openMenu() {
   var r = S.cur, c = r ? course(r.course) : null;
   var it = function (go_, ic, name, sub) { return '<button class="sdit" data-mgo="' + go_ + '"><span class="sdic">' + ic + '</span><span class="grow"><b>' + name + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span></button>'; };
+  /* 작은 칸 (v48: 메뉴도 한 화면에 — 자주 안 쓰는 것은 3칸 바둑판으로) */
+  var sq = function (go_, ic, name) { return '<button class="sdsq" data-mgo="' + go_ + '"><span>' + ic + '</span><b>' + name + '</b></button>'; };
   var h = '<div class="sdov" id="menuOv"><div class="sdpan">';
   if (r) {
-    h += '<div class="sdhead"><button class="sdfin" id="sdFin">라운드 마치기</button><div class="muted" style="margin-top:6px;font-size:13px">' + esc(c.name) + ' · ' + r.hole + '번 홀</div></div>';
-    h += (view === 'hole' ? it('@sheet', '🔎', '지도 자세히', '핀 위치·그린 찍기·샷 지우기') : '') + it('@guide', '🧠', '이 홀 공략', '공략 메모·지난 실수·처방') + it('play', '⛳', '스코어 화면', '타수·퍼트 적기') + it('hole', '🗺', '홀 지도', '위성 지도·목표점·벙커·물') + it('card', '📋', '스코어카드', '') + it('stats', '📊', '분석', '') + it('end', '✏️', '이 홀 자세히 적기', '티샷 방향·실수 종류·캐리·동반자') + it('@course', '📍', '골프장 바꾸기', '지금: ' + esc(c.name)) + it('cmap', '🗺', '코스 전체 보기', '');
-    h += '<div class="sdgap"></div>';
+    h += '<div class="sdhead"><button class="sdfin" id="sdFin">라운드 마치기</button><div class="muted" style="margin-top:4px;font-size:13px">' + esc(c.name) + ' · ' + r.hole + '번 홀</div></div>';
+    h += (view === 'hole' ? it('@sheet', '🔎', '지도 자세히', '') : '') + it('@guide', '🧠', '이 홀 공략', '') + (view === 'hole' ? it('play', '⛳', '스코어 화면', '') : it('hole', '🗺', '홀 지도', '')) + it('end', '✏️', '이 홀 자세히 적기', '') + it('@course', '📍', '골프장 바꾸기', esc(c.name));
+    h += '<div class="sdgrid">' + sq('card', '📋', '스코어카드') + sq('stats', '📊', '분석') + sq('cmap', '🗺', '코스 전체') + sq('guide', '📖', '공략집') + sq('rx', '🩺', '처방') + sq('coach', '💬', '코치') + sq('books', '📚', '책') + sq('clubs', '🎯', '거리표') + sq('home', '🏠', '처음 화면') + '</div>';
   } else {
-    h += '<div class="sdhead"><button class="sdfin" id="sdStart">⛳ 라운드 시작</button></div>' + it('cmap', '🗺', '코스 전체 보기', '') + it('home', '🏠', '코스·티 고르기', '') + it('card', '📋', '스코어카드', '') + it('stats', '📊', '분석', '') + '<div class="sdgap"></div>';
+    h += '<div class="sdhead"><button class="sdfin" id="sdStart">⛳ 라운드 시작</button></div>';
+    h += '<div class="sdgrid">' + sq('cmap', '🗺', '코스 전체') + sq('home', '🏠', '코스·티') + sq('card', '📋', '스코어카드') + sq('stats', '📊', '분석') + sq('guide', '📖', '공략집') + sq('rx', '🩺', '처방') + sq('coach', '💬', '코치') + sq('books', '📚', '책') + sq('clubs', '🎯', '거리표') + '</div>';
   }
-  h += it('guide', '📖', '공략집', '') + it('rx', '🩺', '처방', '') + it('coach', '💬', '코치', '') + it('books', '📚', '책', '');
-  h += '<div class="sdgap"></div>' + it('clubs', '🎯', '거리표 · 설정', '') + (r ? it('home', '🏠', '처음 화면', '코스·티 고르기') : '');
   h += '</div></div>';
   document.body.insertAdjacentHTML('beforeend', h);
   var ov = $('#menuOv'); requestAnimationFrame(function () { ov.classList.add('open'); });
