@@ -688,3 +688,7 @@ body.cmapv .fstop{right:60px}
 .gdlast{font-size:15px;line-height:1.5;padding:4px 2px}
 .hg .plant{line-height:1.45;font-size:14.5px;margin:2px 0}
 .hg .hdtab{margin:4px 0 0}.hg .hdtab .hdr{font-size:13.5px;grid-template-columns:58px 1fr}
+.hg .hgpl{padding:4px 10px}.hg .hgpl>b{display:none}
+.hg .hdtab .hdr{font-size:13px;padding:3px 8px;line-height:1.3}
+.menupan.hg>.row:first-child{margin-bottom:2px!important}.menupan.hg>.row:first-child .btn{height:36px}
+.hg .pvtwo2{margin-top:6px}
