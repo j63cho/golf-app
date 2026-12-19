@@ -286,9 +286,9 @@ function updatePlay() {
 function roundCard() {
   var r = S.cur, c = course(r.course), s = roundSum(r);
   var h = '<div class="pv rc">' + rhint('card');
-  h += '<div class="rcsum"><div><span>' + esc(c.name) + '</span><b class="num">' + s.played + '홀</b></div><div><span>타수</span><b class="num">' + (s.played ? s.score : '-') + '</b></div><div><span>파보다</span><b class="num g">' + (s.played ? fmtRel(s.score - s.par) : '-') + '</b></div></div>';
+  h += '<div class="rcsum"><div><span>적은 홀</span><b class="num">' + s.played + '홀</b></div><div><span>타수</span><b class="num">' + (s.played ? s.score : '-') + '</b></div><div><span>파보다</span><b class="num g">' + (s.played ? fmtRel(s.score - s.par) : '-') + '</b></div></div>';
   h += '<div class="pvcard rcg">' + playGrid(r, c, true) + '</div>';
-  h += '<div class="rcleg">○ 파 · □ 보기 · ■ 더블 보기 이상 · 칸을 누르면 그 홀로</div><div class="grow"></div>';
+  h += '<div class="rcleg">○ 파 · □ 보기 · ■ 더블 이상</div><div class="grow"></div>';
   h += '<button class="pvsv o" id="rcFin">라운드 마치기</button></div>';
   $('#app').innerHTML = h;
   document.body.classList.add('playv');
