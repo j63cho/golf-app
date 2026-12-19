@@ -180,7 +180,7 @@ function playScreen() {
   h += '<div class="pvtop2"><button class="pvcn" id="pvCourse"><span class="pvcf">⛳</span><span class="pvcnm">' + esc(c.name) + '</span><small>바꾸기</small></button><button class="pvmb" id="pvMenu" aria-label="메뉴">☰</button></div>';
   h += '<div id="pvWarn"></div>';
   h += '<div class="pvhs"><button class="pvar" id="pvPrev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '>◀</button>' +
-    '<button class="pvhm" id="pvGuide" aria-label="이 홀 공략"><b class="num">' + n + '</b><span class="pvbh">번 홀</span><span class="pvpk"><span>파 ' + par + '</span>' + (hc ? '<span>핸디 ' + hc + '</span>' : '') + '</span><span class="pvgi"><span>공략</span><span>›</span></span></button>' +
+    '<button class="pvhm' + (n > 9 ? ' two' : '') + '" id="pvGuide" aria-label="이 홀 공략"><b class="num">' + n + '</b><span class="pvbh">번 홀</span><span class="pvpk"><span>파 ' + par + '</span>' + (hc ? '<span>핸디 ' + hc + '</span>' : '') + '</span><span class="pvgi"><span>공략</span><span>›</span></span></button>' +
     '<button class="pvar" id="pvNext" aria-label="다음 홀"' + (nx ? '' : ' disabled') + '>▶</button></div>';
   h += '<div class="pvcard">' + playGrid(r, c) + '</div>';
   h += '<div class="pvd3" id="pvDist"><div><span>앞</span><b class="num" id="pvF">-</b></div><div class="c"><span id="pvCl">그린 가운데</span><b class="num" id="pvC">-</b></div><div><span>뒤</span><b class="num" id="pvB">-</b></div></div>';
