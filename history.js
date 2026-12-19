@@ -32,10 +32,15 @@ function holeHist(cid, n, skipId) {
   o.top = Object.keys(o.miss).sort(function (a, b) { return o.miss[b] - o.miss[a]; });
   return o;
 }
+function avgWord(a) { /* 파보다 몇 타: 0 → 파, +1.0 → 파보다 1.0타 많음(보기) */
+  var r = Math.round(a * 10) / 10, nm = { '-1': '버디', 0: '파', 1: '보기', 2: '더블보기', 3: '트리플' }[Math.round(r)] || '';
+  if (r === 0) return '파';
+  return (r > 0 ? '파+' : '파') + r.toFixed(1) + (nm ? '(' + nm + (Math.abs(r - Math.round(r)) >= 0.05 ? '쯤' : '') + ')' : '');
+}
 function histLine(cid, n) {
   var h = holeHist(cid, n, S.cur && S.cur.id);
   if (!h.n) return '';
-  var t = '지난 ' + h.n + '번 · 평균 <b class="num">' + (h.avg > 0 ? '+' : '') + h.avg.toFixed(1) + '</b>';
+  var t = '이 홀 지난 ' + h.n + '번: 평균 <b class="num">' + avgWord(h.avg) + '</b>';
   if (h.top.length) t += ' · ' + h.top.slice(0, 2).map(function (k) { return '<b>' + missName(k) + '</b> ' + h.miss[k] + '번'; }).join(', ');
   else if (h.p3) t += ' · 3퍼트 ' + h.p3 + '번';
   return '<div class="hist' + (h.avg >= 2 || (h.top.length && h.miss[h.top[0]] >= 2) ? ' warn' : '') + '">⚠ ' + t + '</div>';

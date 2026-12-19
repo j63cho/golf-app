@@ -754,11 +754,16 @@ function card() {
   if (s.played && typeof roundCheck === 'function') h += roundCheck(r);
   h += partnerSummary(r);
   if (s.played) h += summaryBox(r);
+  if (r !== S.cur) h += '<button class="btn full" id="rDel" style="margin:4px 0 10px;color:#B4461B;border-color:#E5B9A6">이 라운드 기록 지우기</button>';
   if (S.rounds.length) h += '<div class="lbl">지난 라운드</div>' + S.rounds.slice().reverse().slice(0, 10).map(function (x) { var y = roundSum(x), dd = new Date(x.date); return '<div class="card row" data-rid="' + x.id + '" style="cursor:pointer' + (x === r ? ';border:2px solid var(--g)' : '') + '"><span class="grow">' + esc(course(x.course).name) + ' <span class="muted">' + (dd.getMonth() + 1) + '/' + dd.getDate() + ' · ' + y.played + '홀' + (x.manual ? ' · 직접' : '') + '</span></span><b class="num">' + y.score + '</b></div>'; }).join('');
   h += backupBox();
   $('#app').innerHTML = h; bindBackup(); bindRoundPlace(r); bindSummary(r); if (typeof bindRoundCheck === 'function') bindRoundCheck(r);
   $('#toEntry').onclick = function () { ENT = null; go('entry'); };
   document.querySelectorAll('[data-rid]').forEach(function (b) { b.onclick = function () { cardPick = +b.dataset.rid; card(); window.scrollTo(0, 0); }; });
+  if ($('#rDel')) $('#rDel').onclick = function () {
+    if (!confirm(c.name + ' ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 라운드 기록을 지울까요? 이 라운드의 타수·샷·지난 기록이 모두 없어지고 되돌릴 수 없습니다.')) return;
+    S.rounds = S.rounds.filter(function (x) { return x !== r; }); cardPick = null; save(); toast('라운드 기록을 지웠습니다'); card(); window.scrollTo(0, 0);
+  };
 }
 function needBackup() { return S.rounds.filter(function (r) { return (r.end || r.id) > (S.lastBackup || 0); }).length; }
 function doBackup() {
