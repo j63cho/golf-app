@@ -136,8 +136,26 @@ function loadOSM(c, force) {
 var osmUpg = {};
 function slim(pts, max) { if (pts.length <= max) return pts; var k = Math.ceil(pts.length / max), o = []; for (var i = 0; i < pts.length; i += k) o.push(pts[i]); return o; }
 function fetchOSM(c) {
-  return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(osmQuery(c)) })
+  /* Overpass가 멈추면 OpenStreetMap 본 서버(map.json)에서 코스 둘레를 받아 같은 모양으로 바꿈 */
+  var api = function () {
+    if (!c.c) throw new Error('지도 서버가 응답하지 않습니다');
+    var la = c.c[0], lo = c.c[1], dy = 0.012, dx = 0.016;
+    return fetch('https://api.openstreetmap.org/api/0.6/map.json?bbox=' + (lo - dx) + ',' + (la - dy) + ',' + (lo + dx) + ',' + (la + dy))
+      .then(function (r) { if (!r.ok) throw new Error('지도 서버 ' + r.status); return r.json(); })
+      .then(function (j) {
+        var N = {}, out = []; (j.elements || []).forEach(function (e) { if (e.type === 'node') N[e.id] = e; });
+        (j.elements || []).forEach(function (e) {
+          var t = e.tags; if (e.type !== 'way' || !t) return;
+          if (!(t.golf || t.natural === 'water' || t.natural === 'wood' || t.landuse === 'forest' || t.natural === 'tree_row')) return;
+          out.push({ type: 'way', tags: t, geometry: e.nodes.map(function (id) { var n = N[id]; return n ? { lat: n.lat, lon: n.lon } : null; }).filter(Boolean) });
+        });
+        return { elements: out };
+      });
+  };
+  var ac = window.AbortController ? new AbortController() : null; if (ac) setTimeout(function () { ac.abort(); }, 15000);   /* 15초 넘으면 본 서버로 */
+  return fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(osmQuery(c)), signal: ac ? ac.signal : undefined })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) { return (j.elements || []).some(function (e) { return e.tags && e.tags.golf === 'hole'; }) ? j : api(); }, api)
     .then(function (j) {
       var holes = {}, greens = [], hz = [], tr = [];
       (j.elements || []).forEach(function (e) {
