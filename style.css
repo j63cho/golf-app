@@ -647,3 +647,8 @@ body.gsv .gst2 .gmb0{height:44px}
 .menupan{max-height:calc(100vh - 64px)}
 .menuall{top:calc(env(safe-area-inset-top) + 6px);right:max(8px,calc((100vw - 520px)/2 + 8px))}
 body.gsv .gst2{padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 8px}
+.cpsrch{margin-top:4px;border-top:1px solid var(--line);padding-top:8px}.cpsrch .sinput{width:100%;height:44px;font-size:16px}
+.cpsb{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.cpsb .btn{height:44px;padding:0 4px;font-size:15px}
+.cpk{overflow:auto}.cpk .acr{padding:8px 10px;margin-bottom:6px}
+.cpk .course{height:44px;margin-bottom:4px}.cpl{font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:4px}.cpl small{font-weight:400}
+.cpsb{grid-template-columns:1fr 58px 58px;margin-top:0}.cpsb .sinput{width:auto;height:44px;padding:0 12px;border-radius:12px}
