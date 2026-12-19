@@ -333,3 +333,6 @@ document.addEventListener('touchend', function (e) {
   if (j < 0 || j >= ROUNDV.length) return;
   rgo(ROUNDV[j]);
 }, { passive: true });
+
+/* 사파리 탭에서 열었을 때(홈 화면 아이콘이 아닐 때): 아래 사파리 주소 막대가 단추를 가리지 않게 여유를 둠 */
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !(window.matchMedia && matchMedia('(display-mode: standalone)').matches)) document.documentElement.classList.add('insafari');

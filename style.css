@@ -440,3 +440,14 @@ body:not(.playv):not(.gsv) #app{padding-bottom:40px}
 .pv.f1 .pvhn{font-size:36px}
 .sc{font-size:15px}.sc .k{font-size:13px}
 nav.tabs button{font-size:13px!important}
+/* 지도 화면: 지도 위를 가리던 물·벙커 알약과 안내 글 숨김 (자세히 판과 지도 위 작은 표시로 봄) */
+body.gsv .mapwrap.full .fshz{display:none!important}
+body.gsv .mapwrap.full .tip{display:none}
+body.gsv .mapwrap.full .tip.on{display:block}
+/* 사파리 탭에서 열면 아래 막대만큼 띄움 */
+html.insafari .pv{padding-bottom:calc(env(safe-area-inset-bottom) + 120px)}
+html.insafari body.gsv .gsbar{padding-bottom:calc(env(safe-area-inset-bottom) + 120px)}
+html.insafari body.gsv .mapwrap.full,html.insafari body.gsv .gsl{bottom:calc(env(safe-area-inset-bottom) + 188px)}
+html.insafari body.gsv .sheet.open{bottom:calc(env(safe-area-inset-bottom) + 188px)}
+html.insafari .rdots{bottom:calc(env(safe-area-inset-bottom) + 92px)}
+html.insafari body:not(.playv):not(.gsv) .rdots{bottom:calc(env(safe-area-inset-bottom) + 150px)}
