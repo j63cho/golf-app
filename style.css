@@ -385,9 +385,9 @@ body.gsv .mapwrap.full .gpsp{top:calc(env(safe-area-inset-top) + 8px);left:8px}
 body.gsv .mapwrap.full .tip{bottom:8px;left:8px;right:8px}
 body.gsv .mapwrap.full .leaflet-bottom{bottom:0}
 body.gsv .sheet:not(.open){display:none}
-body.gsv .sheet.open{bottom:calc(env(safe-area-inset-bottom) + 98px);max-height:68vh;padding-bottom:12px}
+body.gsv .sheet.open{bottom:calc(env(safe-area-inset-bottom) + 102px);max-height:68vh;padding-bottom:12px}
 .gsl{display:none}
-body.gsv .gsl{display:flex;flex-direction:column;position:fixed;z-index:1500;left:0;top:0;width:36%;bottom:calc(env(safe-area-inset-bottom) + 98px);background:#fff;padding:env(safe-area-inset-top) 8px 0 6px;border-right:1px solid var(--line)}
+body.gsv .gsl{display:flex;flex-direction:column;position:fixed;z-index:1500;left:0;top:0;width:36%;bottom:calc(env(safe-area-inset-bottom) + 102px);background:#fff;padding:env(safe-area-inset-top) 8px 0 6px;border-right:1px solid var(--line)}
 .gscn{font-size:13px;font-weight:700;color:var(--tx2);text-align:right;padding:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gsr{flex:1;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;border-bottom:1px solid #D9DFDA;min-height:0}
 .gsr:last-child{border-bottom:0}
