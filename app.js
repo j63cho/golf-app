@@ -140,9 +140,17 @@ function fetchOSM(c) {
   var api = function () {
     if (!c.c) throw new Error('지도 서버가 응답하지 않습니다');
     var la = c.c[0], lo = c.c[1], dy = 0.012, dx = 0.016;
-    return fetch('https://api.openstreetmap.org/api/0.6/map.json?bbox=' + (lo - dx) + ',' + (la - dy) + ',' + (lo + dx) + ',' + (la + dy))
-      .then(function (r) { if (!r.ok) throw new Error('지도 서버 ' + r.status); return r.json(); })
+    /* 점이 너무 많으면(400) 네 조각으로 나눠 받음 */
+    var box = function (w, s2, e, n, dep) {
+      return fetch('https://api.openstreetmap.org/api/0.6/map.json?bbox=' + w + ',' + s2 + ',' + e + ',' + n).then(function (r) {
+        if (r.status === 400 && dep < 2) { var mx = (w + e) / 2, my = (s2 + n) / 2;
+          return Promise.all([box(w, s2, mx, my, dep + 1), box(mx, s2, e, my, dep + 1), box(w, my, mx, n, dep + 1), box(mx, my, e, n, dep + 1)]).then(function (a) { return { elements: [].concat.apply([], a.map(function (x) { return x.elements || []; })) }; }); }
+        if (!r.ok) throw new Error('지도 서버 ' + r.status); return r.json();
+      });
+    };
+    return box(lo - dx, la - dy, lo + dx, la + dy, 0)
       .then(function (j) {
+        var seen = {}; j.elements = (j.elements || []).filter(function (e) { var k = e.type + e.id; if (seen[k]) return false; seen[k] = 1; return true; });
         var N = {}, out = []; (j.elements || []).forEach(function (e) { if (e.type === 'node') N[e.id] = e; });
         (j.elements || []).forEach(function (e) {
           var t = e.tags; if (e.type !== 'way' || !t) return;
