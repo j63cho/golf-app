@@ -107,6 +107,7 @@ function card(withPutt){var h='';[0,9].forEach(function(o,k){
 });return h}
 document.getElementById('c2').innerHTML=card(false);document.getElementById('c3').innerHTML=card(true);
 document.querySelectorAll('#c3 div').forEach(function(d){d.style.height='40px';d.style.fontSize=d.classList.contains('hd')?'16px':'19px'});
+var w=(location.search.match(/w=(\d+)/)||[])[1];if(w)document.querySelectorAll('.scr').forEach(function(e){e.style.right='auto';e.style.width=w+'px';e.style.borderRight='2px solid red'});
 var s=(location.search.match(/s=(\d)/)||[0,'1'])[1];['s1','s2','s3'].forEach(function(id){if(id!=='s'+s)document.getElementById(id).style.display='none'});
 </script>
 </body></html>
