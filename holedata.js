@@ -132,7 +132,7 @@ function hdUsgs(c, n) {
     S.gsl[c.id][n] = r; save();
   });
 }
-function holeDataReady(c, n) { return Promise.all([hdElev(hdKeyPts(c, n)), hdUsgs(c, n)]); }
+function holeDataReady(c, n) { try { return Promise.all([hdElev(hdKeyPts(c, n)), hdUsgs(c, n)]).catch(function (e) { console.error(e); }); } catch (e) { console.error(e); return Promise.resolve(); } }
 function hdElevSig(c, n) { var g = S.gsl && S.gsl[c.id] && S.gsl[c.id][n]; return (g ? 'u' + g.at : '') + (typeof ELEV === 'undefined' ? '' : hdKeyPts(c, n).map(function (p) { return ELEV[ekey(p)]; }).join(',')); }
 function gslText(g) {
   if (!g || g.fb == null) return null;
