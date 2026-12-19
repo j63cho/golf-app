@@ -278,7 +278,7 @@ function updatePlay() {
       var anyDone = Object.keys(r.holes).some(function (k) { return r.holes[k].done; });
       if (!anyDone && !warnAsked[nb.c.id]) { warnAsked[nb.c.id] = 1; switchCourse(r, nb.c.id); toast('📍 지금 계신 곳이 ' + nb.c.name + '여서 골프장을 바꿨습니다'); playScreen(); return; }
       if (!w.innerHTML) {
-        w.innerHTML = '<div class="pvwarn"><span class="grow">📍 지금 <b>' + esc(nb.c.name) + '</b>에 계십니다. 이 라운드는 ' + esc(c.name) + '로 되어 있습니다.</span><button class="btn sm pri" id="pvFix">' + esc(nb.c.name) + '로 바꾸기</button></div>';
+        w.innerHTML = '<div class="pvwarn pvw1"><span class="grow">📍 지금 <b>' + esc(nb.c.name) + '</b>에 계신 것 같습니다</span><button class="btn sm pri" id="pvFix">바꾸기</button></div>';
         $('#pvFix').onclick = function () { switchCourse(r, nb.c.id); toast('골프장을 ' + nb.c.name + '로 바꿨습니다 — 적은 점수는 그대로'); playScreen(); };
       }
     } else w.innerHTML = '';
