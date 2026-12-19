@@ -3,5 +3,7 @@ window.onerror=function(m,s,l,c){var d=document.createElement("pre");d.style.css
 if(q.get("reset")&&!sessionStorage.getItem("didreset"+q.get("reset"))){localStorage.clear();sessionStorage.setItem("didreset"+q.get("reset"),"1");}
 if(q.get("osm")){var S1=JSON.parse(localStorage.getItem("golf.v1")||"{}");S1.osm=S1.osm||{};var hl={};for(var k=1;k<=18;k++){var b=40.9701,g=b+0.0029;hl[k]={par:null,line:[[b,-74.0181],[g,-74.0181]],green:[[g-0.00012,-74.0182],[g,-74.0179],[g+0.00012,-74.0182],[g,-74.0185]],hz:[]};}S1.osm.soldier={v:2,holes:hl,n:18,nh:0,at:Date.now()};localStorage.setItem("golf.v1",JSON.stringify(S1));}
 if(q.get("w")){var st=document.createElement("style");st.textContent=".pv{max-width:"+q.get("w")+"px!important;height:"+(q.get("h")||844)+"px!important;bottom:auto!important;margin:0 auto!important}";document.head.appendChild(st);}
+if(q.get("z")){document.documentElement.style.zoom=q.get("z");}
+if(q.get("safari")){document.documentElement.classList.add("insafari");}
 if(lat){var pos=function(){return{coords:{latitude:lat,longitude:lng,accuracy:acc},timestamp:Date.now()}};var gg={getCurrentPosition:function(ok){setTimeout(function(){ok(pos())},300)},watchPosition:function(ok){setTimeout(function(){ok(pos())},300);return 1},clearWatch:function(){}};Object.defineProperty(navigator,"geolocation",{value:gg});if(navigator.permissions){var pq=navigator.permissions.query.bind(navigator.permissions);navigator.permissions.query=function(o){return o&&o.name==="geolocation"?Promise.resolve({state:"granted"}):pq(o)};}}
 })();

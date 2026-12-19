@@ -396,7 +396,7 @@ function hole() {
     '<button class="fs gpsp" id="gpsP">📡 찾는 중</button>' +
     '<button class="fs menubtn" id="menuBtn" aria-label="메뉴"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button>' +
     '<div class="fs fshz" id="fhz"></div>' +
-    '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 점을 끌면 두 거리가 바뀝니다') + '</div></div>';
+    '<div class="tip' + (tapMode ? ' on' : '') + '" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 점을 끌면 두 거리가 바뀝니다') + '</div></div>';
   /* 골프샷처럼 (2026-12-18 목사님: 지도가 화면 1/3이라 안 보임): 왼쪽 큰 숫자, 오른쪽 지도 크게, 아래 단추 줄 */
   h += '<div class="gsl"><div class="gscn">' + esc(c.name) + '</div>' +
     '<div class="gsr gsh"><span>홀</span><div class="gshn"><button id="gPrev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '>◀</button><b class="num">' + n + '</b><button id="gNext" aria-label="다음 홀"' + (n < c.holes ? '' : ' disabled') + '>▶</button></div></div>' +
@@ -438,7 +438,7 @@ function hole() {
   $('#gpsP').onclick = function () { if (gpsErr === 1) { setSheet(true); var g = $('#gps'); if (g) g.scrollIntoView({ block: 'center' }); } else { toast('위치를 다시 찾습니다'); stopGPS(); startGPS(); gpsNow(); } };
   document.querySelectorAll('[data-jump]').forEach(function (b) { b.onclick = function () { go(b.dataset.jump); }; });
   $('#clubBtn').onclick = function () { var g = $('#clubGrid'); g.hidden = !g.hidden; sheetSize(); };
-  $('#setGreen').onclick = function () { tapMode = 'green'; $('#tip').textContent = '지도에서 그린 가운데를 누르세요'; setSheet(false); toast('지도에서 그린 가운데를 누르세요'); };
+  $('#setGreen').onclick = function () { tapMode = 'green'; $('#tip').textContent = '지도에서 그린 가운데를 누르세요'; $('#tip').classList.add('on'); setSheet(false); toast('지도에서 그린 가운데를 누르세요'); };
   document.querySelectorAll('[data-club]').forEach(function (b) { b.onclick = function () { selManual = true; setSel(b.dataset.club); $('#clubGrid').hidden = true; sheetSize(); }; });
   $('#shot').onclick = recordShot;
   $('#undo').onclick = function () { if (H.shots.length && confirm('마지막 샷을 지울까요?')) { H.shots.pop(); if (H.shots.length) delete H.shots[H.shots.length - 1].d; save(); hole(); } };
@@ -567,7 +567,7 @@ function updateHole() {
   }
   $('#gsrc').textContent = !gr ? '이 홀 그린 위치가 없습니다' : (gr.src === 'mine' ? '그린: 내가 찍은 위치 (가운데만)' : '그린: 지도 자료');
   $('#shots').innerHTML = '<span class="muted" style="border:0;padding:5px 0;background:none">이번 홀</span>' + (H.shots.length ? H.shots.map(function (s, i) { return '<button class="chip" data-land="' + i + '" style="min-height:40px;font-size:13px;padding:4px 9px"><b>' + (i + 1) + '</b> ' + esc(clubName(s.club)) + (s.d ? ' · <b class="num">' + du(s.d) + '</b>' : '') + (s.c ? ' <span class="muted">(캐리 ' + du(s.c) + ')</span>' : '') + '</button>'; }).join('') + '<span class="muted" style="border:0;background:none;padding:5px 0">샷을 누르면 떨어진 곳 찍기</span>' : '<span>아직 없음</span>');
-  document.querySelectorAll('[data-land]').forEach(function (b) { b.onclick = function () { landIdx = +b.dataset.land; tapMode = 'land'; setSheet(false); if ($('#tip')) $('#tip').textContent = (landIdx + 1) + '번째 샷: 공이 떨어진 곳을 지도에서 누르세요'; toast((landIdx + 1) + '번째 샷: 공이 처음 떨어진 곳을 지도에서 누르세요'); }; });
+  document.querySelectorAll('[data-land]').forEach(function (b) { b.onclick = function () { landIdx = +b.dataset.land; tapMode = 'land'; setSheet(false); if ($('#tip')) $('#tip').classList.add('on'); if ($('#tip')) $('#tip').textContent = (landIdx + 1) + '번째 샷: 공이 떨어진 곳을 지도에서 누르세요'; toast((landIdx + 1) + '번째 샷: 공이 처음 떨어진 곳을 지도에서 누르세요'); }; });
   var pl = gr && pd ? playsLike(pd, far ? tee : p, gr.c) : null;
   $('#pl').innerHTML = plHtml(pl);
   var rec = recommend(pl ? pl.d : pd);
@@ -639,7 +639,7 @@ function saveHole(score) {
   var ms = (E.miss || []).slice(); if (E.putts >= 3 && !ms.some(function (m) { return m.t === 'putt3'; })) ms.push({ t: 'putt3', s: 0 }); H.miss = ms;
   H.par = E.par; H.putts = E.putts; H.first = E.first; H.pen = E.pen; H.tee = E.par >= 4 ? E.tee : null; H.score = score; H.done = true; if (players().length) H.ps = E.ps;
   S.pars[c.id] = S.pars[c.id] || {}; S.pars[c.id][n] = E.par;
-  E = null; PD = null;
+  E = null; PD = null; selManual = false;
   if (n < c.holes) { r.hole = n + 1; save(); toast(n + '번 홀 ' + score + '타 저장'); go('play'); }
   else { save(); finishRound(); }
 }
