@@ -545,3 +545,64 @@ html.insafari body.gsv .sheet.open{bottom:calc(var(--bb) + 78px)}
 .rhint .rhcn{display:flex;align-items:center;gap:5px;min-width:0;height:40px;border:2px solid var(--g);border-radius:10px;padding:0 6px;font-size:14px}
 .rhint .rhcn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#18201B}
 .rhint .rhcn small{flex:none;font-size:12px;font-weight:800;background:var(--g);color:#fff;border-radius:6px;padding:2px 5px}
+
+/* ===== 2026-12-19 정리안 적용판 (목사님 「좋아, 정리안대로」) ===== */
+.pv{gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px var(--bb)}
+.pvtop2{display:grid;grid-template-columns:1fr 46px;gap:6px;height:44px;flex:none}
+.pvcn{display:flex;align-items:center;gap:6px;border:2px solid var(--g);border-radius:10px;padding:0 8px;background:#fff;min-width:0}
+.pvcf{font-size:18px}.pvcnm{flex:1;min-width:0;text-align:left;font-size:18px;font-weight:800;color:#18201B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pvcn small{flex:none;font-size:14px;font-weight:800;background:var(--g);color:#fff;border-radius:7px;padding:3px 8px}
+.pvmb{border:2px solid var(--g);border-radius:10px;background:#fff;color:var(--g);font-size:22px;padding:0}
+.pvhs{display:grid;grid-template-columns:46px 1fr 46px;gap:6px;height:62px;flex:none}
+.pvhm{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--y);border:0;border-radius:10px;padding:0 6px;color:#18201B;position:relative;min-width:0}
+.pvhm b{font-size:46px;font-weight:900;line-height:1}.pvhm .pvbh{font-size:19px;font-weight:800;margin-left:-4px}
+.pvhm .pvpk{display:flex;flex-direction:column;font-size:15px;font-weight:700;color:#5a4320;line-height:1.25;border-left:1px solid rgba(0,0,0,.2);padding-left:8px;text-align:left}
+.pvhm .pvgi{position:absolute;right:6px;bottom:3px;font-size:11px;font-weight:800;color:#5a4320}
+.pvcard{flex:none;display:flex;flex-direction:column;gap:4px}
+.g18{display:grid;border:1px solid var(--line);border-radius:10px;overflow:hidden;text-align:center}
+.g18 .gh,.g18 .gs{border:0;border-right:1px solid var(--line);background:#fff;padding:0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#18201B}
+.g18 .gh{height:30px;background:#F1F4EF;line-height:1.05}.g18 .gh b{font-size:14px;font-weight:800}.g18 .gh i{font-style:normal;font-size:11px;font-weight:700;color:var(--tx2)}
+.g18 .gs{height:26px;border-top:1px solid var(--line);font-size:15px;font-weight:800}
+.g18 .gt{border-right:0}.g18 .gh.gt b{font-size:12px}
+.g18 .cur{background:var(--y)!important}
+.pvd3{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1.6fr 1fr;align-items:center;text-align:center;overflow:hidden}
+.pvd3 span{display:block;font-size:14px;font-weight:700;color:var(--tx2);white-space:nowrap}
+.pvd3 b{display:block;font-size:clamp(20px,7vw,30px);font-weight:800;line-height:1.1;color:#18201B}
+.pvd3 .c span,.pvd3 .c b{color:var(--g)}.pvd3 .c b{font-size:clamp(40px,15vw,64px)}
+.pvrow{display:grid;grid-template-columns:52px 56px 1fr 56px;align-items:center;gap:6px;flex:none}
+.pvrow .k,.pvmini .k{font-size:17px;font-weight:800;color:var(--tx2)}
+.pvrow button{height:50px;border-radius:10px;border:2px solid var(--g);background:#fff;color:var(--g);font-size:28px;font-weight:700;padding:0}
+.pvrow b{text-align:center;font-size:40px;font-weight:900;line-height:1;color:#18201B}.pvrow b.pend{color:#A9B1AB}
+.pvtwo{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none}
+.pvmini{display:grid;grid-template-columns:auto 40px 1fr 40px;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:3px 4px}
+.pvmini .k{font-size:15px}
+.pvmini button{height:40px;border-radius:9px;border:2px solid var(--g);background:#fff;color:var(--g);font-size:24px;font-weight:700;padding:0}
+.pvmini b{text-align:center;font-size:26px;font-weight:900;color:#18201B}
+.pvrx{flex:none;height:34px;border:1px solid #EBD3AE;background:var(--warnbg);color:var(--warn);border-radius:10px;font-size:15px;font-weight:800}
+.pvsv{height:56px}
+.pv.f1 .pvd3 .c b{font-size:44px}.pv.f1 .g18 .gh{height:27px}.pv.f1 .g18 .gs{height:23px}
+.pv.f2 .pvhs{height:54px}.pv.f2 .pvhm b{font-size:38px}.pv.f2 .pvrow button{height:44px}.pv.f2 .pvsv{height:50px}.pv.f2 .pvtop2{height:40px}
+.pv.f3 .pvd3 .c b{font-size:36px}.pv.f3 .pvd3 b{font-size:20px}.pv.f3 .pvmini button{height:36px}
+/* 공략 카드 · 처방 한 장 · 라운드 요약 */
+.menupan.hg{max-height:80vh;overflow:auto}
+.hgsec{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px;font-size:15px;line-height:1.5}
+.hgsec>b{display:block;margin-bottom:4px;font-size:16px}
+.shottip{position:fixed;z-index:1900;left:8px;right:8px;bottom:calc(var(--bb) + 74px);display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:#fff;border:2px solid var(--g);border-radius:12px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.25);font-size:14px;color:#18201B}
+.shottip b{font-size:15px}.shottip i{font-style:normal;color:var(--g);font-weight:800;align-self:flex-end}
+.pvtwo2{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none;margin-top:8px}
+.rsum .rcsum{margin-top:6px}
+/* 지도: 진짜 전체 화면, 위아래 얇은 띠 */
+body.gsv .gst{display:none!important}
+body.gsv .mapwrap.full,html.insafari body.gsv .mapwrap.full{left:0;right:0;top:0;bottom:0}
+body.gsv .gst2{position:fixed;z-index:1500;left:0;right:0;top:0;display:grid;grid-template-columns:auto 1fr 44px;gap:6px;align-items:center;background:rgba(255,255,255,.94);padding:calc(env(safe-area-inset-top) + 5px) 8px 5px;border-bottom:1px solid var(--line)}
+body.gsv .gsh3{background:var(--y);border:0;border-radius:10px;padding:2px 10px;display:flex;flex-direction:column;align-items:center;color:#18201B}
+body.gsv .gsh3 b{font-size:30px;font-weight:900;line-height:1.05}body.gsv .gsh3 i{font-style:normal;font-size:13px;font-weight:700;color:#5a4320}
+body.gsv .gds{display:grid;grid-template-columns:1fr 1.3fr 1fr;text-align:center;min-width:0}
+body.gsv .gds span{display:block;font-size:13px;font-weight:700;color:var(--tx2)}
+body.gsv .gds b{display:block;font-size:clamp(19px,6.4vw,26px);font-weight:800;line-height:1.1;color:#18201B}
+body.gsv .gds .mid span,body.gsv .gds .mid b{color:var(--g)}body.gsv .gds .mid b{font-size:clamp(24px,8.6vw,34px)}
+body.gsv .gmb{height:44px;border:2px solid var(--g);border-radius:10px;background:#fff;color:var(--g);font-size:20px;padding:0}
+body.gsv .gsbar,html.insafari body.gsv .gsbar{background:rgba(255,255,255,.94);grid-template-columns:1fr 1.3fr 1fr;padding:6px 8px var(--bb)}
+body.gsv .gsbar button{height:52px}
+body.gsv .sheet.open,html.insafari body.gsv .sheet.open{bottom:calc(var(--bb) + 64px)}
+body.gsv .leaflet-control-attribution{display:none}
