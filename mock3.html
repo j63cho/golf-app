@@ -1,0 +1,100 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>새 배치 보기 3</title>
+<style>
+:root{--g:#1E5A3A;--y:#F0B44C;--tx:#18201B;--t2:#6B756E;--line:#DDE2DB;--m:16px}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#fff;color:var(--tx);font-family:'Noto Sans KR',-apple-system,system-ui,sans-serif;word-break:keep-all}
+.n{font-family:Inter,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;padding:12px var(--m) 28px;gap:12px}
+.lab{font-size:16px;font-weight:700;color:var(--t2);line-height:1.2}
+/* 위 줄: 네 칸 같은 너비 */
+.tabs{display:grid;grid-template-columns:repeat(3,1fr) 56px;gap:8px;height:52px}
+.tabs i{font-style:normal;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;color:var(--g);border:2px solid var(--g);border-radius:12px}
+.tabs i.on{background:var(--g);color:#fff}
+/* 홀 띠: ◀ | 가운데 | ▶  같은 높이 */
+.hole{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;height:72px}
+.hole .ar{display:flex;align-items:center;justify-content:center;border:2px solid var(--g);border-radius:12px;font-size:28px;color:var(--g)}
+.hole .mid{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--y);border-radius:12px}
+.hole .mid b{font-size:40px;font-weight:900}.hole .mid span{font-size:22px;font-weight:800}
+/* 거리 세 칸 같은 너비 */
+.dist{display:grid;grid-template-columns:1fr 1.4fr 1fr;align-items:end;text-align:center}
+.dist b{display:block;font-size:36px;font-weight:800;line-height:1.1}
+.dist .c b{font-size:64px;color:var(--g)}
+/* 18홀 표 */
+.card{display:grid;grid-template-columns:40px repeat(9,1fr) 44px;border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:center}
+.card div{height:32px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:800;border-bottom:1px solid var(--line)}
+.card .hd{background:#F1F4EF;color:var(--t2);font-size:15px}
+.card .l{color:var(--t2);font-size:14px}
+.card .cur{background:var(--y)!important;color:var(--tx)}
+.card .last{border-bottom:0}
+.sb{width:26px;height:26px;display:inline-flex!important;align-items:center;justify-content:center;border:0!important}
+.par{box-shadow:0 0 0 2px var(--g);border-radius:50%}.bo{box-shadow:0 0 0 2px #8A5300}.db{background:#B4461B;color:#fff}
+/* 타수 퍼트: 두 칸 같은 너비, 단추 같은 크기 */
+.sco{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.st{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.st .row{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;margin-top:4px}
+.st button{height:52px;border-radius:12px;border:2px solid var(--g);background:#fff;color:var(--g);font-size:28px;font-weight:700;padding:0}
+.st b{font-size:44px;font-weight:900}
+.big{height:72px;border-radius:12px;background:var(--g);color:#fff;font-size:24px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.big.o{background:#fff;color:var(--g);border:2px solid var(--g)}
+.grow{flex:1}
+/* 지도 화면: 위 정보 줄 + 지도(겹침 없음) */
+.mapinfo{display:grid;grid-template-columns:1.2fr 1fr 1.2fr 1fr;align-items:center;text-align:center;height:76px;border:1px solid var(--line);border-radius:12px}
+.mapinfo .h{background:var(--y);height:100%;border-radius:11px 0 0 11px;display:flex;flex-direction:column;justify-content:center}
+.mapinfo .h b{font-size:30px;font-weight:900;line-height:1}.mapinfo .h small{font-size:14px;font-weight:800}
+.mapinfo b{display:block;font-size:28px;font-weight:800;line-height:1.1}.mapinfo .c b{font-size:34px;color:var(--g)}
+.mapi{flex:1;border-radius:12px;position:relative;overflow:hidden;background:#3a4a3a url('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-74.0200,40.9690,-74.0162,40.9742&bboxSR=4326&imageSR=3857&size=300,600&format=jpg&f=image') center/cover}
+.mapi svg{position:absolute;inset:0;width:100%;height:100%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+</style></head><body>
+
+<div id="s1" class="scr">
+ <div class="tabs"><i class="on">지도</i><i>스코어</i><i>스코어카드</i><i>☰</i></div>
+ <div class="mapinfo"><div class="h"><b class="n">5</b><small>번 홀 · 파 4</small></div><div><span class="lab">앞</span><b class="n">338</b></div><div class="c"><span class="lab" style="color:var(--g)">그린 가운데</span><b class="n">353</b></div><div><span class="lab">뒤</span><b class="n">367</b></div></div>
+ <div class="mapi"><svg viewBox="0 0 300 500" preserveAspectRatio="xMidYMid meet">
+   <line x1="150" y1="450" x2="150" y2="60" stroke="#fff" stroke-width="3" stroke-dasharray="8 8"/>
+   <polygon points="150,40 180,60 150,80 120,60" fill="#5fbf5f99" stroke="#fff" stroke-width="2"/>
+   <circle cx="150" cy="450" r="9" fill="#1E5A3A" stroke="#fff" stroke-width="3"/>
+   <circle cx="150" cy="270" r="12" fill="#F0B44C" stroke="#fff" stroke-width="3"/>
+   <rect x="172" y="345" width="60" height="30" rx="8" fill="#fff"/><text x="202" y="367" font-size="20" font-weight="800" text-anchor="middle" fill="#18201B">200</text>
+   <rect x="172" y="150" width="60" height="30" rx="8" fill="#fff"/><text x="202" y="172" font-size="20" font-weight="800" text-anchor="middle" fill="#18201B">153</text>
+  </svg></div>
+ <div class="two"><div class="big o">◀ 이전 홀</div><div class="big o">다음 홀 ▶</div></div>
+ <div class="big">＋ 샷 기록 (드라이버)</div>
+</div>
+
+<div id="s2" class="scr">
+ <div class="tabs"><i>지도</i><i class="on">스코어</i><i>스코어카드</i><i>☰</i></div>
+ <div class="hole"><div class="ar">◀</div><div class="mid"><b class="n">5</b><span>번 홀 · 파 4</span></div><div class="ar">▶</div></div>
+ <div class="card" id="c2"></div>
+ <div class="dist grow" style="align-content:center"><div><span class="lab">앞</span><b class="n">338</b></div><div class="c"><span class="lab" style="color:var(--g)">그린 가운데</span><b class="n">353</b></div><div><span class="lab">뒤</span><b class="n">367</b></div></div>
+ <div class="sco">
+  <div class="st"><div class="lab">타수</div><div class="row"><button>−</button><b class="n">5</b><button>＋</button></div></div>
+  <div class="st"><div class="lab">퍼트</div><div class="row"><button>−</button><b class="n">2</b><button>＋</button></div></div>
+ </div>
+ <div class="big">저장하고 6번 홀로</div>
+</div>
+
+<div id="s3" class="scr">
+ <div class="tabs"><i>지도</i><i>스코어</i><i class="on">스코어카드</i><i>☰</i></div>
+ <div class="hole" style="grid-template-columns:1fr 1fr 1fr"><div class="mid" style="background:#F1F4EF;flex-direction:column;gap:0"><span class="lab">Soldier Hill</span><span>4홀</span></div><div class="mid" style="background:#F1F4EF;flex-direction:column;gap:0"><span class="lab">타수</span><b class="n" style="font-size:34px">20</b></div><div class="mid" style="background:#F1F4EF;flex-direction:column;gap:0"><span class="lab">파보다</span><b class="n" style="font-size:34px;color:var(--g)">+4</b></div></div>
+ <div class="card" id="c3"></div>
+ <div class="lab" style="text-align:center">○ 파 · □ 보기 · ■ 더블 보기 이상</div>
+ <div class="grow"></div>
+ <div class="big o">라운드 마치기</div>
+</div>
+
+<script>
+var par=[4,3,5,4,4,4,3,4,4,5,3,4,4,4,4,4,3,5],sc=[5,3,6,6],pt=[2,2,2,3],cur=5;
+function cls(i){var d=sc[i]-par[i];return d<=0?'par':d==1?'bo':'db'}
+function card(withPutt){var h='';[0,9].forEach(function(o,k){
+ var last=(k==1);
+ h+='<div class="hd">홀</div>';for(var i=o;i<o+9;i++)h+='<div class="hd'+(i+1==cur?' cur':'')+'">'+(i+1)+'</div>';h+='<div class="hd">'+(k?'IN':'OUT')+'</div>';
+ var ps=0;h+='<div class="l">파</div>';for(i=o;i<o+9;i++){ps+=par[i];h+='<div class="n'+(i+1==cur?' cur':'')+'">'+par[i]+'</div>'}h+='<div class="n">'+ps+'</div>';
+ var ss=0,e=(!withPutt&&last)?' last':'';h+='<div class="l'+e+'">타수</div>';for(i=o;i<o+9;i++){var v=sc[i];if(v)ss+=v;h+='<div class="n'+e+(i+1==cur?' cur':'')+'">'+(v?'<span class="sb '+cls(i)+'">'+v+'</span>':'')+'</div>'}h+='<div class="n'+e+'">'+(ss||'')+'</div>';
+ if(withPutt){var pp=0,e2=last?' last':'';h+='<div class="l'+e2+'">퍼트</div>';for(i=o;i<o+9;i++){var p=pt[i];if(p)pp+=p;h+='<div class="n'+e2+(i+1==cur?' cur':'')+'">'+(p||'')+'</div>'}h+='<div class="n'+e2+'">'+(pp||'')+'</div>'}
+});return h}
+document.getElementById('c2').innerHTML=card(false);document.getElementById('c3').innerHTML=card(true);
+document.querySelectorAll('#c3 div').forEach(function(d){d.style.height='40px';d.style.fontSize=d.classList.contains('hd')?'16px':'19px'});
+var s=(location.search.match(/s=(\d)/)||[0,'1'])[1];['s1','s2','s3'].forEach(function(id){if(id!=='s'+s)document.getElementById(id).style.display='none'});
+</script>
+</body></html>
