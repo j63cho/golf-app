@@ -34,15 +34,40 @@ var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
 var S = load();
+setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
 function load() {
   try { var d = JSON.parse(localStorage.getItem('golf.v1') || '{}'); var b = def(); for (var k in d) b[k] = d[k]; if (!b.ai || !b.ai.url) b.ai = def().ai;
     if (!b.bag) b.bag = BAG0.map(function (x) { var old = b.clubs && b.clubs[x[0]]; return { id: x[0], name: x[0], kind: x[1], loft: x[2], base: old && old.base || null, baseC: null }; });
     if (!b.range) b.range = {};
+    try { shrinkOsm(b); } catch (x) {}
     return b; }
   catch (e) { return def(); }
 }
-function save() { try { localStorage.setItem('golf.v1', JSON.stringify(S)); } catch (e) { toast('폰 저장 공간이 부족합니다. 백업 후 지난 기록을 정리해 주세요.'); } }
+function save() {
+  var put = function () { try { localStorage.setItem('golf.v1', JSON.stringify(S)); return true; } catch (e) { return false; } };
+  if (put()) return;
+  /* 칸이 차면: 지도 자료부터 줄임(지도는 다시 받을 수 있음, 기록·거리표·입장 코드는 지킴) */
+  var keep = [S.cur && S.cur.course, S.pick && S.pick.course];
+  Object.keys(S.osm || {}).forEach(function (id) { var o = S.osm[id]; if (o && o.holes && keep.indexOf(id) < 0) Object.keys(o.holes).forEach(function (n) { o.holes[n].tr = []; }); });
+  if (put()) return;
+  Object.keys(S.osm || {}).forEach(function (id) { if (keep.indexOf(id) < 0) delete S.osm[id]; });
+  if (put()) return;
+  Object.keys(S.osm || {}).forEach(function (id) { var o = S.osm[id]; if (o && o.holes) Object.keys(o.holes).forEach(function (n) { o.holes[n].tr = []; }); });
+  if (put()) return;
+  toast('폰 저장 공간이 부족합니다. 백업 후 지난 기록을 정리해 주세요.');
+}
+/* 숲 자료는 홀 선 가까운(50m) 부분만, 점 40개까지 — 예전에 받은 큰 숲 자료도 줄임 */
+function trimTr(tr, line) {
+  return (tr || []).map(function (h) { var p = dens(h.pts, 15).filter(function (q) { return nearLine([q], line) < 50; }); return p.length >= 2 ? { pts: slim(p, 40).map(rnd6) } : null; }).filter(Boolean);
+}
+function shrinkOsm(b) {
+  Object.keys(b.osm || {}).forEach(function (id) { var o = b.osm[id]; if (!o || !o.holes) return;
+    Object.keys(o.holes).forEach(function (n) { var H = o.holes[n]; if (!H.tr || !H.tr.length || !H.line) return;
+      if (!H.tr.some(function (t) { return t.pts && t.pts.length > 40; })) return;
+      H.tr = trimTr(H.tr, H.line.concat(H.green ? [centroid(H.green)] : [])); shrinkOsm.did = 1; });
+    Object.keys(o.holes).forEach(function (n) { (o.holes[n].hz || []).forEach(function (h) { if (h.pts && h.pts.length > 150) { h.pts = slim(h.pts, 150); shrinkOsm.did = 1; } }); }); });
+}
 
 /* ---------- 도구 ---------- */
 function $(s) { return document.querySelector(s); }
@@ -170,8 +195,8 @@ function fetchOSM(c) {
         if (!e.geometry) return;
         var pts = e.geometry.map(function (g) { return [g.lat, g.lon]; });
         if (e.tags.golf === 'green') greens.push({ pts: pts, c: centroid(pts) });
-        else if (e.tags.golf === 'bunker') hz.push({ t: 'b', pts: pts.map(rnd6) });
-        else if (/water/.test(e.tags.golf || '') || e.tags.natural === 'water') hz.push({ t: 'w', pts: pts.map(rnd6) });
+        else if (e.tags.golf === 'bunker') hz.push({ t: 'b', pts: slim(pts, 150).map(rnd6) });
+        else if (/water/.test(e.tags.golf || '') || e.tags.natural === 'water') hz.push({ t: 'w', pts: slim(pts, 150).map(rnd6) });
         else if (e.tags.natural === 'wood' || e.tags.landuse === 'forest' || e.tags.natural === 'tree_row') tr.push({ pts: slim(pts, 240).map(rnd6) });
         if (e.tags.golf === 'hole' && e.tags.ref) {
           var n = parseInt(e.tags.ref, 10);
@@ -184,7 +209,7 @@ function fetchOSM(c) {
         if (best && bd < 80) holes[n].green = best.pts;
         var line = holes[n].line.concat(holes[n].green ? [centroid(holes[n].green)] : []);
         holes[n].hz = hz.filter(function (h) { return nearLine(dens(h.pts, 10), line) < 40; });
-        holes[n].tr = tr.filter(function (h) { return nearLine(dens(h.pts, 15), line) < 45; });
+        holes[n].tr = trimTr(tr.filter(function (h) { return nearLine(dens(h.pts, 15), line) < 45; }), line);
       });
       var old = S.osm[c.id]; if (old && old.n && !Object.keys(holes).length) return old;   /* 새로 받은 것이 비면 예전 것 지킴 */
       S.osm[c.id] = { v: 3, holes: holes, n: Object.keys(holes).length, nh: hz.length, at: Date.now() };
