@@ -704,3 +704,5 @@ body.cmapv .fstop{right:60px}
 .gdlast{font-size:14px;line-height:1.4;padding:6px 2px 0}
 .gdtabs button{font-size:15px}
 .pdet{font-size:15px}
+body.guidev nav.tabs,body.guidev .seg{display:none}
+body.guidev #app{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}

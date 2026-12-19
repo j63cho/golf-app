@@ -304,6 +304,7 @@ function go(v) {
   if (v !== 'hole') document.body.classList.remove('mapfull', 'gsv');
   if (v !== 'play') document.body.classList.remove('playv');
   if (v !== 'cmap') document.body.classList.remove('cmapv');
+  document.body.classList.toggle('guidev', v === 'guide');
   if ((v === 'hole' || v === 'end' || v === 'play') && S.cur) wakeOn(); else wakeOff();
   var grp = tabOf(v); if (GROUPS[grp]) GROUPS[grp].last = GROUPS[grp].views.indexOf(v) >= 0 ? v : GROUPS[grp].last;
   document.querySelectorAll('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.go === grp); });
