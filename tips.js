@@ -199,7 +199,7 @@ function guideScreen() {
   if (app) { app.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true }); app.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 70) show(dx < 0 ? (n < N ? n + 1 : 1) : (n > 1 ? n - 1 : N)); }, { passive: true }); }
   /* 지도 자료·높이 받기 (받으면 다시 그림) */
   if (!can && !guideScreen.ld) { guideScreen.ld = 1; loadOSM(c).then(function () { guideScreen.ld = 0; if (view === 'guide') guideScreen(); }).catch(function () { guideScreen.ld = 0; }); }
-  if (f && typeof holeDataReady === 'function') { var key = c.id + n; if (!guideScreen.ev || guideScreen.ev[key] == null) { guideScreen.ev = guideScreen.ev || {}; guideScreen.ev[key] = 1; holeDataReady(c, n).then(function () { if (view === 'guide' && guideHole === n && guideTab === 'data') guideScreen(); }); } }
+  if (f && typeof holeDataReady === 'function') { var key = c.id + n; if (!guideScreen.ev || guideScreen.ev[key] == null) { guideScreen.ev = guideScreen.ev || {}; guideScreen.ev[key] = 1; var ev0 = hdElevSig(c, n); holeDataReady(c, n).then(function () { if (view === 'guide' && guideHole === n && guideTab === 'data' && hdElevSig(c, n) !== ev0) guideScreen(); }); } }
   document.querySelectorAll('[data-gmk]').forEach(function (b) {
     b.onclick = function () { if (guideBusy) return; guideBusy = true; b.textContent = 'Claude가 쓰는 중… (20초쯤)'; var k = +b.dataset.gmk;
       makePlan(c, k).then(function () { guideBusy = false; guideTab = 'tee'; if (view === 'guide') guideScreen(); })

@@ -106,6 +106,7 @@ function hdKeyPts(c, n) {
   return [L.pts[0], parOf(c.id, n) === 3 ? null : hdAt(L, land), gr.c].filter(Boolean);
 }
 function holeDataReady(c, n) { return hdElev(hdKeyPts(c, n)); }
+function hdElevSig(c, n) { return typeof ELEV === 'undefined' ? '' : hdKeyPts(c, n).map(function (p) { return ELEV[ekey(p)]; }).join(','); }
 
 /* 홀 자료: 화면 줄과 Claude에게 넘길 글 */
 function holeData(c, n) {

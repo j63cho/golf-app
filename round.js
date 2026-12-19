@@ -313,7 +313,7 @@ function holeGuide() {
     if ($('#hgMk')) $('#hgMk').onclick = function () { $('#hgOut').textContent = 'Claude가 쓰는 중…'; makePlan(c, n).then(function () { pl = S.plans[c.id][n]; body(); }).catch(function (e) { if ($('#hgOut')) $('#hgOut').textContent = '만들지 못했습니다: ' + e.message; }); };
   };
   if (!RX && typeof loadRx === 'function') loadRx().then(body).catch(body); else body();
-  if (typeof holeDataReady === 'function') holeDataReady(c, n).then(function () { if ($('#hgOv')) body(); });
+  if (typeof holeDataReady === 'function') { var ev0 = typeof hdElevSig === 'function' ? hdElevSig(c, n) : ''; holeDataReady(c, n).then(function () { if ($('#hgOv') && hdElevSig(c, n) !== ev0) body(); }); }
 }
 /* ② 샷을 기록한 뒤: 지금 자리에 맞는 처방 한 장을 작게 (누르면 자세히, 저절로 사라짐) */
 var shotTipT = null;
