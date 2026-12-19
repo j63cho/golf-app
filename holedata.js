@@ -191,5 +191,5 @@ function holeData(c, n) {
 }
 function holeDataHtml(c, n, small) {
   var hd = holeData(c, n); if (!hd) return '';
-  return '<div class="hdtab' + (small ? ' sm' : '') + '">' + hd.rows.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + '<div class="hdnote">지도 자료의 티 기준 · 실제 티 박스에 따라 달라짐</div></div>';
+  return '<div class="hdtab' + (small ? ' sm' : '') + '">' + hd.rows.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + '<div class="hdnote">지도 자료의 티 기준(실제 티와 다를 수 있음)</div></div>';
 }

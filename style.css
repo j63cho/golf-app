@@ -710,3 +710,4 @@ body.guidev #app{padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
 .gdbody .hdr>span{font-size:12.5px}
 .gdbody .hdtab{margin:2px 0 4px}
 .gdbtns{margin-top:6px}.gdbtns .btn{width:100%}
+.gdbtns.two{display:grid;grid-template-columns:1fr 1fr;gap:6px}.gdbtns .btn{height:40px;font-size:14px;padding:0 6px}
