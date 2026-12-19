@@ -370,7 +370,7 @@ body.playv #app{padding:0;max-width:none}
 .pvs{display:flex;align-items:center;justify-content:center}
 body.playv .toast{top:40%;pointer-events:none}
 /* 화면 높이에 맞춰 줄이기 */
-.pv{inset:auto;top:0;left:0;right:0;height:100vh;height:100dvh;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+.pv{inset:auto;top:0;left:0;right:0;height:100vh;height:100dvh;padding-bottom:calc(env(safe-area-inset-bottom) + 34px)}
 .pvdist{flex:1 1 0;min-height:84px}
 .pv.f1 .pvh{height:36px}.pv.f1 .pvh b{font-size:14px}.pv.f1 .pvh i{font-size:12px}.pv.f1 .pvs{height:30px;font-size:16px}
 .pv.f1 .pvnb{height:48px}.pv.f1 .pvhn{font-size:28px}.pv.f1 .pvhp b{font-size:22px}.pv.f1 .pvst button{height:40px}.pv.f1 .pvst.big button{height:44px}.pv.f1 .pvst.big b{font-size:34px}
@@ -379,15 +379,15 @@ body.playv .toast{top:40%;pointer-events:none}
 .pv.f3 .pvtop{padding:2px 6px}.pv.f3 .pvic{height:44px}.pv.f3 .pvname b{font-size:20px}.pv.f3 .pvst small{display:none}.pv.f3 .pvdist{min-height:60px}.pv.f3 .pvmid b{font-size:54px}.pv.f3 .pvfb b{font-size:26px}
 /* 지도 화면: 골프샷처럼 왼쪽 큰 숫자 + 오른쪽 큰 지도 + 아래 단추 줄 */
 body.gsv .fstop,body.gsv .menubtn{display:none!important}
-body.gsv .mapwrap.full{left:36%;bottom:calc(env(safe-area-inset-bottom) + 98px)}
+body.gsv .mapwrap.full{left:36%;bottom:calc(env(safe-area-inset-bottom) + 102px)}
 body.gsv .mapwrap.full .fshz{top:calc(env(safe-area-inset-top) + 54px);right:8px;left:8px}
 body.gsv .mapwrap.full .gpsp{top:calc(env(safe-area-inset-top) + 8px);left:8px}
 body.gsv .mapwrap.full .tip{bottom:8px;left:8px;right:8px}
 body.gsv .mapwrap.full .leaflet-bottom{bottom:0}
 body.gsv .sheet:not(.open){display:none}
-body.gsv .sheet.open{bottom:calc(env(safe-area-inset-bottom) + 98px);max-height:68vh;padding-bottom:12px}
+body.gsv .sheet.open{bottom:calc(env(safe-area-inset-bottom) + 102px);max-height:68vh;padding-bottom:12px}
 .gsl{display:none}
-body.gsv .gsl{display:flex;flex-direction:column;position:fixed;z-index:1500;left:0;top:0;width:36%;bottom:calc(env(safe-area-inset-bottom) + 98px);background:#fff;padding:env(safe-area-inset-top) 8px 0 6px;border-right:1px solid var(--line)}
+body.gsv .gsl{display:flex;flex-direction:column;position:fixed;z-index:1500;left:0;top:0;width:36%;bottom:calc(env(safe-area-inset-bottom) + 102px);background:#fff;padding:env(safe-area-inset-top) 8px 0 6px;border-right:1px solid var(--line)}
 .gscn{font-size:13px;font-weight:700;color:var(--tx2);text-align:right;padding:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gsr{flex:1;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;border-bottom:1px solid #D9DFDA;min-height:0}
 .gsr:last-child{border-bottom:0}
@@ -400,7 +400,7 @@ body.gsv .gsl{display:flex;flex-direction:column;position:fixed;z-index:1500;lef
 .gshn button{width:34px;height:40px;border:1px solid #C9D2CB;border-radius:10px;background:#fff;color:var(--g);font-size:15px;padding:0}
 .gshn button:disabled{opacity:.3}
 .gsbar{display:none}
-body.gsv .gsbar{display:grid;grid-template-columns:1fr 1.3fr 1fr .75fr;gap:6px;position:fixed;z-index:1700;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 30px)}
+body.gsv .gsbar{display:grid;grid-template-columns:1fr 1.3fr 1fr .75fr;gap:6px;position:fixed;z-index:1700;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 34px)}
 .gsbar button{height:60px;border:1px solid #C9D2CB;border-radius:14px;background:#fff;color:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:0 2px}
 .gsbar button b{font-size:17px}.gsbar button small{font-size:11px;color:var(--tx2)}
 .gsbar button.pri{background:var(--g);border-color:var(--g);color:#fff}.gsbar button.pri small{color:#DCEBE1}
@@ -449,5 +449,5 @@ html.insafari .pv{padding-bottom:calc(env(safe-area-inset-bottom) + 120px)}
 html.insafari body.gsv .gsbar{padding-bottom:calc(env(safe-area-inset-bottom) + 120px)}
 html.insafari body.gsv .mapwrap.full,html.insafari body.gsv .gsl{bottom:calc(env(safe-area-inset-bottom) + 188px)}
 html.insafari body.gsv .sheet.open{bottom:calc(env(safe-area-inset-bottom) + 188px)}
-html.insafari .rdots{bottom:calc(env(safe-area-inset-bottom) + 92px)}
+html.insafari .rdots{bottom:calc(env(safe-area-inset-bottom) + 86px)}
 html.insafari body:not(.playv):not(.gsv) .rdots{bottom:calc(env(safe-area-inset-bottom) + 150px)}
