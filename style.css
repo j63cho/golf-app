@@ -692,3 +692,12 @@ body.cmapv .fstop{right:60px}
 .hg .hdtab .hdr{font-size:13px;padding:3px 8px;line-height:1.3}
 .menupan.hg>.row:first-child{margin-bottom:2px!important}.menupan.hg>.row:first-child .btn{height:36px}
 .hg .pvtwo2{margin-top:6px}
+.gdwrap{gap:5px}
+.gdtop{min-height:40px}.gdtop b{font-size:17px}
+.gdc{height:29px;font-size:14px}
+.gdch{gap:3px}
+.gdhd b{font-size:20px}.gdhd span{font-size:14px}
+.gdhd .btn.sm,.gdtop .btn.sm{height:34px;min-width:38px;padding:0 8px}
+.gdtabs button{height:34px;font-size:14.5px}
+.pdet{font-size:14.5px;line-height:1.4}
+.pdh{margin-top:6px}
