@@ -628,3 +628,8 @@ body.gsv .toast{top:auto;bottom:calc(var(--bb) + 74px)}
 .pvhm.two{gap:4px}.pvhm.two b{font-size:40px;letter-spacing:-1px}.pvhm.two .pvbh{font-size:16px}.pvhm.two .pvpk{font-size:14px;padding-left:6px}
 .pv.f2 .pvhm.two b{font-size:36px}
 .sdit{min-height:46px}.sdpan{padding-bottom:calc(env(safe-area-inset-bottom) + 6px)}.sdgrid{gap:5px;padding:8px 10px}.sdsq{height:54px}
+.rsum .rcsum{margin-top:0}.rsum .rcsum div{height:56px}.rsum .hgsec{margin-top:0;padding:6px 10px;line-height:1.4}
+.rsum .rxnt{margin:2px 0 0}
+.rsbt{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;flex:none}.rsbt .btn{height:52px;font-size:16px;padding:0 4px;white-space:nowrap}
+.pvhm.two .pvbh{margin-left:0}
+.sdit{min-height:44px}.sdsq{height:50px}
