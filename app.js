@@ -396,7 +396,7 @@ function hole() {
     '<button class="fs gpsp" id="gpsP">📡 찾는 중</button>' +
     '<button class="fs menubtn" id="menuBtn" aria-label="메뉴"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button>' +
     '<div class="fs fshz" id="fhz"></div>' +
-    '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 목표점을 끌거나 지도를 누르면 두 거리가 바뀝니다') + '</div></div>';
+    '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 점을 끌면 두 거리가 바뀝니다') + '</div></div>';
   /* 골프샷처럼 (2026-12-18 목사님: 지도가 화면 1/3이라 안 보임): 왼쪽 큰 숫자, 오른쪽 지도 크게, 아래 단추 줄 */
   h += '<div class="gsl"><div class="gscn">' + esc(c.name) + '</div>' +
     '<div class="gsr gsh"><span>홀</span><div class="gshn"><button id="gPrev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '>◀</button><b class="num">' + n + '</b><button id="gNext" aria-label="다음 홀"' + (n < c.holes ? '' : ' disabled') + '>▶</button></div></div>' +

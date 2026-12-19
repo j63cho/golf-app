@@ -437,3 +437,6 @@ body:not(.playv):not(.gsv) #app{padding-bottom:40px}
 .tip{font-size:15px}
 .sheet .muted{font-size:14px}
 .pvdist{overflow:hidden}
+.pv.f1 .pvhn{font-size:36px}
+.sc{font-size:15px}.sc .k{font-size:13px}
+nav.tabs button{font-size:13px!important}
