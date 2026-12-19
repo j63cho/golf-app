@@ -447,6 +447,7 @@ function hole() {
   document.querySelectorAll('[data-pin]').forEach(function (b) { b.onclick = function () { S.cur.holes[S.cur.hole].pin = b.dataset.pin; save(); document.querySelectorAll('[data-pin]').forEach(function (x) { x.classList.toggle('on', x === b); x.classList.toggle('solid', x === b); }); updateHole(); }; });
   drawMap();
   updateHole();
+  setTimeout(function () { if (map && view === 'hole') { map.invalidateSize(); if (fitPts && fitPts.length > 1) fitMap(fitPts); } }, 200);
 }
 /* 아래 판: 접힘(샷 기록만) ↔ 펼침(나머지) */
 var sheetOpen = false, selManual = false;
