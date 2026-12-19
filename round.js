@@ -149,7 +149,7 @@ function playGrid(r, c) {
     var lab = c.holes <= 9 ? '합' : rg[0] === 1 ? 'OUT' : 'IN';
     hd += '<div class="pvh tot"><b>' + lab + '</b><i>' + tp + '</i></div>';
     sc += '<div class="pvs tot">' + (any ? ts : '') + '</div>';
-    out += '<div class="pvgrid" style="grid-template-columns:repeat(' + (last - rg[0] + 1) + ',minmax(0,1fr)) 1.35fr">' + hd + sc + '</div>';
+    out += '<div class="pvgrid' + (r.hole >= rg[0] && r.hole <= last ? ' cur9' : '') + '" style="grid-template-columns:repeat(' + (last - rg[0] + 1) + ',minmax(0,1fr)) 1.35fr">' + hd + sc + '</div>';
   });
   return out;
 }
@@ -216,7 +216,15 @@ function playScreen() {
     else playScreen();
   };
   updatePlay();
+  fitPlay();
 }
+/* 화면 높이에 맞추기 (2026-12-18 목사님: 자세한 화면에서 저장 단추가 안 보임) — 넘치면 단계별로 줄임 */
+function fitPlay() {
+  var pv = document.querySelector('.pv'); if (!pv) return;
+  pv.classList.remove('f1', 'f2', 'f3');
+  ['f1', 'f2', 'f3'].some(function (k) { if (pv.scrollHeight <= pv.clientHeight + 1) return true; pv.classList.add(k); return false; });
+}
+window.addEventListener('resize', function () { if (view === 'play') fitPlay(); });
 function writeHole(H, n, c, D, par) {
   var score = pdScore(H, D, par), gr = greenOf(c.id, n), last = H.shots[H.shots.length - 1];
   if (last && !last.d && gr) { last.d = yards([last.lat, last.lng], gr.c); last.approx = true; }
@@ -232,7 +240,7 @@ function clubPick() {
   document.body.insertAdjacentHTML('beforeend', h);
   var close = function () { var o = $('#clOv'); if (o) o.remove(); };
   $('#clX').onclick = close; $('#clOv').onclick = function (e) { if (e.target.id === 'clOv') close(); };
-  document.querySelectorAll('[data-pc]').forEach(function (b) { b.onclick = function () { selManual = true; sel = b.dataset.pc; close(); if ($('#pvClub')) $('#pvClub').textContent = clubName(sel); }; });
+  document.querySelectorAll('[data-pc]').forEach(function (b) { b.onclick = function () { selManual = true; close(); if (typeof setSel === 'function') setSel(b.dataset.pc); else sel = b.dataset.pc; if ($('#pvClub')) $('#pvClub').textContent = clubName(sel); }; });
 }
 var warnAsked = {};
 function updatePlay() {
@@ -294,3 +302,32 @@ function openMenu() {
   var s = $('#sdStart'); if (s) s.onclick = function () { close(); startRoundHere(); };
   document.querySelectorAll('[data-mgo]').forEach(function (b) { b.onclick = function () { close(); var g = b.dataset.mgo; if (g === '@course') pickCourseSheet(S.cur, function () { go('play'); }); else if (g === '@simple') { S.simple = !S.simple; save(); go('play'); } else go(g); }; });
 }
+
+/* ---------- ④ 옆으로 밀어 화면 바꾸기 (2026-12-18 목사님: 옆으로 밀면 화면 3개쯤 나와야) ----------
+   라운드 중: 지도 ↔ 스코어 ↔ 스코어카드. 아래 점 단추로도 바꿈. 지도 위를 미는 것은 지도 움직이기라 빼고, 왼쪽 숫자 칸·아래 단추 줄에서 밈 */
+var ROUNDV = ['hole', 'play', 'card'], ROUNDN = ['지도', '스코어', '스코어카드'];
+function rdots() {
+  var old = document.getElementById('rdots'); if (old) old.remove();
+  var i = ROUNDV.indexOf(view); if (!S.cur || i < 0) return;
+  var d = document.createElement('div'); d.id = 'rdots'; d.className = 'rdots';
+  d.innerHTML = ROUNDV.map(function (v, k) { return '<button data-rv="' + v + '"' + (k === i ? ' class="on"' : '') + '>' + ROUNDN[k] + '</button>'; }).join('');
+  document.body.appendChild(d);
+  d.querySelectorAll('[data-rv]').forEach(function (b) { b.onclick = function () { rgo(b.dataset.rv); }; });
+}
+function rgo(v) { if (v === view) return; if (v === 'card') cardPick = null; go(v); }
+var swp = null;
+document.addEventListener('touchstart', function (e) {
+  swp = null;
+  if (!S.cur || ROUNDV.indexOf(view) < 0 || e.touches.length !== 1) return;
+  var t = e.target;
+  if (t.closest && (t.closest('#map') || t.closest('.menuov') || t.closest('.sdov') || t.closest('.sheet.open') || t.closest('input'))) return;
+  swp = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() };
+}, { passive: true });
+document.addEventListener('touchend', function (e) {
+  if (!swp) return; var s = swp; swp = null;
+  var dx = e.changedTouches[0].clientX - s.x, dy = e.changedTouches[0].clientY - s.y;
+  if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * 0.7 || Date.now() - s.t > 800) return;
+  var i = ROUNDV.indexOf(view), j = i + (dx < 0 ? 1 : -1);
+  if (j < 0 || j >= ROUNDV.length) return;
+  rgo(ROUNDV[j]);
+}, { passive: true });

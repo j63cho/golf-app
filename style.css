@@ -369,3 +369,70 @@ body.playv #app{padding:0;max-width:none}
 .pv.simple .pvname b{font-size:26px}
 .pvs{display:flex;align-items:center;justify-content:center}
 body.playv .toast{top:40%;pointer-events:none}
+/* 화면 높이에 맞춰 줄이기 */
+.pv{inset:auto;top:0;left:0;right:0;height:100vh;height:100dvh;padding-bottom:calc(env(safe-area-inset-bottom) + 30px)}
+.pvdist{flex:1 1 0;min-height:84px}
+.pv.f1 .pvh{height:36px}.pv.f1 .pvh b{font-size:14px}.pv.f1 .pvh i{font-size:12px}.pv.f1 .pvs{height:30px;font-size:16px}
+.pv.f1 .pvnb{height:48px}.pv.f1 .pvhn{font-size:28px}.pv.f1 .pvhp b{font-size:22px}.pv.f1 .pvst button{height:40px}.pv.f1 .pvst.big button{height:44px}.pv.f1 .pvst.big b{font-size:34px}
+.pv.f1 .pvbar button{height:56px}.pv.f1 .pvtee{min-height:42px}.pv.f1 .pvtee button{height:36px}.pv.f1 .pvdist{min-height:72px}.pv.f1 .pvmid b{font-size:64px}
+.pv.f2 .pvgrid:not(.cur9){display:none}.pv.f2 .pvinfo{font-size:13px;padding-bottom:3px}
+.pv.f3 .pvtop{padding:2px 6px}.pv.f3 .pvic{height:44px}.pv.f3 .pvname b{font-size:20px}.pv.f3 .pvst small{display:none}.pv.f3 .pvdist{min-height:60px}.pv.f3 .pvmid b{font-size:54px}.pv.f3 .pvfb b{font-size:26px}
+/* 지도 화면: 골프샷처럼 왼쪽 큰 숫자 + 오른쪽 큰 지도 + 아래 단추 줄 */
+body.gsv .fstop,body.gsv .menubtn{display:none!important}
+body.gsv .mapwrap.full{left:36%;bottom:calc(env(safe-area-inset-bottom) + 98px)}
+body.gsv .mapwrap.full .fshz{top:calc(env(safe-area-inset-top) + 54px);right:8px;left:8px}
+body.gsv .mapwrap.full .gpsp{top:calc(env(safe-area-inset-top) + 8px);left:8px}
+body.gsv .mapwrap.full .tip{bottom:8px;left:8px;right:8px}
+body.gsv .mapwrap.full .leaflet-bottom{bottom:0}
+body.gsv .sheet:not(.open){display:none}
+body.gsv .sheet.open{bottom:calc(env(safe-area-inset-bottom) + 98px);max-height:68vh;padding-bottom:12px}
+.gsl{display:none}
+body.gsv .gsl{display:flex;flex-direction:column;position:fixed;z-index:1500;left:0;top:0;width:36%;bottom:calc(env(safe-area-inset-bottom) + 98px);background:#fff;padding:env(safe-area-inset-top) 8px 0 6px;border-right:1px solid var(--line)}
+.gscn{font-size:13px;font-weight:700;color:var(--tx2);text-align:right;padding:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gsr{flex:1;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;border-bottom:1px solid #D9DFDA;min-height:0}
+.gsr:last-child{border-bottom:0}
+.gsr span{font-size:17px;font-weight:800;color:var(--tx);line-height:1.1}
+.gsr span small{font-size:12px;color:var(--tx2);font-weight:700}
+.gsr b{font-size:clamp(36px,12vw,52px);font-weight:800;line-height:1;color:var(--tx)}
+.gsr.mid span,.gsr.mid b{color:#3E8E3E}
+.gsr.mid b{font-size:clamp(44px,15vw,64px)}
+.gshn{display:flex;align-items:center;gap:4px}
+.gshn button{width:34px;height:40px;border:1px solid #C9D2CB;border-radius:10px;background:#fff;color:var(--g);font-size:15px;padding:0}
+.gshn button:disabled{opacity:.3}
+.gsbar{display:none}
+body.gsv .gsbar{display:grid;grid-template-columns:1fr 1.3fr 1fr .75fr;gap:6px;position:fixed;z-index:1700;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:6px 8px calc(env(safe-area-inset-bottom) + 30px)}
+.gsbar button{height:60px;border:1px solid #C9D2CB;border-radius:14px;background:#fff;color:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:0 2px}
+.gsbar button b{font-size:17px}.gsbar button small{font-size:11px;color:var(--tx2)}
+.gsbar button.pri{background:var(--g);border-color:var(--g);color:#fff}.gsbar button.pri small{color:#DCEBE1}
+.gsbar u{font-weight:800;text-decoration:underline;padding:2px}
+/* 아래 화면 표시 (지도 · 스코어 · 스코어카드) */
+.rdots{position:fixed;z-index:1800;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 3px);display:flex;gap:4px;background:rgba(255,255,255,.96);border:1px solid var(--line);border-radius:14px;padding:2px}
+.rdots button{height:22px;border:0;border-radius:11px;background:none;font-size:12px;font-weight:700;color:var(--tx3);padding:0 10px}
+.rdots button.on{background:var(--g);color:#fff}
+body:not(.playv):not(.gsv) .rdots{bottom:calc(env(safe-area-inset-bottom) + 66px)}
+body:not(.playv):not(.gsv) #app{padding-bottom:40px}
+/* 글씨 키우기 · 지금 홀 크게 (2026-12-18 목사님: 지금 홀 정확히, 작은 글씨 안 보임) */
+.muted{font-size:14px}
+.head .sub{font-size:14px}
+.pvname small{font-size:14px}
+.pvh b{font-size:18px}.pvh i{font-size:15px;opacity:.9}
+.pvh.cur{background:#F0B44C;color:#18201B;box-shadow:inset 0 0 0 3px #C98A12}
+.pvs{font-size:19px}
+.pvnb small{display:none}.pvnb b{font-size:18px}
+.pvhn{background:#F0B44C;color:#18201B;font-size:40px;padding:0 12px}
+.pvhn small{font-size:16px;font-weight:800}
+.pvhp b{font-size:30px}.pvhp small{font-size:14px}
+.pvfb span,.pvmid span{font-size:16px}
+.pvinfo{font-size:15px}
+.pvst>span{font-size:15px}.pvst small{font-size:14px;height:18px;line-height:18px}
+.pvtee>span{font-size:15px;width:36px}.pvtee button{font-size:16px}
+.pvbar small{font-size:14px}.pvbar b{font-size:20px}
+.gscn{font-size:15px;color:var(--tx)}
+.gsr.gsh{flex:1.25}
+.gshn b{background:#F0B44C;color:#18201B;border-radius:10px;padding:0 8px;min-width:54px;text-align:center}
+.gsbar button small{font-size:13px}
+.gsbar button b{font-size:18px}
+.rdots button{height:26px;font-size:14px;padding:0 12px}
+.sdit small{font-size:14px}
+.tip{font-size:15px}
+.sheet .muted{font-size:14px}

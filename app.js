@@ -289,7 +289,7 @@ function go(v) {
   view = v; var mo = document.getElementById('menuOv'); if (mo) mo.remove();
   if (map) { map.remove(); map = null; }
   if (v !== 'hole' && v !== 'play') stopGPS();
-  if (v !== 'hole') document.body.classList.remove('mapfull');
+  if (v !== 'hole') document.body.classList.remove('mapfull', 'gsv');
   if (v !== 'play') document.body.classList.remove('playv');
   if (v !== 'cmap') document.body.classList.remove('cmapv');
   if ((v === 'hole' || v === 'end' || v === 'play') && S.cur) wakeOn(); else wakeOff();
@@ -298,6 +298,7 @@ function go(v) {
   drawSeg(v);
   ({ home: home, play: playScreen, hole: hole, end: holeEnd, card: card, stats: stats, clubs: clubs, coach: coach, books: booksScreen, rx: rxScreen, swing: swingScreen, cmap: cmapScreen, guide: guideScreen, entry: entryScreen, addc: addcScreen })[v]();
   window.scrollTo(0, 0);
+  if (typeof rdots === 'function') rdots();
 }
 document.querySelectorAll('#tabs button').forEach(function (b) {
   b.addEventListener('click', function () { var v = b.dataset.go; if (GROUPS[v]) v = GROUPS[v].last; if (v === 'home' && S.cur && view !== 'play') v = 'play'; else if (v === 'home' && !S.cur && view !== 'cmap') v = 'cmap'; if (v === 'books' && view === 'books') { bkView.id = null; bkView.n = null; } go(v); });
@@ -396,6 +397,14 @@ function hole() {
     '<button class="fs menubtn" id="menuBtn" aria-label="메뉴"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>메뉴</button>' +
     '<div class="fs fshz" id="fhz"></div>' +
     '<div class="tip" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 목표점을 끌거나 지도를 누르면 두 거리가 바뀝니다') + '</div></div>';
+  /* 골프샷처럼 (2026-12-18 목사님: 지도가 화면 1/3이라 안 보임): 왼쪽 큰 숫자, 오른쪽 지도 크게, 아래 단추 줄 */
+  h += '<div class="gsl"><div class="gscn">' + esc(c.name) + '</div>' +
+    '<div class="gsr gsh"><span>홀</span><div class="gshn"><button id="gPrev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '>◀</button><b class="num">' + n + '</b><button id="gNext" aria-label="다음 홀"' + (n < c.holes ? '' : ' disabled') + '>▶</button></div></div>' +
+    '<div class="gsr"><span>뒤</span><b class="num" id="gB">-</b></div>' +
+    '<div class="gsr mid"><span id="gCl">그린 가운데</span><b class="num" id="gC">-</b></div>' +
+    '<div class="gsr"><span>앞</span><b class="num" id="gF">-</b></div>' +
+    '<div class="gsr"><span>파' + (hcpOf(c.id, n) ? ' <small>· 핸디 ' + hcpOf(c.id, n) + '</small>' : '') + '</span><b class="num">' + par + '</b></div></div>';
+  h += '<div class="gsbar"><button id="gScore"><b>◀ 스코어</b><small>타수 적기</small></button><button class="pri" id="gShot"><small>클럽 <u id="gsClub">' + esc(clubName(sel)) + '</u></small><b>＋ 샷</b></button><button id="gMore"><b>자세히</b><small>' + (sheetOpen ? '닫기 ▾' : '열기 ▴') + '</small></button><button id="gMenu"><b>☰</b><small>메뉴</small></button></div>';
   h += '<div class="sheet' + (sheetOpen ? ' open' : '') + '" id="sheet"><button class="grab" id="grab" aria-label="더 보기"><i></i></button>';
   h += '<div class="shhead"><b>' + n + '번 홀</b><span class="muted grow">파' + par + (hcpOf(c.id, n) ? ' · 핸디 ' + hcpOf(c.id, n) : '') + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</span><span class="pill">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span></div>';
   h += '<div id="hist">' + histLine(c.id, n) + '</div>';
@@ -415,7 +424,13 @@ function hole() {
   h += '<div class="grid g4" style="margin-top:8px"><button class="btn sm" data-jump="guide">공략집</button><button class="btn sm" data-jump="card">스코어카드</button><button class="btn sm" data-jump="rx">처방</button><button class="btn sm" data-jump="coach">코치</button></div>';
   h += '</div></div>';
   $('#app').innerHTML = h;
-  document.body.classList.add('mapfull');
+  document.body.classList.add('mapfull', 'gsv');
+  $('#gPrev').onclick = function () { $('#prev').click(); };
+  $('#gNext').onclick = function () { $('#next').click(); };
+  $('#gScore').onclick = function () { go('play'); };
+  $('#gMenu').onclick = openMenu;
+  $('#gMore').onclick = function () { setSheet(!sheetOpen); var m = $('#gMore small'); if (m) m.textContent = sheetOpen ? '닫기 ▾' : '열기 ▴'; };
+  $('#gShot').onclick = function (e) { if (e.target.id === 'gsClub') { clubPick(); return; } recordShot(); };
   $('#prev').onclick = function () { if (r.hole > 1) { r.hole--; tapPt = null; E = null; selManual = false; save(); hole(); } };
   $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; selManual = false; save(); hole(); } };
   bindSheet();
@@ -441,7 +456,7 @@ function hole() {
 }
 /* 아래 판: 접힘(샷 기록만) ↔ 펼침(나머지) */
 var sheetOpen = false, selManual = false;
-function setSel(id) { sel = id; if ($('#clubNm')) $('#clubNm').textContent = clubName(id); document.querySelectorAll('[data-club]').forEach(function (x) { x.className = 'chip num' + (x.dataset.club === sel ? ' solid on' : ''); }); }
+function setSel(id) { sel = id; if ($('#clubNm')) $('#clubNm').textContent = clubName(id); if ($('#gsClub')) $('#gsClub').textContent = clubName(id); document.querySelectorAll('[data-club]').forEach(function (x) { x.className = 'chip num' + (x.dataset.club === sel ? ' solid on' : ''); }); }
 function sheetSize() { var sh = $('#sheet'); if (!sh) return; var hh = sh.offsetHeight; document.documentElement.style.setProperty('--shH', hh + 'px'); }
 function setSheet(on) { sheetOpen = on; var sh = $('#sheet'); if (!sh) return; sh.classList.toggle('open', on); if (!on) sh.scrollTop = 0; sheetSize(); }
 function bindSheet() {
@@ -535,6 +550,7 @@ function updateHole() {
   $('#dCl').textContent = pin === 'c' ? '그린 중간 · 중핀' : (pin === 'f' ? '앞핀까지' : '뒤핀까지');
   $('#dC').textContent = pd != null ? du(pd) : '-';
   $('#dB').textContent = d && d.b != null ? du(d.b) : '-';
+  if ($('#gC')) { $('#gF').textContent = $('#dF').textContent; $('#gC').textContent = $('#dC').textContent; $('#gB').textContent = $('#dB').textContent; $('#gCl').textContent = far ? '티에서 · 가운데' : (pin === 'c' ? '그린 가운데' : pin === 'f' ? '앞핀까지' : '뒤핀까지'); }
   if ($('#fC')) { $('#fF').textContent = $('#dF').textContent; $('#fC').textContent = $('#dC').textContent; $('#fCl').textContent = n + '번 홀 · 파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' · H' + hcpOf(c.id, n) : '') + ' · ' + (pin === 'c' ? '중핀' : pin === 'f' ? '앞핀' : '뒤핀'); $('#fB').textContent = $('#dB').textContent; }
   $('#gps').innerHTML = gpsErr === 1 ? '<span style="color:#8A5300"><b>위치 허락이 꺼져 있습니다.</b> 아이폰 <b>설정 → 개인정보 보호 및 보안 → 위치 서비스</b>를 켜고, 그 안의 <b>Safari 웹사이트 → 앱을 사용하는 동안</b>, <b>정확한 위치 켬</b>으로 바꾼 뒤 앱을 다시 열어 주세요.</span>' :
     far ? '<span style="color:#8A5300">지금 코스 밖에 있습니다 (그린까지 약 ' + (meters(p, gr.c) / 1609).toFixed(1) + '마일). 위 숫자는 <b>티에서 잰 거리</b>입니다.</span>' :
