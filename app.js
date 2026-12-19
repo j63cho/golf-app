@@ -470,12 +470,18 @@ function bindSheet() {
 }
 /* 메뉴는 round.js의 openMenu (옆에서 나오는 판, 2026-12-18) */
 var fitPts = [], fitMe = false;
-function fitMap(pts) { var gs = document.body.classList.contains('gsv'), shH = !gs && $('#sheet') ? $('#sheet').offsetHeight : 0; map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, gs ? 96 : 130], paddingBottomRight: [30, gs ? 96 : shH + 24], maxZoom: 19 }); }
+function fitMap(pts) {
+  var gs = document.body.classList.contains('gsv'), shH = !gs && $('#sheet') ? $('#sheet').offsetHeight : 0, tp = 130, bp = shH + 24;
+  if (gs) { /* 위아래 띠 높이만큼만 비우고 홀을 크게 (v48) */
+    var a = $('.gst2'), b = $('.gsbar'); tp = a ? a.getBoundingClientRect().bottom + 12 : 96; bp = b ? window.innerHeight - b.getBoundingClientRect().top + 12 : 96;
+  }
+  map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [24, tp], paddingBottomRight: [24, bp], maxZoom: 19 });
+}
 function drawMap() {
   if (!window.L) { $('#map').innerHTML = '<div style="color:#fff;padding:20px">지도를 불러오지 못했습니다 (인터넷 확인)</div>'; return; }
   var r = S.cur, n = r.hole, c = course(r.course), gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n];
   aimReset();
-  map = L.map('map', { zoomControl: false, attributionControl: true });
+  map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25 });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
   layers = L.layerGroup().addTo(map);
   var pts = [];
