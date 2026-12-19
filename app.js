@@ -907,7 +907,8 @@ function clubs() {
 /* ---------- Claude (Cloudflare 서버 거침) ---------- */
 function askClaude(messages, o) {
   o = o || {}; var ai = S.ai || {};
-  if (!ai.url || !ai.code) return Promise.reject(new Error('거리표 화면에서 서버 주소와 입장 코드를 넣어 주세요'));
+  if (!ai.url) ai.url = def().ai.url;   /* 서버 주소는 앱에 들어 있음 */
+  if (!ai.code) return Promise.reject(new Error('입장 코드가 비어 있습니다 — 아래 「거리표」 탭 맨 아래 「Claude 연결」 칸에 입장 코드만 넣어 주세요'));
   var url = String(ai.url).trim().replace(/\/+$/, ''); if (!/^https:\/\//i.test(url)) url = 'https://' + url.replace(/^\w+:\/\//, '');
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(String(ai.code).trim()) }, body: JSON.stringify({ messages: messages, system: o.system, quick: !!o.quick, max_tokens: o.max_tokens || 800 }) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
