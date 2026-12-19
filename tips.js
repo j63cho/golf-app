@@ -150,44 +150,60 @@ function bindTipSettings() {
   });
 }
 
-/* ---------- 코스 공략집: 라운드 전에 집에서 홀마다 미리 보기 ---------- */
-var guideBusy = false;
+/* ---------- 코스 공략집 (v51): 한 화면에 한 홀 — 홀 자료(숫자) · 공략(자세히) · 지난번 ---------- */
+var guideBusy = false, guideHole = 1, guideTab = '';
 function guideCourse() { return course(S.cur ? S.cur.course : (S.pick && S.pick.course)); }
+function planDetailHtml(t) { return esc(t).split('\n').map(function (l) { l = l.trim(); if (!l) return ''; return /^■/.test(l) ? '<div class="pdh">' + l.replace(/^■\s*/, '') + '</div>' : '<div class="pdl">' + l + '</div>'; }).join(''); }
 function guideScreen() {
-  var c = guideCourse(), P = (S.plans && S.plans[c.id]) || {}, have = 0, can = 0;
-  var h = '<div class="head"><button class="btn sm" id="gBack" aria-label="뒤로">‹</button><div class="grow"><div class="sub">홀마다 공략 · 스윙 한마디 · 지난 실수</div><h1>' + esc(c.name) + ' 공략집</h1></div></div>';
-  var cards = '';
-  for (var n = 1; n <= c.holes; n++) {
-    var f = holeFacts(c, n), pl = P[n], hl = histLine(c.id, n), gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n];
-    if (f) can++; if (pl) have++;
-    var len = gr && o && o.line ? greenDist(gr, o.line[0]) : null, dl = o ? dogleg(o) : null;
-    cards += '<div class="card gcard" id="g' + n + '"><div class="row" style="justify-content:space-between"><b style="font-size:18px">' + n + '번 홀</b><span class="muted">파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' · 핸디 ' + hcpOf(c.id, n) : '') + (len ? ' · ' + len.c + '야드' : '') + (dl ? ' · ' + dl.side + ' 도그렉' : '') + '</span></div>';
-    if (hl) cards += hl;
-    if (pl) cards += '<div class="plant">' + esc(pl.t) + '</div><div class="row" style="justify-content:space-between"><span class="muted" style="font-size:11px">' + pl.lv + '타 깨기 기준 · ' + new Date(pl.at).toLocaleDateString('ko-KR') + '</span><button class="btn sm" data-gmk="' + n + '" style="height:32px">다시 만들기</button></div>';
-    else if (f) cards += '<button class="btn full" data-gmk="' + n + '" style="margin-top:6px">이 홀 공략 만들기 (약 1센트)</button>';
-    else cards += '<p class="muted" style="margin:6px 0 0">지도 자료에 이 홀(티·그린)이 없습니다. 라운드 때 홀 화면에서 그린 위치를 찍어 두면 다음부터 길이가 나옵니다.</p>';
-    cards += '</div>';
+  var c = guideCourse(), P = (S.plans && S.plans[c.id]) || {}, N = c.holes || 18, have = 0, can = 0, todo = [];
+  if (guideHole > N || guideHole < 1) guideHole = S.cur && S.cur.course === c.id ? S.cur.hole : 1;
+  for (var i = 1; i <= N; i++) { var ok = holeFacts(c, i); if (ok) { can++; if (P[i] && P[i].d) have++; else todo.push(i); } }
+  var n = guideHole, pl = P[n], f = holeFacts(c, n), hl = typeof histLine === 'function' ? histLine(c.id, n) : '';
+  var gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n], len = gr && o && o.line ? greenDist(gr, o.line[0]) : null;
+  if (!guideTab) guideTab = pl && pl.d ? 'plan' : 'data';
+  if (guideTab === 'last' && !hl) guideTab = 'data';
+  var h = '<div class="gdtop"><button class="btn sm" id="gBack" aria-label="뒤로">‹</button><div class="grow"><b>' + esc(c.name) + '</b> <span class="muted">공략집 · 자세히 ' + have + '/' + can + '</span></div></div>';
+  h += '<div class="gdch">';
+  for (var k = 1; k <= N; k++) h += '<button class="gdc' + (k === n ? ' on' : '') + (P[k] && P[k].d ? ' ok' : '') + '" data-gh="' + k + '">' + k + '</button>';
+  h += '</div>';
+  h += '<div class="gdhd"><button class="btn sm" id="gPrev">‹</button><div class="grow"><b>' + n + '번 홀</b> <span>파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' · 핸디 ' + hcpOf(c.id, n) : '') + (len ? ' · ' + len.c + '야드' : '') + '</span></div><button class="btn sm" id="gNext">›</button></div>';
+  h += '<div class="gdtabs"><button data-gt="data" class="' + (guideTab === 'data' ? 'on' : '') + '">📏 홀 자료</button><button data-gt="plan" class="' + (guideTab === 'plan' ? 'on' : '') + '">🧠 공략</button>' + (hl ? '<button data-gt="last" class="' + (guideTab === 'last' ? 'on' : '') + '">📌 지난번</button>' : '') + '</div>';
+  var body = '';
+  if (!f) body = '<p class="muted" style="margin:8px 2px">지도 자료에 이 홀(티·그린)이 없습니다. 라운드 때 홀 화면에서 그린 위치를 찍어 두면 다음부터 숫자가 나옵니다.</p>';
+  else if (guideTab === 'data') body = holeDataHtml(c, n);
+  else if (guideTab === 'last') body = '<div class="gdlast">' + hl + '</div>';
+  else {
+    if (pl && pl.d) body = '<div class="pdet">' + planDetailHtml(pl.d) + '</div><div class="row gdfoot"><span class="muted">' + pl.lv + '타 깨기 기준 · ' + new Date(pl.at).toLocaleDateString('ko-KR') + '</span><button class="btn sm" data-gmk="' + n + '">다시 만들기</button></div>';
+    else body = (pl ? '<div class="plant">' + esc(pl.t) + '</div><div class="muted" style="font-size:13px">짧은 공략만 있습니다.</div>' : '<p class="muted" style="margin:6px 2px">티샷 두 클럽 · 빗나갔을 때 · 두 번째 샷 · 그린 · 점수 계획을 지도 숫자로 씁니다.</p>') +
+      '<button class="btn pri full" data-gmk="' + n + '" style="margin-top:8px">이 홀 자세한 공략 만들기 · 약 3센트</button>';
+    if (todo.length > 1 || (todo.length === 1 && todo[0] !== n)) body += '<button class="btn full" id="gAll" style="margin-top:8px">남은 ' + todo.length + '홀 모두 만들기 · 약 ' + (todo.length * 3) + '센트</button>';
   }
-  var left = can - have;
-  h += '<div class="card"><p style="margin:0 0 8px">라운드 전에 집에서 홀마다 공략을 미리 만들어 읽어 보세요. 라운드 때는 홀 화면에 같은 공략이 나옵니다.</p>' +
-    '<div class="row muted" style="justify-content:space-between"><span>만든 홀 ' + have + ' / 지도 있는 홀 ' + can + ' / 전체 ' + c.holes + '</span></div>' +
-    (left > 0 ? '<button class="btn pri full" id="gAll" style="margin-top:8px">남은 ' + left + '홀 모두 만들기 (약 ' + left + '센트)</button>' : '') +
-    '<div class="muted" id="gMsg" style="margin-top:6px"></div></div>';
-  if (!can) h += '<div class="warnbox">이 코스는 지도 자료(오픈스트리트맵)에 홀이 없습니다. 라운드 탭에서 코스를 고르면 지도 자료를 불러옵니다. 그래도 없으면 라운드 때 그린 위치를 찍어 주세요.</div>';
-  $('#app').innerHTML = h + cards;
+  if (!can) body += '<div class="warnbox">이 코스는 지도 자료에 홀이 없습니다. 지도 자료를 받는 중이면 잠시 뒤 다시 열어 주세요.</div>';
+  h += '<div class="gdbody">' + body + '<div class="muted" id="gMsg" style="margin-top:6px"></div></div>';
+  $('#app').innerHTML = '<div class="gdwrap">' + h + '</div>';
+  var show = function (k) { guideHole = k; guideTab = ''; guideScreen(); };
   $('#gBack').onclick = function () { go(S.cur ? 'play' : 'home'); };
+  $('#gPrev').onclick = function () { show(n > 1 ? n - 1 : N); };
+  $('#gNext').onclick = function () { show(n < N ? n + 1 : 1); };
+  document.querySelectorAll('[data-gh]').forEach(function (b) { b.onclick = function () { show(+b.dataset.gh); }; });
+  document.querySelectorAll('[data-gt]').forEach(function (b) { b.onclick = function () { guideTab = b.dataset.gt; guideScreen(); }; });
+  /* 밀어서 홀 넘기기 */
+  var app = $('.gdbody'), x0 = null;
+  if (app) { app.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true }); app.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 70) show(dx < 0 ? (n < N ? n + 1 : 1) : (n > 1 ? n - 1 : N)); }, { passive: true }); }
+  /* 지도 자료·높이 받기 (받으면 다시 그림) */
+  if (!can && !guideScreen.ld) { guideScreen.ld = 1; loadOSM(c).then(function () { guideScreen.ld = 0; if (view === 'guide') guideScreen(); }).catch(function () { guideScreen.ld = 0; }); }
+  if (f && typeof holeDataReady === 'function') { var key = c.id + n; if (!guideScreen.ev || guideScreen.ev[key] == null) { guideScreen.ev = guideScreen.ev || {}; guideScreen.ev[key] = 1; holeDataReady(c, n).then(function () { if (view === 'guide' && guideHole === n && guideTab === 'data') guideScreen(); }); } }
   document.querySelectorAll('[data-gmk]').forEach(function (b) {
-    b.onclick = function () { if (guideBusy) return; guideBusy = true; b.textContent = 'Claude가 쓰는 중…'; var n = +b.dataset.gmk;
-      makePlan(c, n).then(function () { guideBusy = false; guideScreen(); var el = $('#g' + n); if (el) el.scrollIntoView({ block: 'start' }); })
+    b.onclick = function () { if (guideBusy) return; guideBusy = true; b.textContent = 'Claude가 쓰는 중… (20초쯤)'; var k = +b.dataset.gmk;
+      makePlan(c, k).then(function () { guideBusy = false; guideTab = 'plan'; if (view === 'guide') guideScreen(); })
         .catch(function (e) { guideBusy = false; b.textContent = '만들지 못했습니다: ' + e.message; }); };
   });
   if ($('#gAll')) $('#gAll').onclick = function () {
     if (guideBusy) return; guideBusy = true;
-    var todo = []; for (var n = 1; n <= c.holes; n++) if (holeFacts(c, n) && !(S.plans && S.plans[c.id] && S.plans[c.id][n])) todo.push(n);
-    var done = 0, step = function () {
-      if (!todo.length) { guideBusy = false; guideScreen(); toast(done + '홀 공략을 만들었습니다'); return; }
-      var n = todo.shift(); if ($('#gMsg')) $('#gMsg').textContent = n + '번 홀 쓰는 중… (' + (done + 1) + '번째)';
-      makePlan(c, n).then(function () { done++; step(); }).catch(function (e) { guideBusy = false; if ($('#gMsg')) $('#gMsg').textContent = n + '번 홀에서 멈춤: ' + e.message + ' — 다시 누르면 이어서 합니다'; });
+    var list = todo.slice(), done = 0, step = function () {
+      if (!list.length) { guideBusy = false; guideTab = 'plan'; if (view === 'guide') guideScreen(); toast(done + '홀 자세한 공략을 만들었습니다'); return; }
+      var k = list.shift(); if ($('#gMsg')) $('#gMsg').textContent = k + '번 홀 쓰는 중… (' + (done + 1) + ' / ' + todo.length + ')';
+      makePlan(c, k).then(function () { done++; step(); }).catch(function (e) { guideBusy = false; if ($('#gMsg')) $('#gMsg').textContent = k + '번 홀에서 멈춤: ' + e.message + ' — 다시 누르면 이어서 합니다'; });
     };
     step();
   };

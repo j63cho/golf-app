@@ -42,6 +42,8 @@ function cmapHole(c, n) {
   var pl = S.plans && S.plans[c.id] && S.plans[c.id][n];
   var h = '<div class="row" style="justify-content:space-between"><b style="font-size:18px">' + n + '번 홀 · 파' + par + '</b><span class="num" style="font-size:20px;font-weight:800;color:var(--g)">' + (d ? d.c + '야드' : '') + '</span></div>';
   h += '<div class="muted" style="margin:2px 0 6px">' + (d && d.f != null ? '그린 앞 ' + d.f + ' · 뒤 ' + d.b + ' · ' : '') + (dl ? dl.side + '으로 꺾임' : '거의 곧음') + ' · 지도 자료의 티 기준</div>';
+  var hdx = typeof holeData === 'function' ? holeData(c, n) : null, spr = hdx && hdx.rows.filter(function (r) { return r.k === '특이점' || r.k === '도그렉'; });
+  if (spr && spr.length) h += '<div class="hdtab sm">' + spr.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + '</div>';
   if (hz.length) h += '<div class="hzrow" style="margin:0 0 6px">' + hz.map(function (z) { return '<span class="hzp ' + (z.t === 'w' ? 'w' : 'b') + '">' + (z.t === 'w' ? '물' : '벙커') + ' <small>' + z.side + '</small> 앞 <b class="num">' + z.f + '</b> · 넘기 <b class="num">' + z.b + '</b></span>'; }).join('') + '</div>';
   h += pl ? '<div class="plant" style="font-size:14px;margin:4px 0">' + esc(pl.t) + '</div>' : '<button class="btn sm full" id="cmPlan" style="margin:4px 0">🧠 이 홀 공략 만들기 (Claude)</button>';
   h += '<div class="grid g2" style="margin-top:6px"><button class="btn sm" id="cmAll">코스 전체</button><button class="btn sm" id="cmZoom">이 홀 크게</button></div>';

@@ -656,3 +656,33 @@ body.gsv .gst2{padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 8px}
 .pvw1 .grow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* v49b: 코스 전체 보기 위 띠의 오른쪽 이름이 ☰에 가리지 않게 */
 body.cmapv .fstop{right:60px}
+
+/* ---- v51 홀 자료표 · 공략집 한 화면 한 홀 ---- */
+.hdtab{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0}
+.hdr{display:grid;grid-template-columns:68px 1fr;gap:6px;padding:6px 10px;border-top:1px solid var(--line);font-size:15px;line-height:1.35;align-items:baseline}
+.hdr:first-child{border-top:0}
+.hdr>span{color:var(--mut,#667);font-size:13px;font-weight:700}
+.hdr>b{font-weight:600}
+.hdr.sp{background:#FFF6D6}.hdr.sp>span{color:#9A6B00}
+.hdr.w{background:#EAF4FF}
+.hdtab.sm .hdr{font-size:14px;padding:4px 9px}
+.hdnote{font-size:11px;color:var(--mut,#889);padding:4px 10px;border-top:1px solid var(--line)}
+.gdwrap{display:flex;flex-direction:column;gap:6px;padding-top:calc(env(safe-area-inset-top) + 4px)}
+.gdtop{display:flex;align-items:center;gap:8px;padding-right:60px;min-height:44px}
+.gdtop b{font-size:17px}
+.gdch{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.gdc{height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:15px;font-weight:700;padding:0}
+.gdc.ok{background:#E8F7EE;border-color:#9CD8B2}
+.gdc.on{background:var(--g,#1F7A4D);color:#fff;border-color:var(--g,#1F7A4D)}
+.gdhd{display:flex;align-items:center;gap:8px}
+.gdhd b{font-size:21px}.gdhd span{color:var(--mut,#667);font-size:15px}
+.gdtabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px}
+.gdtabs button{height:38px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;font-weight:700}
+.gdtabs button.on{background:#222;color:#fff;border-color:#222}
+.gdbody{min-height:200px}
+.pdet{font-size:15px;line-height:1.45}
+.pdh{font-weight:800;font-size:15.5px;margin-top:8px;color:var(--g,#1F7A4D)}
+.pdh:first-child{margin-top:2px}
+.pdl{margin-left:2px}
+.gdfoot{justify-content:space-between;margin-top:8px}
+.gdlast{font-size:15px;line-height:1.5;padding:4px 2px}

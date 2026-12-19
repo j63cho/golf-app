@@ -95,15 +95,28 @@ function holeFacts(c, n) {
 }
 function makePlan(c, n) {
   var f = holeFacts(c, n); if (!f) return Promise.reject(new Error('지도 자료에 이 홀이 없습니다'));
-  return loadRx().catch(function () {}).then(function () {
+  return Promise.all([loadRx().catch(function () {}), typeof holeDataReady === 'function' ? holeDataReady(c, n) : null]).then(function () {
+    var hd = typeof holeData === 'function' ? holeData(c, n) : null;
     var lv = rxLevel(), sys = BOOK + (typeof rxSystem === 'function' ? rxSystem('홀 공략 계획 ' + (parOf(c.id, n) === 3 ? '파3' : '티샷 도그렉 물 벙커')) : '') +
-      '\n\n[이번 일] 아래 홀 정보와 사용자 클럽 거리로 「이 홀 공략 메모」를 쓴다. 꼭 5줄, 줄마다 45자 안팎:\n① 티샷: 클럽과 겨냥(피할 쪽·보낼 곳, 야드)\n② 두 번째 샷: 남는 거리와 클럽 또는 레이업 자리\n③ 그린 주변: 주의할 것\n④ 목표: ' + lv + '타 깨기 기준 이 홀 목표 점수와 한마디\n⑤ 스윙 한마디: 이 홀의 어려움(위험 쪽·도그렉·오르막·바람)에 맞춘 셋업이나 구질 한 가지. 100·90타 깨기 단계면 구질을 바꾸기보다 겨냥을 옮기라고 쓴다(「구질 완전 정복」 원칙)\n홀 정보에 없는 것(나무·OB·경사·바람)은 지어내지 말 것. 거리는 야드. 머리말·출처 줄 없이 5줄만.';
+      '\n\n[이번 일] 아래 [홀 자료](앱이 지도로 계산한 숫자)와 내 클럽 거리로 이 홀 공략을 두 부분으로 쓴다.\n' +
+      '첫 부분(짧게, 라운드 중 한눈에 볼 것): 꼭 5줄, 줄마다 45자 안팎 — ① 티샷 ② 두 번째 샷 ③ 그린 ④ 목표(' + lv + '타 깨기 기준 목표 점수) ⑤ 스윙 한마디.\n' +
+      '그다음 줄에 --- 만 쓴다.\n' +
+      '둘째 부분(자세히, 집에서 읽을 것): 아래 다섯 제목을 그대로 쓰고 제목 밑에 1~3줄씩.\n' +
+      '■ 티샷 — 안전한 클럽과 공격하는 클럽 두 가지: 클럽마다 겨냥할 곳(피할 쪽), 떨어지는 거리, 그린까지 남는 거리\n' +
+      '■ 빗나갔을 때 — 왼쪽으로 갔을 때 / 오른쪽으로 갔을 때 다음 샷\n' +
+      '■ 두 번째 샷 — 남는 거리와 클럽, 레이업이면 그린까지 몇 야드를 남길 자리인지\n' +
+      '■ 그린 — 앞핀일 때 / 뒷핀일 때 노릴 곳, 놓치면 안 되는 쪽\n' +
+      '■ 점수 계획 · 스윙 한마디 — 목표 점수와 보기를 지키는 길, 이 홀에 맞춘 셋업이나 구질 한 가지(100·90타 깨기 단계면 구질보다 겨냥을 옮기라고)\n' +
+      '규칙: 거리는 [홀 자료]의 숫자를 그대로 쓰고, 줄마다 야드 숫자를 넣는다. 특이점(물·숲·높낮이·도그렉 모서리·그린 둘레)을 공략에 꼭 반영한다. 홀 자료에 없는 OB·경사·바람은 지어내지 않는다. 숲 표시가 없다고 나무가 없다고 쓰지 않는다. 머리말·출처 줄 없이.';
     var tp = typeof teePattern === 'function' ? teePattern() : null;
-    var msg = '[홀 정보]\n' + f + '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기' + (typeof myShape === 'function' && myShape() ? '\n[내 평소 구질] ' + shapeName(myShape()) : '') + (tp ? '\n[내 티샷 버릇] ' + tp.n + '번 중 ' + tp.side + ' 미스 ' + tp.pct + '%' : '') + (typeof histText === 'function' && histText(c.id, n) ? '\n[이 홀 지난 기록] ' + histText(c.id, n) + ' — 이 실수를 피하는 공략을 먼저' : '');
-    return askClaude([{ role: 'user', content: msg }], { system: sys, max_tokens: 400 });
+    var msg = '[홀 자료]\n' + c.name + ' ' + n + '번 홀, 파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' (핸디캡 ' + hcpOf(c.id, n) + ', 1이 가장 어려움)' : '') + '\n' + (hd ? hd.text : f) +
+      '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기' + (typeof myShape === 'function' && myShape() ? '\n[내 평소 구질] ' + shapeName(myShape()) : '') + (tp ? '\n[내 티샷 버릇] ' + tp.n + '번 중 ' + tp.side + ' 미스 ' + tp.pct + '%' : '') + (typeof histText === 'function' && histText(c.id, n) ? '\n[이 홀 지난 기록] ' + histText(c.id, n) + ' — 이 실수를 피하는 공략을 먼저' : '');
+    return askClaude([{ role: 'user', content: msg }], { system: sys, max_tokens: 1200 });
   }).then(function (t) {
+    var parts = t.trim().split(/\n\s*-{3,}\s*\n/), sh = parts[0].trim(), de = parts.length > 1 ? parts.slice(1).join('\n').trim() : '';
+    if (!de && /■/.test(sh)) { de = sh; sh = sh.split('\n').filter(function (x) { return x.trim() && !/^■/.test(x.trim()); }).slice(0, 5).join('\n'); }
     S.plans = S.plans || {}; S.plans[c.id] = S.plans[c.id] || {};
-    S.plans[c.id][n] = { t: t.trim(), at: Date.now(), lv: rxLevel() }; save();
+    S.plans[c.id][n] = { t: sh, d: de, at: Date.now(), lv: rxLevel() }; save();
     return S.plans[c.id][n];
   });
 }
