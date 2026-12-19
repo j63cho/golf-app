@@ -539,3 +539,9 @@ html.insafari body.gsv .sheet.open{bottom:calc(var(--bb) + 78px)}
 .rhint .rhm{justify-self:center;max-width:100%;min-width:0}
 .rhint .rhl,.rhint .rhr{font-size:15px}
 .g18 .gt{font-size:13px}
+/* 2026-12-19 목사님: 골프장 이름을 누르면 바로 바꾸기 */
+.rhint .rhc{display:flex;align-items:center;gap:6px;min-width:0;justify-self:center;max-width:100%}
+.rhint .rhmb{flex:none;width:40px;height:40px;border:2px solid var(--g);border-radius:10px;font-size:20px;text-align:center}
+.rhint .rhcn{display:flex;align-items:center;gap:5px;min-width:0;height:40px;border:2px solid var(--g);border-radius:10px;padding:0 6px;font-size:14px}
+.rhint .rhcn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#18201B}
+.rhint .rhcn small{flex:none;font-size:12px;font-weight:800;background:var(--g);color:#fff;border-radius:6px;padding:2px 5px}
