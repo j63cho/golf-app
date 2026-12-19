@@ -71,7 +71,7 @@ function unitWalk(node) {
 }
 if (window.MutationObserver) new MutationObserver(function (ms) { if (!UM()) return; ms.forEach(function (m) { if (m.type === 'characterData') unitWalk(m.target); else m.addedNodes.forEach(unitWalk); }); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 var toastT;
-function toast(m) { var t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = 'none'; }, 3200); }
+function toast(m) { var t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.style.display = 'block'; t.style.bottom = ''; if (document.body.classList.contains('playv')) { var pr = document.querySelector('.pvrow'); if (pr) t.style.bottom = (window.innerHeight - pr.getBoundingClientRect().top + 10) + 'px'; }  /* v55: 스코어 화면에서는 타수 줄 바로 위 빈 곳에 */ clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = 'none'; }, 3200); }
 function today() { var d = new Date(); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
 
 /* ---------- GPS ---------- */
