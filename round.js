@@ -255,6 +255,7 @@ function clubPick() {
 var warnAsked = {};
 function updatePlay() {
   if (!S.cur || view !== 'play' || !$('#pvC')) return;
+  var wb0 = $('#pvWarn') ? $('#pvWarn').innerHTML : '';  /* v56: 위 알림 줄이 생기거나 없어지면 화면 다시 맞춤 */
   var r = S.cur, n = r.hole, c = course(r.course), H = r.holes[n], x = playDist(), d = x.d;
   $('#pvF').textContent = d && d.f != null ? du(d.f) : '-';
   $('#pvC').textContent = x.pd != null ? du(x.pd) : '-';
@@ -288,6 +289,7 @@ function updatePlay() {
       }
     } else w.innerHTML = '';
   }
+  if ($('#pvWarn') && $('#pvWarn').innerHTML !== wb0) fitPlay();
 }
 
 /* ---------- 공략·처방 잇기 (2026-12-19 정리안) ---------- */
