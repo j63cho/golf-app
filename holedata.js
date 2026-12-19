@@ -105,15 +105,87 @@ function hdKeyPts(c, n) {
   var L = hdLine(o, gr), dr = hdDriver(), cor = hdCorner(L), land = dr ? Math.min(dr.d / YD, L.len - 30) : (cor ? cor.s : L.len / 2);
   return [L.pts[0], parOf(c.id, n) === 3 ? null : hdAt(L, land), gr.c].filter(Boolean);
 }
-function holeDataReady(c, n) { return hdElev(hdKeyPts(c, n)); }
-function hdElevSig(c, n) { return typeof ELEV === 'undefined' ? '' : hdKeyPts(c, n).map(function (p) { return ELEV[ekey(p)]; }).join(','); }
+/* USGS 정밀 높이(1m 레이저 측량, 미국): 티·떨어지는 곳·그린, 그린 앞·뒤·왼쪽·오른쪽 → 그린 기울기 */
+function epqs(p) {
+  return fetch('https://epqs.nationalmap.gov/v1/json?x=' + p[1].toFixed(6) + '&y=' + p[0].toFixed(6) + '&units=Feet&wkid=4326')
+    .then(function (r) { return r.json(); }).then(function (j) { var v = +j.value; return isFinite(v) && v > -1000 ? v : NaN; }).catch(function () { return NaN; });
+}
+function hdOff(org, east, north) { return [org[0] + north / 110540, org[1] + east / (Math.cos(org[0] * Math.PI / 180) * 111320)]; }
+function hdGreenPts(gr, L) {
+  var gd = hdGreenDim(gr, L); if (!gd) return null;
+  var a = hdAt(L, Math.max(0, L.len - 60)), org = gr.c, A = xy(a, org), l = Math.hypot(A[0], A[1]) || 1, ux = -A[0] / l, uy = -A[1] / l;
+  var ad = gd.dp / YD * 0.35, aw = gd.wd / YD * 0.35;
+  return { F: hdOff(org, -ux * ad, -uy * ad), B: hdOff(org, ux * ad, uy * ad), Lf: hdOff(org, -uy * aw, ux * aw), R: hdOff(org, uy * aw, -ux * aw), dfb: 2 * ad * 3.281, dlr: 2 * aw * 3.281 };
+}
+var hdBusy = {};
+function hdUsgs(c, n) {
+  S.gsl = S.gsl || {}; S.gsl[c.id] = S.gsl[c.id] || {};
+  if (S.gsl[c.id][n] || hdBusy[c.id + n]) return Promise.resolve();
+  var o = S.osm[c.id] && S.osm[c.id].holes[n], gr = greenOf(c.id, n); if (!o || !o.line || !gr) return Promise.resolve();
+  var L = hdLine(o, gr), kp = hdKeyPts(c, n), gp = hdGreenPts(gr, L), pts = kp.slice(); if (gp) pts = pts.concat([gp.F, gp.B, gp.Lf, gp.R]);
+  hdBusy[c.id + n] = 1;
+  return Promise.all(pts.map(epqs)).then(function (v) {
+    delete hdBusy[c.id + n];
+    if (v.slice(0, kp.length).some(isNaN)) return;                       /* 미국 밖이거나 자료 없음 */
+    var r = { el: v.slice(0, kp.length).map(function (x) { return Math.round(x * 10) / 10; }), at: Date.now() };
+    if (gp) { var g = v.slice(kp.length); if (!g.some(isNaN)) { r.fb = Math.round((g[1] - g[0]) * 10) / 10; r.lr = Math.round((g[3] - g[2]) * 10) / 10; r.dfb = Math.round(gp.dfb); r.dlr = Math.round(gp.dlr); } }
+    S.gsl[c.id][n] = r; save();
+  });
+}
+function holeDataReady(c, n) { return Promise.all([hdElev(hdKeyPts(c, n)), hdUsgs(c, n)]); }
+function hdElevSig(c, n) { var g = S.gsl && S.gsl[c.id] && S.gsl[c.id][n]; return (g ? 'u' + g.at : '') + (typeof ELEV === 'undefined' ? '' : hdKeyPts(c, n).map(function (p) { return ELEV[ekey(p)]; }).join(',')); }
+function gslText(g) {
+  if (!g || g.fb == null) return null;
+  var t = [], pc = function (d, dist) { return dist ? Math.round(Math.abs(d) / dist * 1000) / 10 : 0; };
+  if (Math.abs(g.fb) >= 0.3) t.push((g.fb > 0 ? '뒤가 ' : '앞이 ') + Math.abs(g.fb).toFixed(1) + '피트 높음'); 
+  if (Math.abs(g.lr) >= 0.3) t.push((g.lr > 0 ? '오른쪽이 ' : '왼쪽이 ') + Math.abs(g.lr).toFixed(1) + '피트 높음');
+  var ai = '그린 기울기(USGS 1m 레이저 측량, 그린 안 앞·뒤 ' + g.dfb + '피트, 좌·우 ' + g.dlr + '피트 사이): 뒤-앞 ' + (g.fb >= 0 ? '+' : '') + g.fb + '피트(약 ' + pc(g.fb, g.dfb) + '%), 오른쪽-왼쪽 ' + (g.lr >= 0 ? '+' : '') + g.lr + '피트(약 ' + pc(g.lr, g.dlr) + '%)';
+  if (!t.length) return { v: '거의 평평', ai: ai + ' — 거의 평평' };
+  var low = [g.fb >= 0.3 ? '앞' : (g.fb <= -0.3 ? '뒤' : ''), g.lr >= 0.3 ? '왼쪽' : (g.lr <= -0.3 ? '오른쪽' : '')].filter(Boolean).join('·');
+  return { v: t.join(' · '), ai: ai + ' — 낮은 쪽: ' + low + ' (핀보다 낮은 쪽에 두면 오르막 퍼트)' };
+}
+
+/* ---------- 내가 아는 것(목사님 메모): 지도에 없는 물·OB·숲·높낮이·그린 경사 ---------- */
+var HN_KIND = [['w', '물'], ['ob', 'OB'], ['tr', '숲'], ['b', '벙커'], ['up', '오르막'], ['dn', '내리막'], ['g', '그린']];
+var HN_SIDE = ['왼쪽', '오른쪽', '가로질러', '가운데'];
+var HN_GREEN = ['뒤가 높음', '앞이 높음', '왼쪽이 높음', '오른쪽이 높음', '2단 그린', '빠름', '느림', '작음'];
+function hnOf(cid, n) { return (S.hnotes && S.hnotes[cid] && S.hnotes[cid][n]) || null; }
+function hnKind(k) { for (var i = 0; i < HN_KIND.length; i++) if (HN_KIND[i][0] === k) return HN_KIND[i][1]; return k; }
+function hnText(it) { return hnKind(it.k) + (it.s ? ' ' + it.s : '') + (it.f != null ? ' ' + du(it.f) + (it.b != null ? '~' + du(it.b) : '') : ''); }
+function canPlan(c, n) { var m = hnOf(c.id, n); return !!holeFacts(c, n) || !!(m && m.len); }
+/* 그린 크기: 들어오는 쪽에서 본 깊이(앞~뒤)와 폭 */
+function hdGreenDim(gr, L) {
+  if (!gr || !gr.poly || gr.poly.length < 3) return null;
+  var a = hdAt(L, Math.max(0, L.len - 60)), org = gr.c, A = xy(a, org), l = Math.hypot(A[0], A[1]) || 1, ux = -A[0] / l, uy = -A[1] / l, al = [], la = [];
+  gr.poly.forEach(function (q) { var P = xy(q, org); al.push(P[0] * ux + P[1] * uy); la.push(-P[0] * uy + P[1] * ux); });
+  var dp = Math.round((Math.max.apply(null, al) - Math.min.apply(null, al)) * YD), wd = Math.round((Math.max.apply(null, la) - Math.min.apply(null, la)) * YD);
+  var shape = dp > wd * 1.3 ? '앞뒤로 긴 그린' : (wd > dp * 1.3 ? '옆으로 넓은 그린' : '둥근 편');
+  return { dp: dp, wd: wd, shape: shape, size: dp < 22 ? '작은 그린' : (dp > 38 ? '큰 그린' : '') };
+}
+function hdPutt(c, n) {
+  if (typeof holeHist !== 'function') return null;
+  var h = holeHist(c.id, n, S.cur && S.cur.id); if (!h.n) return null;
+  return { n: h.n, avg: Math.round(h.putts / h.n * 10) / 10, p3: h.p3 };
+}
+/* 지도 자료가 없는 홀: 목사님이 적은 길이와 메모만으로 */
+function memoData(c, n, m) {
+  var rows = [], ai = [], par = parOf(c.id, n);
+  if (m.len) { rows.push({ k: '그린까지', v: du(m.len) + (UM() ? '미터' : '야드') + ' (내가 적은 길이)' }); ai.push('지도 자료 없음. 홀 길이(목사님이 적음) ' + m.len + '야드, 파' + par); }
+  var its = m.items || [];
+  if (its.length) { rows.push({ k: '내 메모', v: its.map(hnText).join(' · '), t: 'sp' }); ai.push('목사님이 직접 적은 특이점(가장 믿을 만함, 거리는 티에서 야드): ' + its.map(function (it) { return hnKind(it.k) + (it.s ? ' ' + it.s : '') + (it.f != null ? ' ' + it.f + (it.b != null ? '~' + it.b : '') + '야드' : ''); }).join(', ')); }
+  var pt = hdPutt(c, n);
+  if (pt) { rows.push({ k: '지난 퍼트', v: '평균 ' + pt.avg + (pt.p3 ? ' · 3퍼트 ' + pt.p3 + '번' : '') }); ai.push('이 홀 지난 ' + pt.n + '번 평균 퍼트 ' + pt.avg + (pt.p3 ? ', 3퍼트 ' + pt.p3 + '번' : '')); }
+  if (!rows.length) return null;
+  return { rows: rows, text: ai.join('\n'), par: par, tot: m.len || null, cor: null, hz: [], memoOnly: true };
+}
 
 /* 홀 자료: 화면 줄과 Claude에게 넘길 글 */
 function holeData(c, n) {
-  var o = S.osm[c.id] && S.osm[c.id].holes[n], gr = greenOf(c.id, n);
-  if (!o || !o.line || !gr) return null;
+  var o = S.osm[c.id] && S.osm[c.id].holes[n], gr = greenOf(c.id, n), hn = hnOf(c.id, n);
+  if (!o || !o.line || !gr) return hn ? memoData(c, n, hn) : null;
   var L = hdLine(o, gr), tee = L.pts[0], d = greenDist(gr, tee), par = parOf(c.id, n), cor = par === 3 ? null : hdCorner(L);
-  var hz = hdHazards(o, L), fw = hz.filter(function (h) { return !h.green; }), gz = hz.filter(function (h) { return h.green; });
+  var mh = (hn && hn.items || []).filter(function (it) { return it.f != null && /^(w|ob|b|tr)$/.test(it.k); }).map(function (it) { return { t: it.k, f: it.f, b: it.b != null ? it.b : it.f + 15, side: it.s || '가운데', off: 0, mine: 1 }; });
+  var hz = hdHazards(o, L).concat(mh).sort(function (a, b) { return a.f - b.f; }), fw = hz.filter(function (h) { return !h.green; }), gz = hz.filter(function (h) { return h.green; });
   var rows = [], ai = [];
   var tot = d.c;
   rows.push({ k: '그린까지', v: d.f != null ? '앞 ' + d.f + ' · 가운데 ' + tot + ' · 뒤 ' + d.b : tot + '야드' });
@@ -122,8 +194,20 @@ function holeData(c, n) {
     rows.push({ k: '도그렉', v: cor.side + ' ' + cor.ang + '° · 모서리까지 ' + cor.yd + ' · 모서리→그린 ' + cor.toG });
     ai.push('도그렉: ' + cor.side + '으로 ' + cor.ang + '도 꺾임, 티에서 모서리(꺾이는 곳)까지 ' + cor.yd + '야드, 모서리에서 그린 가운데까지 ' + cor.toG + '야드');
   } else if (par !== 3) { rows.push({ k: '모양', v: '거의 곧은 홀' }); ai.push('홀은 거의 곧음'); }
-  var hzt = function (h) { return (h.t === 'w' ? '물' : '벙커') + ' ' + h.side + ' 앞 ' + h.f + ' · 넘기 ' + h.b; };
-  fw.slice(0, 4).forEach(function (h) { rows.push({ k: h.t === 'w' ? '물' : '벙커', v: h.side + ' · 앞 ' + h.f + ' · 넘기 ' + h.b, t: h.t }); });
+  var hzn = function (t) { return { w: '물', b: '벙커', ob: 'OB', tr: '숲' }[t] || '벙커'; };
+  var hzt = function (h) { return hzn(h.t) + ' ' + h.side + ' 앞 ' + h.f + ' · 넘기 ' + h.b + (h.mine ? '(내 메모)' : ''); };
+  fw.filter(function (h) { return !h.mine; }).slice(0, 4).forEach(function (h) { rows.push({ k: hzn(h.t), v: h.side + ' · 앞 ' + h.f + ' · 넘기 ' + h.b, t: h.t }); });
+  if (hn && hn.items && hn.items.length) rows.push({ k: '내 메모', v: hn.items.map(hnText).join(' · ') });
+  var gd = hdGreenDim(gr, L), gml = (hn && hn.items || []).filter(function (it) { return it.k === 'g'; }).map(function (it) { return it.s; });
+  if (gd || gml.length) {
+    rows.push({ k: '그린', v: (gd ? '깊이 ' + du(gd.dp) + ' · 폭 ' + du(gd.wd) + ' · ' + (gd.size ? gd.size + ', ' : '') + gd.shape : '') + (gml.length ? (gd ? ' · ' : '') + gml.join(' · ') : '') });
+    ai.push('그린: ' + (gd ? '깊이(앞~뒤) ' + gd.dp + '야드, 폭 ' + gd.wd + '야드, ' + (gd.size ? gd.size + ', ' : '') + gd.shape : '') + (gml.length ? (gd ? ', ' : '') + '목사님이 적은 그린: ' + gml.join(', ') : ''));
+  }
+  var gs0 = gslText(S.gsl && S.gsl[c.id] && S.gsl[c.id][n]);
+  if (gs0) { rows.push({ k: '그린 경사', v: gs0.v }); ai.push(gs0.ai); }
+  var pt = hdPutt(c, n);
+  if (pt) { rows.push({ k: '지난 퍼트', v: '평균 ' + pt.avg + (pt.p3 ? ' · 3퍼트 ' + pt.p3 + '번' : '') }); ai.push('이 홀 지난 ' + pt.n + '번 평균 퍼트 ' + pt.avg + (pt.p3 ? ', 3퍼트 ' + pt.p3 + '번' : '')); }
+  if (hn && hn.items && hn.items.length) ai.push('목사님이 직접 적은 특이점(지도 자료보다 먼저 믿을 것, 거리는 티에서 야드): ' + hn.items.map(function (it) { return hnKind(it.k) + (it.s ? ' ' + it.s : '') + (it.f != null ? ' ' + it.f + (it.b != null ? '~' + it.b : '') + '야드' : ''); }).join(', '));
   if (gz.length) rows.push({ k: '그린 둘레', v: gz.slice(0, 3).map(function (h) { return (h.t === 'w' ? '물 ' : '벙커 ') + h.side; }).join(' · '), t: 'b' });
   ai.push(fw.length ? '가는 길의 위험(티에서 홀 선을 따라 잰 거리, 앞=닿는 거리, 넘기=넘는 거리): ' + fw.slice(0, 5).map(hzt).join(', ') : '가는 길(페어웨이)에 지도 자료상 벙커·물 없음');
   ai.push(gz.length ? '그린 둘레: ' + gz.map(function (h) { return (h.t === 'w' ? '물 ' : '벙커 ') + h.side + '(앞 ' + h.f + ')'; }).join(', ') : '그린 둘레에 지도 자료상 벙커·물 없음');
@@ -162,20 +246,20 @@ function holeData(c, n) {
     } else { rows.push({ k: '드라이버', v: '거리표에 드라이버 거리를 넣으면 떨어지는 곳이 나옵니다' }); }
   }
   /* 특이점: 물 · 높낮이 · 숲 · 그린 둘레 */
-  var sp = [], spAi = [];
+  var sp = (hn && hn.items || []).filter(function (it) { return it.k !== 'g'; }).map(function (it) { return '✏️' + hnText(it); }), spAi = [];
   hz.filter(function (h) { return h.t === 'w'; }).forEach(function (h) { sp.push('물 ' + h.side + ' ' + h.f + '~' + h.b); });
-  var kp = hdKeyPts(c, n), ev = typeof ELEV !== 'undefined' ? kp.map(function (p) { return ELEV[ekey(p)]; }) : [];
+  var kp = hdKeyPts(c, n), gsl = S.gsl && S.gsl[c.id] && S.gsl[c.id][n], ev = gsl && gsl.el && gsl.el.length === kp.length ? gsl.el.map(function (f) { return f / 3.281; }) : (typeof ELEV !== 'undefined' ? kp.map(function (p) { return ELEV[ekey(p)]; }) : []);
   if (ev.length === kp.length && ev.every(function (e) { return e != null; })) {
     var ft = function (a, b) { return Math.round((b - a) * 3.281); }, ud = function (f) { return (f > 0 ? '오르막 ' : '내리막 ') + Math.abs(f) + '피트'; };
     if (kp.length === 3) {
       var f1 = ft(ev[0], ev[1]), f2 = ft(ev[1], ev[2]);
       sp.push(Math.abs(f1) >= 8 ? '티샷 ' + ud(f1) : '티샷 평지');
       sp.push(Math.abs(f2) >= 8 ? '그린 쪽 ' + ud(f2) : '그린 쪽 평지');
-      spAi.push('높낮이(대략, 90m 격자 고도): 티→드라이버 떨어지는 곳 ' + (f1 >= 0 ? '+' : '') + f1 + '피트, 그곳→그린 ' + (f2 >= 0 ? '+' : '') + f2 + '피트 (10피트 오르막이면 한 클럽쯤 길게)');
+      spAi.push('높낮이(' + (gsl ? 'USGS 1m 측량' : '대략, 90m 격자 고도') + '): 티→드라이버 떨어지는 곳 ' + (f1 >= 0 ? '+' : '') + f1 + '피트, 그곳→그린 ' + (f2 >= 0 ? '+' : '') + f2 + '피트 (10피트 오르막이면 한 클럽쯤 길게)');
     } else {
       var f3 = ft(ev[0], ev[1]);
       sp.push(Math.abs(f3) >= 8 ? '그린 ' + ud(f3) : '평지');
-      spAi.push('높낮이(대략): 티→그린 ' + (f3 >= 0 ? '+' : '') + f3 + '피트');
+      spAi.push('높낮이(' + (gsl ? 'USGS 1m 측량' : '대략') + '): 티→그린 ' + (f3 >= 0 ? '+' : '') + f3 + '피트');
     }
   }
   var trs = hdTrees(o, L);
@@ -183,13 +267,42 @@ function holeData(c, n) {
   if (trs.length) spAi.push('나무 숲(지도 자료, 홀 선에서 40m 안): ' + trs.map(function (t) { return t.side + ' ' + t.f + '~' + t.b + '야드'; }).join(', '));
   else spAi.push('지도 자료에 홀 가까이 숲 표시 없음(없다는 뜻은 아님)');
   if (gz.length) sp.push('그린 ' + gz.map(function (h) { return h.side + ' ' + (h.t === 'w' ? '물' : '벙커'); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join('·'));
-  var ord = { '그린까지': 1, '도그렉': 2, '모양': 2, '티샷': 3, '드라이버': 3, '끊어 가기': 4 };
+  var ord = { '그린까지': 1, '도그렉': 2, '모양': 2, '티샷': 3, '드라이버': 3, '끊어 가기': 4, '그린': 4.5, '그린 경사': 4.6, '내 메모': 4.8, '지난 퍼트': 9 };
   rows = rows.map(function (r, i) { return [r, i]; }).sort(function (a, b) { return ((ord[a[0].k] || 5) - (ord[b[0].k] || 5)) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
   rows.unshift({ k: '특이점', v: sp.length ? sp.join(' · ') : '지도 자료상 물·숲 없음', t: 'sp' });
   ai = ai.concat(spAi);
   return { rows: rows, text: ai.join('\n'), par: par, tot: tot, cor: cor, hz: hz };
 }
-function holeDataHtml(c, n, small) {
-  var hd = holeData(c, n); if (!hd) return '';
-  return '<div class="hdtab' + (small ? ' sm' : '') + '">' + hd.rows.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + '<div class="hdnote">지도 자료의 티 기준(실제 티와 다를 수 있음)</div></div>';
+function holeDataHtml(c, n, small, edit) {
+  var hd = holeData(c, n), eb = edit ? '<button class="hdedit" data-hn="1">✏️ 내가 아는 것 적기 <small>물·OB·숲·그린 경사' + (hd ? '' : '·홀 길이') + '</small></button>' : '';
+  if (!hd) return eb ? '<div class="hdtab">' + eb + '</div>' : '';
+  return '<div class="hdtab' + (small ? ' sm' : '') + '">' + hd.rows.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + (hd.memoOnly ? '' : '<div class="hdnote">지도 자료의 티 기준(실제 티와 다를 수 있음)</div>') + eb + '</div>';
+}
+/* 내가 아는 것 적기 창 */
+var hnSt = { k: 'w', s: '가로질러' };
+function hnSheet(c, n, after) {
+  S.hnotes = S.hnotes || {}; S.hnotes[c.id] = S.hnotes[c.id] || {}; var m = S.hnotes[c.id][n] = S.hnotes[c.id][n] || { items: [] }; m.items = m.items || [];
+  var noMap = !holeFacts(c, n), isG = hnSt.k === 'g', u = UM() ? '미터' : '야드';
+  if (isG && HN_GREEN.indexOf(hnSt.s) < 0) hnSt.s = HN_GREEN[0]; if (!isG && HN_SIDE.indexOf(hnSt.s) < 0) hnSt.s = HN_SIDE[0];
+  var chip = function (v, on, attr, lab) { return '<button class="hnc' + (on ? ' on' : '') + '" ' + attr + '="' + esc(v) + '">' + esc(lab || v) + '</button>'; };
+  var x = '<div class="menuov" id="hnOv"><div class="menupan hnp"><div class="row" style="justify-content:space-between"><b style="font-size:19px">' + n + '번 홀 · 내가 아는 것</b><button class="btn sm" id="hnX">다 됐어요</button></div>';
+  if (noMap) x += '<div class="hnl">홀 길이 <small>(지도 자료가 없어 공략에 필요)</small></div><div class="hnrow"><input id="hnLen" class="sinput" type="number" inputmode="numeric" placeholder="예: 380" value="' + (m.len ? du(m.len) : '') + '"><span>' + u + '</span></div>';
+  x += '<div class="hnl">무엇</div><div class="hng k">' + HN_KIND.map(function (k) { return chip(k[0], hnSt.k === k[0], 'data-hk', k[1]); }).join('') + '</div>';
+  x += '<div class="hnl">' + (isG ? '그린' : '어느 쪽') + '</div><div class="hng">' + (isG ? HN_GREEN : HN_SIDE).map(function (v) { return chip(v, hnSt.s === v, 'data-hs'); }).join('') + '</div>';
+  if (!isG) x += '<div class="hnl">티에서 거리 <small>(모르면 비워 두세요)</small></div><div class="hnrow"><input id="hnF" class="sinput" type="number" inputmode="numeric" placeholder="부터"><span>~</span><input id="hnB" class="sinput" type="number" inputmode="numeric" placeholder="까지"><span>' + u + '</span></div>';
+  x += '<button class="btn pri full" id="hnAdd" style="margin-top:8px">＋ 적기</button>';
+  x += '<div class="hnlist">' + (m.items.length ? m.items.map(function (it, i) { return '<div class="hni"><span>' + esc(hnText(it)) + '</span><button data-hdel="' + i + '" aria-label="지우기">✕</button></div>'; }).join('') : '<div class="muted" style="font-size:13px">아직 적은 것이 없습니다.</div>') + '</div></div></div>';
+  var old = $('#hnOv'); if (old) old.remove();
+  document.body.insertAdjacentHTML('beforeend', x);
+  var keepLen = function () { var e = $('#hnLen'); if (e) { var v = parseInt(e.value, 10); m.len = v > 40 && v < 800 ? fromU(v) : null; } };
+  var redraw = function () { keepLen(); save(); hnSheet(c, n, after); };
+  document.querySelectorAll('[data-hk]').forEach(function (b) { b.onclick = function () { hnSt.k = b.dataset.hk; redraw(); }; });
+  document.querySelectorAll('[data-hs]').forEach(function (b) { b.onclick = function () { hnSt.s = b.dataset.hs; redraw(); }; });
+  document.querySelectorAll('[data-hdel]').forEach(function (b) { b.onclick = function () { m.items.splice(+b.dataset.hdel, 1); redraw(); }; });
+  $('#hnAdd').onclick = function () {
+    var f = $('#hnF') ? parseInt($('#hnF').value, 10) : NaN, bb = $('#hnB') ? parseInt($('#hnB').value, 10) : NaN, it = { k: hnSt.k, s: hnSt.s };
+    if (!isNaN(f)) it.f = fromU(f); if (!isNaN(bb)) it.b = fromU(bb); if (it.f != null && it.b != null && it.b < it.f) { var t = it.f; it.f = it.b; it.b = t; }
+    m.items.push(it); toast('적었습니다: ' + hnText(it)); redraw();
+  };
+  $('#hnX').onclick = function () { keepLen(); save(); var o2 = $('#hnOv'); if (o2) o2.remove(); var pl = S.plans && S.plans[c.id] && S.plans[c.id][n]; if (pl && m.items.length) toast('공략에 넣으려면 「이 홀 다시 만들기」를 누르세요'); if (after) after(); };
 }

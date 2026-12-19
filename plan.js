@@ -94,7 +94,7 @@ function holeFacts(c, n) {
   return t.join('\n');
 }
 function makePlan(c, n) {
-  var f = holeFacts(c, n); if (!f) return Promise.reject(new Error('지도 자료에 이 홀이 없습니다'));
+  var f = holeFacts(c, n) || (typeof canPlan === 'function' && canPlan(c, n) ? '지도 자료 없음' : null); if (!f) return Promise.reject(new Error('지도 자료에 이 홀이 없습니다 — 「내가 아는 것 적기」에 홀 길이를 적어 주세요'));
   return Promise.all([loadRx().catch(function () {}), typeof holeDataReady === 'function' ? holeDataReady(c, n) : null]).then(function () {
     var hd = typeof holeData === 'function' ? holeData(c, n) : null;
     var lv = rxLevel(), sys = BOOK + (typeof rxSystem === 'function' ? rxSystem('홀 공략 계획 ' + (parOf(c.id, n) === 3 ? '파3' : '티샷 도그렉 물 벙커')) : '') +
@@ -105,9 +105,10 @@ function makePlan(c, n) {
       '■ 티샷 (4줄) — 안전한 클럽 한 줄, 공격하는 클럽 한 줄(클럽마다 겨냥할 목표물·떨어지는 거리·그린까지 남는 거리), 피할 쪽과 그 까닭 한 줄, 이 홀에서 고를 클럽과 까닭 한 줄\n' +
       '■ 빗나갔을 때 (2줄) — 왼쪽으로 갔을 때 / 오른쪽으로 갔을 때 다음 샷(어디로 꺼내 몇 야드를 남길지)\n' +
       '■ 두 번째 샷 (3줄) — 페어웨이에서 남는 거리와 클럽, 겨냥할 곳(그린의 어느 쪽), 레이업이면 그린까지 몇 야드를 남길 자리인지\n' +
-      '■ 그린 (3줄) — 앞핀일 때 / 뒷핀일 때 노릴 곳, 놓치면 안 되는 쪽과 놓쳤을 때 어프로치\n' +
+      '■ 그린 (3줄) — 앞핀일 때 / 뒷핀일 때 노릴 곳(그린 깊이·폭을 써서), 그린 경사가 있으면 오르막 퍼트가 남는 쪽, 놓치면 안 되는 쪽과 놓쳤을 때 어프로치\n' +
       '■ 점수 계획 (2줄) — 목표 점수와 보기를 지키는 길, 더블보기가 나오는 길과 막는 법\n' +
       '■ 스윙 한마디 (1줄) — 이 홀에 맞춘 셋업이나 구질 한 가지(100·90타 깨기 단계면 구질보다 겨냥을 옮기라고)\n' +
+      '목사님이 직접 적은 특이점이 있으면 지도 자료보다 먼저 믿고 공략에 꼭 넣는다.\n' +
       '규칙: 거리는 [홀 자료]의 숫자를 그대로 쓰고, 줄마다 야드 숫자를 넣는다. 특이점(물·숲·높낮이·도그렉 모서리·그린 둘레)을 공략에 꼭 반영한다. 홀 자료에 없는 OB·경사·바람은 지어내지 않는다. 숲 표시가 없다고 나무가 없다고 쓰지 않는다. 머리말·출처 줄 없이.';
     var tp = typeof teePattern === 'function' ? teePattern() : null;
     var msg = '[홀 자료]\n' + c.name + ' ' + n + '번 홀, 파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' (핸디캡 ' + hcpOf(c.id, n) + ', 1이 가장 어려움)' : '') + '\n' + (hd ? hd.text : f) +
