@@ -222,7 +222,9 @@ function playScreen() {
 function fitPlay() {
   var pv = document.querySelector('.pv'); if (!pv) return;
   pv.classList.remove('f1', 'f2', 'f3');
-  ['f1', 'f2', 'f3'].some(function (k) { if (pv.scrollHeight <= pv.clientHeight + 1) return true; pv.classList.add(k); return false; });
+  var dist = pv.querySelector('.pvdist');
+  var ok = function () { return pv.scrollHeight <= pv.clientHeight + 1 && (!dist || dist.scrollHeight <= dist.clientHeight + 2); };
+  ['f1', 'f2', 'f3'].some(function (k) { if (ok()) return true; pv.classList.add(k); return false; });
 }
 window.addEventListener('resize', function () { if (view === 'play') fitPlay(); });
 function writeHole(H, n, c, D, par) {

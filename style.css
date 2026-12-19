@@ -436,3 +436,4 @@ body:not(.playv):not(.gsv) #app{padding-bottom:40px}
 .sdit small{font-size:14px}
 .tip{font-size:15px}
 .sheet .muted{font-size:14px}
+.pvdist{overflow:hidden}
