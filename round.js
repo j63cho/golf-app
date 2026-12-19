@@ -91,9 +91,10 @@ function pickCourseSheet(r, after) {
     '</div></div>';
   document.body.insertAdjacentHTML('beforeend', h);
   acPickFor = { r: r, after: after };
-  $('#cpByName').onclick = function () { if (typeof acSearch === 'function') acSearch(); };
-  $('#acQ').onkeydown = function (e) { if (e.key === 'Enter') acSearch(); };
-  $('#cpByCity').onclick = function () { var q = $('#acQ'); if (!$('#acCity')) { var c0 = document.createElement('input'); c0.id = 'acCity'; c0.type = 'hidden'; q.parentNode.appendChild(c0); } $('#acCity').value = q.value; if (typeof acCity === 'function') acCity(); };
+  var srch = function () { var pn = $('#cpOv .cpk'); if (pn) { pn.classList.add('srch'); pn.scrollTop = 0; } };   /* 찾으면 위 목록은 접고 찾은 곳을 바로 보이게 */
+  $('#cpByName').onclick = function () { srch(); if (typeof acSearch === 'function') acSearch(); };
+  $('#acQ').onkeydown = function (e) { if (e.key === 'Enter') { srch(); acSearch(); } };
+  $('#cpByCity').onclick = function () { var q = $('#acQ'); if (!$('#acCity')) { var c0 = document.createElement('input'); c0.id = 'acCity'; c0.type = 'hidden'; q.parentNode.appendChild(c0); } $('#acCity').value = q.value; srch(); if (typeof acCity === 'function') acCity(); };
   var close = function () { var o = $('#cpOv'); if (o) o.remove(); acPickFor = null; };
   $('#cpX').onclick = close; $('#cpOv').onclick = function (e) { if (e.target.id === 'cpOv') close(); };
   document.querySelectorAll('[data-cp]').forEach(function (b) {
