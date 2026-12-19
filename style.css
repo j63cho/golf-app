@@ -535,3 +535,7 @@ body.gsv .gsbar button.pri b{font-size:clamp(19px,6vw,23px)}body.gsv .gsbar butt
 body.gsv .gsbar button:disabled{opacity:.3}
 body.gsv .sheet.open{bottom:calc(var(--bb) + 78px)}
 html.insafari body.gsv .sheet.open{bottom:calc(var(--bb) + 78px)}
+.rhint{grid-template-columns:auto minmax(0,1fr) auto}
+.rhint .rhm{justify-self:center;max-width:100%;min-width:0}
+.rhint .rhl,.rhint .rhr{font-size:15px}
+.g18 .gt{font-size:13px}
