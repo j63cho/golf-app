@@ -134,24 +134,35 @@ function pdScore(H, D, par) {   /* 타수: 직접 고친 값 → 기록한 샷+�
   return par;
 }
 function scoreCls(s, par) { var d = s - par; return d <= -1 ? 'b' : d === 0 ? 'p' : d === 1 ? 'o' : d === 2 ? 'd' : 't'; }
-function playGrid(r, c) {
+/* 18홀 스코어표 (2026-12-19 목사님: 18홀 전부, 줄 맞춤) — 홀·파·타수(·퍼트) */
+function playGrid(r, c, putts) {
   var out = '';
   [[1, 9], [10, 18]].forEach(function (rg) {
     if (rg[0] > c.holes) return;
-    var last = Math.min(rg[1], c.holes), tp = 0, ts = 0, any = false, hd = '', sc = '';
+    var last = Math.min(rg[1], c.holes), tp = 0, ts = 0, tt = 0, any = false, anyP = false;
+    var hd = '<div class="gk hd">홀</div>', pr = '<div class="gk">파</div>', sc = '<div class="gk">타수</div>', pt = '<div class="gk">퍼트</div>';
     for (var n = rg[0]; n <= last; n++) {
       var H = r.holes[n] || {}, p = H.done && H.par ? H.par : parOf(c.id, n); tp += p;
       var cur = n === r.hole ? ' cur' : '';
-      hd += '<button class="pvh' + cur + '" data-gh="' + n + '"><b>' + n + '</b><i>' + p + '</i></button>';
+      hd += '<button class="gc hd' + cur + '" data-gh="' + n + '">' + n + '</button>';
+      pr += '<button class="gc' + cur + '" data-gh="' + n + '">' + p + '</button>';
       if (H.done) { ts += H.score; any = true; }
-      sc += '<button class="pvs' + cur + (H.done ? ' ' + scoreCls(H.score, p) : '') + '" data-gh="' + n + '">' + (H.done ? H.score : '') + '</button>';
+      sc += '<button class="gc' + cur + '" data-gh="' + n + '">' + (H.done ? '<span class="sb ' + scoreCls(H.score, p) + '">' + H.score + '</span>' : '') + '</button>';
+      if (H.done && H.putts != null) { tt += H.putts; anyP = true; }
+      pt += '<button class="gc' + cur + '" data-gh="' + n + '">' + (H.done && H.putts != null ? H.putts : '') + '</button>';
     }
     var lab = c.holes <= 9 ? '합' : rg[0] === 1 ? 'OUT' : 'IN';
-    hd += '<div class="pvh tot"><b>' + lab + '</b><i>' + tp + '</i></div>';
-    sc += '<div class="pvs tot">' + (any ? ts : '') + '</div>';
-    out += '<div class="pvgrid' + (r.hole >= rg[0] && r.hole <= last ? ' cur9' : '') + '" style="grid-template-columns:repeat(' + (last - rg[0] + 1) + ',minmax(0,1fr)) 1.35fr">' + hd + sc + '</div>';
+    hd += '<div class="gc hd gt">' + lab + '</div>'; pr += '<div class="gc gt">' + tp + '</div>'; sc += '<div class="gc gt">' + (any ? ts : '') + '</div>'; pt += '<div class="gc gt">' + (anyP ? tt : '') + '</div>';
+    out += '<div class="g18" style="grid-template-columns:var(--gk) repeat(' + (last - rg[0] + 1) + ',minmax(0,1fr)) var(--gt)">' + hd + pr + sc + (putts ? pt : '') + '</div>';
   });
   return out;
+}
+/* 화면 위 작은 줄: 양쪽 끝에 밀면 나오는 화면 이름, 가운데 메뉴 (2026-12-19 목사님: 아래 떠 있는 줄 없애고 밀기로) */
+function rhint(v) {
+  var i = ROUNDV.indexOf(v), L = ROUNDV[i - 1], R = ROUNDV[i + 1], c = S.cur ? course(S.cur.course) : null;
+  return '<div class="rhint"><button class="rhl" ' + (L ? 'data-rv="' + L + '">◀ ' + ROUNDN[ROUNDV.indexOf(L)] : 'disabled>') + '</button>' +
+    '<button class="rhm" data-rmenu="1"><b>☰</b><span>' + (c ? esc(c.name) : '메뉴') + '</span></button>' +
+    '<button class="rhr" ' + (R ? 'data-rv="' + R + '">' + ROUNDN[ROUNDV.indexOf(R)] + ' ▶' : 'disabled>') + '</button></div>';
 }
 function playDist() {   /* 지금 거리: 앞·핀·뒤 (코스 밖이면 티에서) */
   var r = S.cur, n = r.hole, c = course(r.course), H = r.holes[n], gr = greenOf(c.id, n), p = here();
@@ -167,31 +178,22 @@ function playScreen() {
   var r = S.cur, n = r.hole, c = course(r.course), H = r.holes[n], par = H.done && H.par ? H.par : parOf(c.id, n);
   var D = pdOf(H, n, par), score = pdScore(H, D, par), tot = totalTo(c.holes);
   if (!clubOf(sel) && S.bag.length) sel = S.bag[0].id;
-  var h = '<div class="pv' + (S.simple ? ' simple' : '') + '">';
-  h += '<div class="pvtop"><button class="pvic" id="pvMenu" aria-label="메뉴"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>' +
-    '<button class="pvname" id="pvCourse"><b>' + esc(c.name) + '</b><small>' + esc(r.tee) + ' 티' + (r.nines ? ' · ' + esc(r.nines) : '') + ' · 합계 ' + (tot.played ? fmtRel(tot.rel) : '-') + ' · <u>바꾸기</u></small></button>' +
-    '<button class="pvic" id="pvMap" aria-label="지도"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l5-2 8 3 5-2v15l-5 2-8-3-5 2z" opacity=".25"/><path d="M3 5.5l5-2v15l-5 2zM16 6.5l5-2v15l-5 2z"/></svg><small>지도</small></button></div>';
+  var hc = hcpOf(c.id, n), nx = n < c.holes;
+  var h = '<div class="pv">' + rhint('play');
   h += '<div id="pvWarn"></div>';
-  h += '<div class="pvcard">' + playGrid(r, c) + '</div>';
-  h += '<div class="pvnav"><button class="pvnb" id="pvPrev"' + (n > 1 ? '' : ' disabled') + '><b>◀ 이전</b><small>홀</small></button>' +
-    '<div class="pvhole"><span class="pvhn num">' + n + '<small>번 홀</small></span><span class="pvhp"><b>파 ' + par + '</b>' + (hcpOf(c.id, n) ? '<small>핸디 ' + hcpOf(c.id, n) + '</small>' : '') + '</span></div>' +
-    '<button class="pvnb" id="pvNext"' + (n < c.holes ? '' : ' disabled') + '><b>다음 ▶</b><small>홀</small></button></div>';
-  h += '<div class="pvdist" id="pvDist"><div class="pvfb"><span>앞</span><b class="num" id="pvF">-</b></div><div class="pvmid"><span id="pvCl">그린 중간</span><b class="num" id="pvC">-</b></div><div class="pvfb"><span>뒤</span><b class="num" id="pvB">-</b></div></div>';
-  h += '<div class="pvinfo" id="pvInfo">위치 찾는 중…</div>';
-  h += '<div class="pvsco">' +
-    '<div class="pvst big"><span>타수</span><div><button data-st="score:-1" aria-label="타수 빼기">−</button><b class="num' + (H.done || D.touched ? '' : ' pend') + '">' + score + '</b><button data-st="score:1" aria-label="타수 더하기">＋</button></div><small>' + esc(symName(score - par).replace(/^[○△□] /, '')) + (H.done ? '' : ' · 저장 전') + '</small></div>' +
-    '<div class="pvst"><span>퍼트</span><div><button data-st="putts:-1" aria-label="퍼트 빼기">−</button><b class="num">' + D.putts + '</b><button data-st="putts:1" aria-label="퍼트 더하기">＋</button></div><small>' + (D.putts >= 3 ? '3퍼트' : '&nbsp;') + '</small></div>' +
-    '<div class="pvst sm"><span>벌타</span><div><button data-st="pen:-1" aria-label="벌타 빼기">−</button><b class="num">' + D.pen + '</b><button data-st="pen:1" aria-label="벌타 더하기">＋</button></div><small>&nbsp;</small></div></div>';
-  if (par >= 4) h += '<div class="pvtee"><span>티샷</span>' + [['L', '← 왼쪽'], ['F', '페어웨이'], ['R', '오른쪽 →']].map(function (x) { return '<button class="' + (D.tee === x[0] ? 'on' : '') + '" data-pt="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
-  else h += '<div class="pvtee"><span>&nbsp;</span></div>';
-  h += '<div class="pvbar"><button class="pvshot" id="pvShot"><small>샷 기록 · <u id="pvClub">' + esc(clubName(sel)) + '</u></small><b>＋ 샷' + (H.shots.length ? ' <span class="num">(' + H.shots.length + ')</span>' : '') + '</b></button>' +
-    '<button class="pvsave' + (H.done && !D.touched ? ' done' : '') + '" id="pvSave">' + (H.done && !D.touched ? '<small>저장됨 ✓</small><b>' + (n < c.holes ? '다음 홀 ▶' : '라운드 마치기') + '</b>' : '<small>' + score + '타 · ' + D.putts + '퍼트</small><b>' + (n < c.holes ? '저장 · 다음 홀 ▶' : '저장 · 마치기') + '</b>') + '</button></div>';
+  h += '<div class="pvhs"><button class="pvar" id="pvPrev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '>◀</button>' +
+    '<div class="pvh3"><div><span>홀</span><b class="num">' + n + '</b></div><div><span>파</span><b class="num">' + par + '</b></div><div><span>핸디</span><b class="num">' + (hc || '-') + '</b></div></div>' +
+    '<button class="pvar" id="pvNext" aria-label="다음 홀"' + (nx ? '' : ' disabled') + '>▶</button></div>';
+  h += '<div class="pvcard">' + playGrid(r, c, false) + '</div>';
+  h += '<div class="pvd" id="pvDist"><div class="pvdc"><span id="pvCl">그린 가운데</span><b class="num" id="pvC">-</b></div>' +
+    '<div class="pvdfb"><div><span>앞</span><b class="num" id="pvF">-</b></div><div><span>뒤</span><b class="num" id="pvB">-</b></div></div></div>';
+  var stp = function (k, lab, v, cls) { return '<div class="pvst3"><span>' + lab + '</span><b class="num' + (cls || '') + '">' + v + '</b><div><button data-st="' + k + ':-1" aria-label="' + lab + ' 빼기">−</button><button data-st="' + k + ':1" aria-label="' + lab + ' 더하기">＋</button></div></div>'; };
+  h += '<div class="pvs3">' + stp('score', '타수', score, H.done || D.touched ? '' : ' pend') + stp('putts', '퍼트', D.putts) + stp('pen', '벌타', D.pen) + '</div>';
+  var saved = H.done && !D.touched;
+  h += '<button class="pvsv' + (saved ? ' done' : '') + '" id="pvSave">' + (saved ? (nx ? '저장됨 ✓ · ' + (n + 1) + '번 홀로 ▶' : '저장됨 ✓ · 라운드 마치기') : (nx ? '저장하고 ' + (n + 1) + '번 홀로 ▶' : '저장하고 마치기')) + '</button>';
   h += '</div>';
   $('#app').innerHTML = h;
   document.body.classList.add('playv');
-  $('#pvMenu').onclick = openMenu;
-  $('#pvMap').onclick = function () { go('hole'); };
-  $('#pvCourse').onclick = function () { pickCourseSheet(S.cur, playScreen); };
   var moveTo = function (k) { if (k < 1 || k > c.holes || k === r.hole) return; r.hole = k; PD = null; E = null; tapPt = null; selManual = false; save(); playScreen(); };
   $('#pvPrev').onclick = function () { moveTo(n - 1); };
   $('#pvNext').onclick = function () { moveTo(n + 1); };
@@ -207,8 +209,6 @@ function playScreen() {
       playScreen();
     };
   });
-  document.querySelectorAll('[data-pt]').forEach(function (b) { b.onclick = function () { D.tee = D.tee === b.dataset.pt ? null : b.dataset.pt; D.touched = true; if (H.done) writeHole(H, n, c, D, par); playScreen(); }; });
-  $('#pvShot').onclick = function (e) { if (e.target.id === 'pvClub') { clubPick(); return; } recordShot(); };
   $('#pvSave').onclick = function () {
     if (!H.done || D.touched) { writeHole(H, n, c, D, par); toast(n + '번 홀 ' + pdScore(H, D, par) + '타 저장'); }
     if (n < c.holes) moveTo(n + 1);
@@ -222,7 +222,7 @@ function playScreen() {
 function fitPlay() {
   var pv = document.querySelector('.pv'); if (!pv) return;
   pv.classList.remove('f1', 'f2', 'f3');
-  var dist = pv.querySelector('.pvdist');
+  var dist = pv.querySelector('.pvd');
   var ok = function () { return pv.scrollHeight <= pv.clientHeight + 1 && (!dist || dist.scrollHeight <= dist.clientHeight + 2); };
   ['f1', 'f2', 'f3'].some(function (k) { if (ok()) return true; pv.classList.add(k); return false; });
 }
@@ -265,7 +265,8 @@ function updatePlay() {
     if (!selManual && x.pd && typeof swingFor === 'function') { var sw0 = swingFor(x.pd, H.shots.length === 0); if (sw0 && sw0.k.id !== sel) { sel = sw0.k.id; if ($('#pvClub')) $('#pvClub').textContent = clubName(sel); } }
   }
   if (!x.gr && !x.far) line = '이 홀 그린 위치가 없습니다 — 「지도」에서 그린을 한 번 눌러 저장 · ' + line;
-  $('#pvInfo').innerHTML = line;
+  var inf = $('#pvInfo'); if (inf) inf.innerHTML = line;
+  var w0 = $('#pvWarn'); if (w0 && gpsErr === 1 && !w0.innerHTML) w0.innerHTML = '<div class="pvwarn">📡 위치 허락이 꺼져 있어 거리가 안 나옵니다 — 메뉴 → 도움말</div>';
   /* 라운드 중 다른 골프장에 있으면 알림 (위치가 정확할 때만) */
   var w = $('#pvWarn');
   if (w && x.p && G && G.acc <= 150 && gpsAge() < 30000) {
@@ -281,6 +282,20 @@ function updatePlay() {
   }
 }
 
+/* 라운드 중 스코어카드 (2026-12-19): 합계 세 칸, 18홀 표(퍼트 포함), 라운드 마치기 */
+function roundCard() {
+  var r = S.cur, c = course(r.course), s = roundSum(r);
+  var h = '<div class="pv rc">' + rhint('card');
+  h += '<div class="rcsum"><div><span>' + esc(c.name) + '</span><b class="num">' + s.played + '홀</b></div><div><span>타수</span><b class="num">' + (s.played ? s.score : '-') + '</b></div><div><span>파보다</span><b class="num g">' + (s.played ? fmtRel(s.score - s.par) : '-') + '</b></div></div>';
+  h += '<div class="pvcard rcg">' + playGrid(r, c, true) + '</div>';
+  h += '<div class="rcleg">○ 파 · □ 보기 · ■ 더블 보기 이상 · 칸을 누르면 그 홀로</div><div class="grow"></div>';
+  h += '<button class="pvsv o" id="rcFin">라운드 마치기</button></div>';
+  $('#app').innerHTML = h;
+  document.body.classList.add('playv');
+  document.querySelectorAll('[data-gh]').forEach(function (b) { b.onclick = function () { r.hole = +b.dataset.gh; PD = null; E = null; selManual = false; save(); go('play'); }; });
+  $('#rcFin').onclick = function () { if (confirm('라운드를 마치고 저장할까요?')) finishRound(); };
+}
+
 /* ---------- ③ 옆에서 나오는 메뉴 ---------- */
 function openMenu() {
   var r = S.cur, c = r ? course(r.course) : null;
@@ -288,7 +303,7 @@ function openMenu() {
   var h = '<div class="sdov" id="menuOv"><div class="sdpan">';
   if (r) {
     h += '<div class="sdhead"><button class="sdfin" id="sdFin">라운드 마치기</button><div class="muted" style="margin-top:6px;font-size:13px">' + esc(c.name) + ' · ' + r.hole + '번 홀</div></div>';
-    h += it('@simple', S.simple ? '🔳' : '🔲', S.simple ? '자세한 화면으로' : '간단 화면으로', S.simple ? '스코어카드·벌타·티샷도 보기' : '홀·거리·타수·퍼트만 크게 (가민 심플 모드처럼)') + it('play', '⛳', '스코어 화면', '타수·퍼트 적기') + it('hole', '🗺', '홀 지도', '위성 지도·목표점·벙커·물') + it('card', '📋', '전체 스코어카드', '') + it('stats', '📊', '분석', '') + it('end', '✏️', '이 홀 자세히 적기', '캐리·잃은 것·동반자·말로 입력') + it('@course', '📍', '골프장 바꾸기', '지금: ' + esc(c.name)) + it('cmap', '🗺', '코스 전체 보기', '');
+    h += (view === 'hole' ? it('@sheet', '🔎', '지도 자세히', '핀 위치·그린 찍기·샷 지우기') : '') + it('play', '⛳', '스코어 화면', '타수·퍼트 적기') + it('hole', '🗺', '홀 지도', '위성 지도·목표점·벙커·물') + it('card', '📋', '스코어카드', '') + it('stats', '📊', '분석', '') + it('end', '✏️', '이 홀 자세히 적기', '캐리·잃은 것·동반자·말로 입력') + it('@course', '📍', '골프장 바꾸기', '지금: ' + esc(c.name)) + it('cmap', '🗺', '코스 전체 보기', '');
     h += '<div class="sdgap"></div>';
   } else {
     h += '<div class="sdhead"><button class="sdfin" id="sdStart">⛳ 라운드 시작</button></div>' + it('cmap', '🗺', '코스 전체 보기', '') + it('home', '🏠', '코스·티 고르기', '') + it('card', '📋', '스코어카드', '') + it('stats', '📊', '분석', '') + '<div class="sdgap"></div>';
@@ -302,19 +317,18 @@ function openMenu() {
   ov.onclick = function (e) { if (e.target.id === 'menuOv') close(); };
   var f = $('#sdFin'); if (f) f.onclick = function () { close(); if (confirm('라운드를 마치고 저장할까요?')) finishRound(); };
   var s = $('#sdStart'); if (s) s.onclick = function () { close(); startRoundHere(); };
-  document.querySelectorAll('[data-mgo]').forEach(function (b) { b.onclick = function () { close(); var g = b.dataset.mgo; if (g === '@course') pickCourseSheet(S.cur, function () { go('play'); }); else if (g === '@simple') { S.simple = !S.simple; save(); go('play'); } else go(g); }; });
+  document.querySelectorAll('[data-mgo]').forEach(function (b) { b.onclick = function () { close(); var g = b.dataset.mgo; if (g === '@course') pickCourseSheet(S.cur, function () { go('play'); }); else if (g === '@sheet') { if (typeof setSheet === 'function') setSheet(true); } else go(g); }; });
 }
 
 /* ---------- ④ 옆으로 밀어 화면 바꾸기 (2026-12-18 목사님: 옆으로 밀면 화면 3개쯤 나와야) ----------
    라운드 중: 지도 ↔ 스코어 ↔ 스코어카드. 아래 점 단추로도 바꿈. 지도 위를 미는 것은 지도 움직이기라 빼고, 왼쪽 숫자 칸·아래 단추 줄에서 밈 */
-var ROUNDV = ['hole', 'play', 'card'], ROUNDN = ['지도', '스코어', '스코어카드'];
+/* 2026-12-19 목사님: 손가락을 왼쪽으로 밀면 지도, 오른쪽으로 밀면 스코어카드. 스코어가 가운데(기본). 아래 떠 있는 줄은 없앰 */
+var ROUNDV = ['card', 'play', 'hole'], ROUNDN = ['스코어카드', '스코어', '지도'];
 function rdots() {
   var old = document.getElementById('rdots'); if (old) old.remove();
-  var i = ROUNDV.indexOf(view); if (!S.cur || i < 0) return;
-  var d = document.createElement('div'); d.id = 'rdots'; d.className = 'rdots';
-  d.innerHTML = ROUNDV.map(function (v, k) { return '<button data-rv="' + v + '"' + (k === i ? ' class="on"' : '') + '>' + ROUNDN[k] + '</button>'; }).join('');
-  document.body.appendChild(d);
-  d.querySelectorAll('[data-rv]').forEach(function (b) { b.onclick = function () { rgo(b.dataset.rv); }; });
+  if (!S.cur || ROUNDV.indexOf(view) < 0) return;
+  document.querySelectorAll('.rhint [data-rv]').forEach(function (b) { b.onclick = function () { rgo(b.dataset.rv); }; });
+  document.querySelectorAll('.rhint [data-rmenu]').forEach(function (b) { b.onclick = openMenu; });
 }
 function rgo(v) { if (v === view) return; if (v === 'card') cardPick = null; go(v); }
 var swp = null;
