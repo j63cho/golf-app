@@ -645,3 +645,5 @@ body.gsv .gst2 .gmb0{height:44px}
 .seg{padding-right:72px}
 .menupan.hg{max-height:calc(100vh - 64px)}
 .menupan{max-height:calc(100vh - 64px)}
+.menuall{top:calc(env(safe-area-inset-top) + 6px);right:max(8px,calc((100vw - 520px)/2 + 8px))}
+body.gsv .gst2{padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 8px}
