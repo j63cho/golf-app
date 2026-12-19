@@ -327,15 +327,15 @@ function roundSummary(r) {
   var c = course(r.course), s = roundSum(r), putts = 0;
   Object.keys(r.holes).forEach(function (k) { var H = r.holes[k]; if (H.done && H.putts != null) putts += H.putts; });
   var h = '<div class="pv rsum"><div class="pvtop2"><div class="pvcn" style="pointer-events:none"><span class="pvcf">⛳</span><span class="pvcnm">' + esc(c.name) + '</span></div><button class="pvmb" id="rsMenu" aria-label="메뉴">☰</button></div>';
-  h += '<h2 style="margin:4px 0 0;font-size:22px">오늘 라운드</h2>';
+  h += '<h2 style="margin:0;font-size:21px">오늘 라운드</h2>';
   h += '<div class="rcsum"><div><span>' + s.played + '홀</span><b class="num">' + (s.score || '-') + '</b></div><div><span>파보다</span><b class="num g">' + (s.played ? fmtRel(s.score - s.par) : '-') + '</b></div><div><span>퍼트</span><b class="num">' + putts + '</b></div></div>';
   var worst = null;
   if (typeof sgRounds === 'function' && typeof SG_CAT !== 'undefined') { var t = sgRounds([r]); if (t.holes) worst = SG_CAT.map(function (x) { return { c: x, v: t[x.k] / t.holes * 18 }; }).sort(function (a, b) { return a.v - b.v; })[0]; }
   h += '<div class="hgsec"><b>📉 가장 많이 잃은 곳</b><div>' + (worst ? esc(worst.c.t) + ' <span class="muted">(18홀에 ' + Math.abs(worst.v).toFixed(1) + '타 · ' + esc(worst.c.ch || '') + ')</span>' : '<span class="muted">샷을 더 기록하면 나옵니다.</span>') + '</div></div>';
   h += '<div class="hgsec" id="rsRx"><b>📋 처방 두 장</b><div class="muted">불러오는 중…</div></div>';
-  h += '<div class="pvtwo2"><button class="btn" id="rsBook">📚 책에서 보기</button><button class="btn" id="rsCoach">💬 코치에게 묻기</button></div>';
-  h += '<div class="grow"></div><button class="pvsv" id="rsCard">스코어카드 보기</button></div>';
+  h += '<div class="grow"></div><div class="rsbt"><button class="btn" id="rsCard">📋 스코어카드</button><button class="btn" id="rsBook">📚 책</button><button class="btn" id="rsCoach">💬 코치</button></div></div>';
   $('#app').innerHTML = h; document.body.classList.add('playv');
+  var tt = $('.toast'); if (tt) tt.style.display = 'none';   /* 위에 '오늘 라운드'가 있으니 알림은 숨김 */
   $('#rsMenu').onclick = openMenu;
   $('#rsCard').onclick = function () { cardPick = r.id; go('card'); };
   $('#rsBook').onclick = function () { go('books'); };
@@ -358,7 +358,7 @@ function openMenu() {
   var h = '<div class="sdov" id="menuOv"><div class="sdpan">';
   if (r) {
     h += '<div class="sdhead"><button class="sdfin" id="sdFin">라운드 마치기</button><div class="muted" style="margin-top:4px;font-size:13px">' + esc(c.name) + ' · ' + r.hole + '번 홀</div></div>';
-    h += (view === 'hole' ? it('@sheet', '🔎', '지도 자세히', '') : '') + it('@guide', '🧠', '이 홀 공략', '') + (view === 'hole' ? it('play', '⛳', '스코어 화면', '') : it('hole', '🗺', '홀 지도', '')) + it('end', '✏️', '이 홀 자세히 적기', '') + it('@course', '📍', '골프장 바꾸기', esc(c.name));
+    h += (view === 'hole' ? it('@sheet', '🔎', '지도 자세히', '') : '') + it('@guide', '🧠', '이 홀 공략', '') + (view === 'hole' ? it('play', '⛳', '스코어 화면', '') : it('hole', '🗺', '홀 지도', '')) + it('end', '✏️', '이 홀 자세히 적기', '') + it('@course', '📍', '골프장 바꾸기', '');
     h += '<div class="sdgrid">' + sq('card', '📋', '스코어카드') + sq('stats', '📊', '분석') + sq('cmap', '🗺', '코스 전체') + sq('guide', '📖', '공략집') + sq('rx', '🩺', '처방') + sq('coach', '💬', '코치') + sq('books', '📚', '책') + sq('clubs', '🎯', '거리표') + sq('home', '🏠', '처음 화면') + '</div>';
   } else {
     h += '<div class="sdhead"><button class="sdfin" id="sdStart">⛳ 라운드 시작</button></div>';
