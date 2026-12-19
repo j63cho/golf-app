@@ -1,0 +1,91 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>새 배치 6</title>
+<style>
+:root{--g:#1E5A3A;--y:#F0B44C;--tx:#18201B;--t2:#6B756E;--line:#DDE2DB}
+*{box-sizing:border-box}html,body{margin:0;background:#777;color:var(--tx);font-family:'Noto Sans KR',-apple-system,system-ui,sans-serif;word-break:keep-all}
+.n{font-family:Inter,-apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ph{width:320px;background:#fff;position:relative;overflow:hidden}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;padding:6px 8px 8px}
+/* 1줄: 골프장 이름(눌러서 바꾸기) + 메뉴 */
+.top{display:grid;grid-template-columns:1fr 44px;gap:6px;height:42px;flex:none}
+.cname{display:flex;align-items:center;gap:6px;border:2px solid var(--g);border-radius:10px;padding:0 10px;color:var(--g);font-weight:800;font-size:17px;background:#fff}
+.cname span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--tx)}
+.cname small{font-size:14px;font-weight:800;background:var(--g);color:#fff;border-radius:7px;padding:3px 7px}
+.mb{border:2px solid var(--g);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--g)}
+/* 2줄: 홀 (주인공) */
+.hole{display:grid;grid-template-columns:48px 1fr 48px;gap:6px;height:60px;flex:none}
+.ar{border:2px solid var(--g);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--g)}
+.hm{background:var(--y);border-radius:10px;display:flex;align-items:center;justify-content:center;gap:10px}
+.hm b{font-size:46px;font-weight:900;line-height:1}.hm .bh{font-size:20px;font-weight:800;margin-left:-6px}
+.hm .ph2{display:flex;flex-direction:column;font-size:15px;font-weight:700;color:#5a4320;line-height:1.25;border-left:1px solid rgba(0,0,0,.2);padding-left:10px}
+/* 18홀 표: 칸 하나에 홀 번호·파, 아래 타수 */
+.g{display:grid;grid-template-columns:repeat(9,1fr) 34px;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.g+.g{margin-top:-2px}
+.g div{display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid var(--line);min-width:0}
+.g div:nth-child(10n){border-right:0}
+.g .h{height:30px;background:#F1F4EF;line-height:1.05}.g .h b{font-size:14px;font-weight:800}.g .h i{font-style:normal;font-size:11px;color:var(--t2);font-weight:700}
+.g .s{height:26px;font-size:15px;font-weight:800;border-top:1px solid var(--line)}
+.g .cur{background:var(--y)!important}
+.sb{width:21px;height:21px;display:flex!important;align-items:center;justify-content:center;border:0!important;font-size:14px}
+.p{box-shadow:0 0 0 2px var(--g);border-radius:50%}.o{box-shadow:0 0 0 2px #8A5300}.d{background:#B4461B;color:#fff}
+/* 거리: 앞 | 그린 가운데 | 뒤 한 줄 */
+.dist{flex:1 1 0;min-height:0;display:grid;grid-template-columns:1fr 1.7fr 1fr;align-items:center;text-align:center}
+.dist span{display:block;font-size:14px;font-weight:700;color:var(--t2)}
+.dist b{display:block;font-size:26px;font-weight:800;line-height:1.1}
+.dist .c span{color:var(--g)}.dist .c b{font-size:54px;color:var(--g)}
+/* 입력: 한 줄씩 */
+.row{display:grid;grid-template-columns:56px 56px 1fr 56px;align-items:center;gap:6px;flex:none}
+.row .k{font-size:17px;font-weight:800;color:var(--t2)}
+.row button{height:48px;border-radius:10px;border:2px solid var(--g);background:#fff;color:var(--g);font-size:28px;font-weight:700;padding:0}
+.row b{text-align:center;font-size:38px;font-weight:900;line-height:1}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:none}
+.mini{display:grid;grid-template-columns:auto 40px 1fr 40px;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:3px 4px}
+.mini .k{font-size:15px;font-weight:800;color:var(--t2);padding-left:2px}
+.mini button{height:40px;border-radius:9px;border:2px solid var(--g);background:#fff;color:var(--g);font-size:24px;font-weight:700;padding:0}
+.mini b{text-align:center;font-size:26px;font-weight:900}
+.save{height:54px;border-radius:10px;background:var(--g);color:#fff;font-size:21px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+/* 지도: 진짜 전체 화면. 숫자는 위 가장자리 띠, 단추는 아래 가장자리 띠 (홀 선과 표시는 그 사이에만 그림) */
+.map{position:absolute;inset:0;background:#3a4a3a url('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-74.0196,40.9690,-74.0166,40.9742&bboxSR=4326&imageSR=3857&size=320,700&format=jpg&f=image') center/cover}
+.map svg{position:absolute;left:0;right:0;width:100%}
+.mtop{position:absolute;left:0;right:0;top:0;background:rgba(255,255,255,.94);padding:6px 8px;display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+.mtop .hb{background:var(--y);border-radius:10px;padding:2px 10px;text-align:center}.mtop .hb b{font-size:30px;font-weight:900;line-height:1.05;display:block}.mtop .hb i{font-style:normal;font-size:13px;font-weight:700;color:#5a4320}
+.mtop .ds{display:grid;grid-template-columns:1fr 1.3fr 1fr;text-align:center}
+.mtop .ds span{display:block;font-size:13px;font-weight:700;color:var(--t2)}.mtop .ds b{font-size:24px;font-weight:800;line-height:1.1}.mtop .ds .c b{font-size:32px;color:var(--g)}.mtop .ds .c span{color:var(--g)}
+.mbot{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.94);padding:6px 8px;display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px}
+.mbot div{height:50px;border-radius:10px;border:2px solid var(--g);color:var(--g);background:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.mbot div.p2{background:var(--g);color:#fff;font-size:20px}
+.lab{position:absolute;color:#fff;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
+</style></head><body>
+<div class="ph" id="ph">
+<div class="scr" id="s1">
+ <div class="top"><div class="cname">⛳ <span>Soldier Hill</span><small>바꾸기</small></div><div class="mb">☰</div></div>
+ <div class="hole"><div class="ar">◀</div><div class="hm"><b class="n">5</b><span class="bh">번 홀</span><div class="ph2"><span>파 4</span><span>핸디 15</span></div></div><div class="ar">▶</div></div>
+ <div id="grid"></div>
+ <div class="dist"><div><span>앞</span><b class="n">1457</b></div><div class="c"><span>그린 가운데</span><b class="n">1470</b></div><div><span>뒤</span><b class="n">1480</b></div></div>
+ <div class="row"><span class="k">타수</span><button>−</button><b class="n">5</b><button>＋</button></div>
+ <div class="two"><div class="mini"><span class="k">퍼트</span><button>−</button><b class="n">2</b><button>＋</button></div><div class="mini"><span class="k">벌타</span><button>−</button><b class="n">0</b><button>＋</button></div></div>
+ <div class="save">저장하고 6번 홀로 ▶</div>
+</div>
+<div id="s2" style="position:absolute;inset:0">
+ <div class="map"></div>
+ <svg id="hl" viewBox="0 0 320 300" preserveAspectRatio="none" style="top:72px;height:calc(100% - 72px - 62px)">
+  <line x1="160" y1="270" x2="160" y2="35" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 7"/>
+  <polygon points="160,18 184,35 160,52 136,35" fill="#5fbf5f99" stroke="#fff" stroke-width="2"/>
+  <circle cx="160" cy="270" r="8" fill="#1E5A3A" stroke="#fff" stroke-width="3"/>
+  <circle cx="160" cy="150" r="11" fill="#F0B44C" stroke="#fff" stroke-width="3"/>
+  <rect x="176" y="198" width="50" height="26" rx="7" fill="#fff"/><text x="201" y="217" font-size="17" font-weight="800" text-anchor="middle" fill="#18201B">200</text>
+  <rect x="176" y="80" width="50" height="26" rx="7" fill="#fff"/><text x="201" y="99" font-size="17" font-weight="800" text-anchor="middle" fill="#18201B">153</text>
+ </svg>
+ <div class="mtop"><div class="hb"><b class="n">5</b><i>파4</i></div><div class="ds"><div><span>앞</span><b class="n">338</b></div><div class="c"><span>가운데</span><b class="n">353</b></div><div><span>뒤</span><b class="n">367</b></div></div></div>
+ <div class="mbot"><div>◀ 이전</div><div class="p2">＋ 샷</div><div>다음 ▶</div></div>
+</div>
+</div>
+<script>
+var par=[4,3,5,4,4,4,3,4,4,5,3,4,4,4,4,4,3,5],sc=[5,3,6,6],cur=5;
+function cl(i){var d=sc[i]-par[i];return d<=0?'p':d==1?'o':'d'}
+var h='';[0,9].forEach(function(o,k){h+='<div class="g">';var ps=0,ss=0;for(var i=o;i<o+9;i++){ps+=par[i];h+='<div class="h'+(i+1==cur?' cur':'')+'"><b class="n">'+(i+1)+'</b><i>'+par[i]+'</i></div>';}h+='<div class="h"><b>'+(k?'IN':'OUT')+'</b><i>'+ps+'</i></div>';for(i=o;i<o+9;i++){var v=sc[i];if(v)ss+=v;h+='<div class="s'+(i+1==cur?' cur':'')+'">'+(v?'<span class="sb '+cl(i)+'">'+v+'</span>':'')+'</div>';}h+='<div class="s">'+(ss||'')+'</div></div>';});
+document.getElementById('grid').innerHTML=h;
+var q=location.search,s=(q.match(/s=(\d)/)||[0,1])[1],H=(q.match(/h=(\d+)/)||[0,515])[1];
+document.getElementById('ph').style.height=H+'px';
+document.getElementById(s==1?'s2':'s1').style.display='none';
+</script></body></html>
