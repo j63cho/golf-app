@@ -147,9 +147,9 @@ function holeData(c, n) {
       else if (hasC || (hasL && hasR)) aim = '양쪽 위험 → 끊어 가기';
       else if (hasL) aim = '오른쪽 반 겨냥(왼쪽 위험)';
       else if (hasR) aim = '왼쪽 반 겨냥(오른쪽 위험)';
-      else if (cor) aim = '모서리 앞, 꺾이는 반대쪽 반';
+      else if (cor) aim = '모서리 앞, 꺾이는 반대쪽';
       else aim = '페어웨이 가운데';
-      rows.push({ k: '드라이버', v: '평균 ' + dr.d + ' · ' + aim + ' · 남는 거리 ' + left });
+      rows.push({ k: '드라이버', v: dr.d + '야드 · 남는 ' + left + ' · ' + aim });
       ai.push('내 드라이버 평균 ' + dr.d + '야드(캐리 ' + dr.carry + '). 홀 선을 따라 ' + land + '야드 가면 그린 가운데까지 약 ' + left + '야드 남음. ' + (inplay.length ? '드라이버가 떨어지는 곳(캐리 ' + dr.carry + '~총 ' + dr.d + ')에 걸리는 위험: ' + inplay.map(hzt).join(', ') + '. ' : '드라이버가 떨어지는 곳에 지도 자료상 위험 없음. ') + (runOut ? '드라이버는 모서리(' + cor.yd + ')보다 ' + (dr.d - cor.yd) + '야드 더 가서 꺾이는 바깥쪽으로 빠질 수 있음. ' : '') + '앱의 계산: ' + aim);
       /* 끊어 가기: 가장 가까운 위험 앞 10야드, 또는 모서리 앞 */
       var limit = null, why = '';
@@ -157,7 +157,7 @@ function holeData(c, n) {
       if (inplay.length) { var f0 = Math.min.apply(null, inplay.map(function (h) { return h.f; })) - 10; if (limit == null || f0 < limit) { limit = f0; why = inplay[0].side + ' ' + (inplay[0].t === 'w' ? '물' : '벙커'); } }
       if (limit != null && limit > 120) {
         var k = hdClubUnder(limit);
-        if (k) { var lp2 = hdAt(L, k.d / YD), left2 = yards(lp2, gr.c); rows.push({ k: '끊어 가기', v: k.name + '(' + k.d + ') · ' + why + ' 앞 · 남는 거리 ' + left2 }); ai.push('끊어 가기 계산: ' + k.name + '(평균 ' + k.d + ')이면 ' + why + ' 앞에 멈추고 그린까지 약 ' + left2 + '야드 남음'); tee1 = { lay: k }; }
+        if (k) { var lp2 = hdAt(L, k.d / YD), left2 = yards(lp2, gr.c); rows.push({ k: '끊어 가기', v: k.name + ' ' + k.d + '야드 · 남는 ' + left2 + ' · ' + why + ' 앞' }); ai.push('끊어 가기 계산: ' + k.name + '(평균 ' + k.d + ')이면 ' + why + ' 앞에 멈추고 그린까지 약 ' + left2 + '야드 남음'); tee1 = { lay: k }; }
       }
     } else { rows.push({ k: '드라이버', v: '거리표에 드라이버 거리를 넣으면 떨어지는 곳이 나옵니다' }); }
   }
