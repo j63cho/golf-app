@@ -161,7 +161,7 @@ function playGrid(r, c, putts) {
 function rhint(v) {
   var i = ROUNDV.indexOf(v), L = ROUNDV[i - 1], R = ROUNDV[i + 1], c = S.cur ? course(S.cur.course) : null;
   return '<div class="rhint"><button class="rhl" ' + (L ? 'data-rv="' + L + '">◀ ' + ROUNDN[ROUNDV.indexOf(L)] : 'disabled>') + '</button>' +
-    '<button class="rhm" data-rmenu="1"><b>☰</b><span>' + (c ? esc(c.name) : '메뉴') + '</span></button>' +
+    '<div class="rhc"><button class="rhmb" data-rmenu="1" aria-label="메뉴">☰</button>' + (c ? '<button class="rhcn" data-rcourse="1"><span>' + esc(c.name) + '</span><small>바꾸기</small></button>' : '') + '</div>' +
     '<button class="rhr" ' + (R ? 'data-rv="' + R + '">' + ROUNDN[ROUNDV.indexOf(R)] + ' ▶' : 'disabled>') + '</button></div>';
 }
 function playDist() {   /* 지금 거리: 앞·핀·뒤 (코스 밖이면 티에서) */
@@ -331,7 +331,9 @@ function rdots() {
 /* 위 작은 줄 단추: 화면을 다시 그려도 늘 듣게 문서 전체에서 받음 */
 document.addEventListener('click', function (e) {
   var b = e.target.closest && e.target.closest('.rhint button'); if (!b || b.disabled) return;
-  if (b.dataset.rmenu) openMenu(); else if (b.dataset.rv) rgo(b.dataset.rv);
+  if (b.dataset.rmenu) openMenu();
+  else if (b.dataset.rcourse) { var v0 = view; pickCourseSheet(S.cur, function () { go(v0); }); }
+  else if (b.dataset.rv) rgo(b.dataset.rv);
 });
 function rgo(v) { if (v === view) return; if (v === 'card') cardPick = null; go(v); }
 var swp = null;
