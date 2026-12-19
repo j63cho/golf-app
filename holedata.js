@@ -247,7 +247,7 @@ function holeData(c, n) {
   }
   /* 특이점: 물 · 높낮이 · 숲 · 그린 둘레 */
   var sp = (hn && hn.items || []).filter(function (it) { return it.k !== 'g'; }).map(function (it) { return '✏️' + hnText(it); }), spAi = [];
-  hz.filter(function (h) { return h.t === 'w'; }).forEach(function (h) { sp.push('물 ' + h.side + ' ' + h.f + '~' + h.b); });
+  hz.filter(function (h) { return h.t === 'w' && !h.mine; }).forEach(function (h) { sp.push('물 ' + h.side + ' ' + h.f + '~' + h.b); });
   var kp = hdKeyPts(c, n), gsl = S.gsl && S.gsl[c.id] && S.gsl[c.id][n], ev = gsl && gsl.el && gsl.el.length === kp.length ? gsl.el.map(function (f) { return f / 3.281; }) : (typeof ELEV !== 'undefined' ? kp.map(function (p) { return ELEV[ekey(p)]; }) : []);
   if (ev.length === kp.length && ev.every(function (e) { return e != null; })) {
     var ft = function (a, b) { return Math.round((b - a) * 3.281); }, ud = function (f) { return (f > 0 ? '오르막 ' : '내리막 ') + Math.abs(f) + '피트'; };
@@ -292,7 +292,7 @@ function hnSheet(c, n, after) {
   x += '<div class="hnl">' + (isG ? '그린' : '어느 쪽') + '</div><div class="hng">' + (isG ? HN_GREEN : HN_SIDE).map(function (v) { return chip(v, hnSt.s === v, 'data-hs'); }).join('') + '</div>';
   if (!isG) x += '<div class="hnl">티에서 거리 <small>(모르면 비워 두세요)</small></div><div class="hnrow"><input id="hnF" class="sinput" type="number" inputmode="numeric" placeholder="부터"><span>~</span><input id="hnB" class="sinput" type="number" inputmode="numeric" placeholder="까지"><span>' + u + '</span></div>';
   x += '<button class="btn pri full" id="hnAdd" style="margin-top:8px">＋ 적기</button>';
-  x += '<div class="hnlist">' + (m.items.length ? m.items.map(function (it, i) { return '<div class="hni"><span>' + esc(hnText(it)) + '</span><button data-hdel="' + i + '" aria-label="지우기">✕</button></div>'; }).join('') : '<div class="muted" style="font-size:13px">아직 적은 것이 없습니다.</div>') + '</div></div></div>';
+  x += '<div class="hnlist">' + (m.items.length ? m.items.map(function (it, i) { return '<div class="hni"><span>' + esc(hnText(it)) + '</span><button data-hdel="' + i + '" aria-label="지우기">✕</button></div>'; }).join('') : '<div class="muted" style="font-size:15px">아직 적은 것이 없습니다.</div>') + '</div></div></div>';
   var old = $('#hnOv'); if (old) old.remove();
   document.body.insertAdjacentHTML('beforeend', x);
   var keepLen = function () { var e = $('#hnLen'); if (e) { var v = parseInt(e.value, 10); m.len = v > 40 && v < 800 ? fromU(v) : null; } };

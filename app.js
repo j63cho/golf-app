@@ -34,15 +34,40 @@ var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
 var S = load();
+setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
 function load() {
   try { var d = JSON.parse(localStorage.getItem('golf.v1') || '{}'); var b = def(); for (var k in d) b[k] = d[k]; if (!b.ai || !b.ai.url) b.ai = def().ai;
     if (!b.bag) b.bag = BAG0.map(function (x) { var old = b.clubs && b.clubs[x[0]]; return { id: x[0], name: x[0], kind: x[1], loft: x[2], base: old && old.base || null, baseC: null }; });
     if (!b.range) b.range = {};
+    try { shrinkOsm(b); } catch (x) {}
     return b; }
   catch (e) { return def(); }
 }
-function save() { try { localStorage.setItem('golf.v1', JSON.stringify(S)); } catch (e) { toast('폰 저장 공간이 부족합니다. 백업 후 지난 기록을 정리해 주세요.'); } }
+function save() {
+  var put = function () { try { localStorage.setItem('golf.v1', JSON.stringify(S)); return true; } catch (e) { return false; } };
+  if (put()) return;
+  /* 칸이 차면: 지도 자료부터 줄임(지도는 다시 받을 수 있음, 기록·거리표·입장 코드는 지킴) */
+  var keep = [S.cur && S.cur.course, S.pick && S.pick.course];
+  Object.keys(S.osm || {}).forEach(function (id) { var o = S.osm[id]; if (o && o.holes && keep.indexOf(id) < 0) Object.keys(o.holes).forEach(function (n) { o.holes[n].tr = []; }); });
+  if (put()) return;
+  Object.keys(S.osm || {}).forEach(function (id) { if (keep.indexOf(id) < 0) delete S.osm[id]; });
+  if (put()) return;
+  Object.keys(S.osm || {}).forEach(function (id) { var o = S.osm[id]; if (o && o.holes) Object.keys(o.holes).forEach(function (n) { o.holes[n].tr = []; }); });
+  if (put()) return;
+  toast('폰 저장 공간이 부족합니다. 백업 후 지난 기록을 정리해 주세요.');
+}
+/* 숲 자료는 홀 선 가까운(50m) 부분만, 점 40개까지 — 예전에 받은 큰 숲 자료도 줄임 */
+function trimTr(tr, line) {
+  return (tr || []).map(function (h) { var p = dens(h.pts, 15).filter(function (q) { return nearLine([q], line) < 50; }); return p.length >= 2 ? { pts: slim(p, 40).map(rnd6) } : null; }).filter(Boolean);
+}
+function shrinkOsm(b) {
+  Object.keys(b.osm || {}).forEach(function (id) { var o = b.osm[id]; if (!o || !o.holes) return;
+    Object.keys(o.holes).forEach(function (n) { var H = o.holes[n]; if (!H.tr || !H.tr.length || !H.line) return;
+      if (!H.tr.some(function (t) { return t.pts && t.pts.length > 40; })) return;
+      H.tr = trimTr(H.tr, H.line.concat(H.green ? [centroid(H.green)] : [])); shrinkOsm.did = 1; });
+    Object.keys(o.holes).forEach(function (n) { (o.holes[n].hz || []).forEach(function (h) { if (h.pts && h.pts.length > 150) { h.pts = slim(h.pts, 150); shrinkOsm.did = 1; } }); }); });
+}
 
 /* ---------- 도구 ---------- */
 function $(s) { return document.querySelector(s); }
@@ -71,7 +96,7 @@ function unitWalk(node) {
 }
 if (window.MutationObserver) new MutationObserver(function (ms) { if (!UM()) return; ms.forEach(function (m) { if (m.type === 'characterData') unitWalk(m.target); else m.addedNodes.forEach(unitWalk); }); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 var toastT;
-function toast(m) { var t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = 'none'; }, 3200); }
+function toast(m) { var t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.style.display = 'block'; t.style.bottom = ''; t.style.top = ''; if (document.body.classList.contains('playv')) { var gq = document.querySelector('.g18'); if (gq) { t.style.top = Math.max(4, gq.getBoundingClientRect().top + 4) + 'px'; t.style.bottom = 'auto'; } }  /* v56: 스코어 화면에서는 스코어표 위에 — 거리 숫자·단추를 가리지 않게 */ clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = 'none'; }, 3200); }
 function today() { var d = new Date(); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
 
 /* ---------- GPS ---------- */
@@ -170,8 +195,8 @@ function fetchOSM(c) {
         if (!e.geometry) return;
         var pts = e.geometry.map(function (g) { return [g.lat, g.lon]; });
         if (e.tags.golf === 'green') greens.push({ pts: pts, c: centroid(pts) });
-        else if (e.tags.golf === 'bunker') hz.push({ t: 'b', pts: pts.map(rnd6) });
-        else if (/water/.test(e.tags.golf || '') || e.tags.natural === 'water') hz.push({ t: 'w', pts: pts.map(rnd6) });
+        else if (e.tags.golf === 'bunker') hz.push({ t: 'b', pts: slim(pts, 150).map(rnd6) });
+        else if (/water/.test(e.tags.golf || '') || e.tags.natural === 'water') hz.push({ t: 'w', pts: slim(pts, 150).map(rnd6) });
         else if (e.tags.natural === 'wood' || e.tags.landuse === 'forest' || e.tags.natural === 'tree_row') tr.push({ pts: slim(pts, 240).map(rnd6) });
         if (e.tags.golf === 'hole' && e.tags.ref) {
           var n = parseInt(e.tags.ref, 10);
@@ -184,7 +209,7 @@ function fetchOSM(c) {
         if (best && bd < 80) holes[n].green = best.pts;
         var line = holes[n].line.concat(holes[n].green ? [centroid(holes[n].green)] : []);
         holes[n].hz = hz.filter(function (h) { return nearLine(dens(h.pts, 10), line) < 40; });
-        holes[n].tr = tr.filter(function (h) { return nearLine(dens(h.pts, 15), line) < 45; });
+        holes[n].tr = trimTr(tr.filter(function (h) { return nearLine(dens(h.pts, 15), line) < 45; }), line);
       });
       var old = S.osm[c.id]; if (old && old.n && !Object.keys(holes).length) return old;   /* 새로 받은 것이 비면 예전 것 지킴 */
       S.osm[c.id] = { v: 3, holes: holes, n: Object.keys(holes).length, nh: hz.length, at: Date.now() };
@@ -229,9 +254,9 @@ function showHazards(c, n, gr, p) {
   if (key === hzKey && box.innerHTML) return; hzKey = key;
   var fz = $('#fhz');
   if (!o || !o.hz) { box.innerHTML = ''; return; }
-  box.innerHTML = list.length ? (fromTee ? '<span class="muted" style="font-size:12px">티에서 본 거리</span>' : '') + list.map(function (h) {
+  box.innerHTML = list.length ? (fromTee ? '<span class="muted" style="font-size:14px">티에서 본 거리</span>' : '') + list.map(function (h) {
     return '<span class="hzp ' + (h.t === 'w' ? 'w' : 'b') + '">' + (h.t === 'w' ? '물' : '벙커') + ' <small>' + h.side + '</small> 앞 <b class="num">' + du(h.f) + '</b> · 넘기 <b class="num">' + du(h.b) + '</b></span>';
-  }).join('') : '<span class="muted" style="font-size:12px">가는 길에 벙커·물 없음 (지도 자료 기준)</span>';
+  }).join('') : '<span class="muted" style="font-size:14px">가는 길에 벙커·물 없음 (지도 자료 기준)</span>';
   if (fz) fz.innerHTML = list.map(function (h) { return '<span class="hzp ' + (h.t === 'w' ? 'w' : 'b') + '">' + (h.t === 'w' ? '물' : '벙커') + ' <small>' + h.side + '</small> 앞 <b class="num">' + du(h.f) + '</b> · 넘기 <b class="num">' + du(h.b) + '</b></span>'; }).join('');
   if (map && window.L) {
     if (!hzL) hzL = L.layerGroup().addTo(map); hzL.clearLayers();
@@ -459,7 +484,7 @@ function hole() {
   h += '<div class="card" id="rec" style="margin-top:8px"></div><div id="liveS"></div><div id="rxNow"></div><div id="plan"></div>';
   h += '<div class="row" style="margin-top:8px"><button class="btn sm" id="setGreen">' + (greenOf(c.id, n) ? '그린 위치 고치기' : '그린 위치 찍기') + '</button><span class="muted grow" id="gsrc"></span></div>';
   h += '<div class="grid g2" style="margin-top:8px"><button class="btn" id="undo">마지막 샷 지우기</button><button class="btn" id="toHome">코스 바꾸기 · 라운드 마치기</button></div>';
-  h += '<div class="grid g4" style="margin-top:8px"><button class="btn sm" data-jump="guide">공략집</button><button class="btn sm" data-jump="card">스코어카드</button><button class="btn sm" data-jump="rx">처방</button><button class="btn sm" data-jump="coach">코치</button></div>';
+  h += '<div class="grid g4" style="margin-top:8px"><button class="btn sm" data-jump="guide">코스 공략집</button><button class="btn sm" data-jump="card">스코어카드</button><button class="btn sm" data-jump="rx">처방</button><button class="btn sm" data-jump="coach">코치</button></div>';
   h += '</div></div>';
   $('#app').innerHTML = h;
   document.body.classList.add('mapfull', 'gsv');
@@ -609,7 +634,7 @@ function updateHole() {
     if (dd >= 5) lt = '🏌 친 거리 (' + esc(clubName(ls.club)) + ') <b class="num">' + du(dd) + '</b>야드' + (G.acc > 15 ? ' <small>(±' + du(Math.round(G.acc * YD)) + ')</small>' : '');
   }
   $('#gsrc').textContent = !gr ? '이 홀 그린 위치가 없습니다' : (gr.src === 'mine' ? '그린: 내가 찍은 위치 (가운데만)' : '그린: 지도 자료');
-  $('#shots').innerHTML = '<span class="muted" style="border:0;padding:5px 0;background:none">이번 홀</span>' + (H.shots.length ? H.shots.map(function (s, i) { return '<button class="chip" data-land="' + i + '" style="min-height:40px;font-size:13px;padding:4px 9px"><b>' + (i + 1) + '</b> ' + esc(clubName(s.club)) + (s.d ? ' · <b class="num">' + du(s.d) + '</b>' : '') + (s.c ? ' <span class="muted">(캐리 ' + du(s.c) + ')</span>' : '') + '</button>'; }).join('') + '<span class="muted" style="border:0;background:none;padding:5px 0">샷을 누르면 떨어진 곳 찍기</span>' : '<span>아직 없음</span>');
+  $('#shots').innerHTML = '<span class="muted" style="border:0;padding:5px 0;background:none">이번 홀</span>' + (H.shots.length ? H.shots.map(function (s, i) { return '<button class="chip" data-land="' + i + '" style="min-height:40px;font-size:15px;padding:4px 9px"><b>' + (i + 1) + '</b> ' + esc(clubName(s.club)) + (s.d ? ' · <b class="num">' + du(s.d) + '</b>' : '') + (s.c ? ' <span class="muted">(캐리 ' + du(s.c) + ')</span>' : '') + '</button>'; }).join('') + '<span class="muted" style="border:0;background:none;padding:5px 0">샷을 누르면 떨어진 곳 찍기</span>' : '<span>아직 없음</span>');
   document.querySelectorAll('[data-land]').forEach(function (b) { b.onclick = function () { landIdx = +b.dataset.land; tapMode = 'land'; setSheet(false); if ($('#tip')) $('#tip').classList.add('on'); if ($('#tip')) $('#tip').textContent = (landIdx + 1) + '번째 샷: 공이 떨어진 곳을 지도에서 누르세요'; toast((landIdx + 1) + '번째 샷: 공이 처음 떨어진 곳을 지도에서 누르세요'); }; });
   var pl = gr && pd ? playsLike(pd, far ? tee : p, gr.c) : null;
   $('#pl').innerHTML = plHtml(pl);
@@ -764,7 +789,7 @@ function card() {
   h += roundPlaceBox(r);
   h += backupNag() + entBtn + (r.manual ? '<div class="muted" style="margin:-4px 0 8px">직접 넣은 라운드 — 샷 위치는 없습니다</div>' : '');
   h += '<div class="dist" style="margin-bottom:8px"><div><span>전반 · 목표 44</span><b class="num">' + (s.front || '-') + '</b></div><div><span>후반 · 목표 45</span><b class="num">' + (s.back || '-') + '</b></div><div><span>합계 (' + s.played + '홀)</span><b class="num">' + (s.score || '-') + '</b></div></div>';
-  if (s.played) h += '<div class="card row" style="justify-content:space-between;font-size:13px"><span class="muted">○ ' + s.pars + ' · △ ' + s.bog + ' · □ ' + s.dbl + '</span>' + (s.played === 18 ? '<b>90 + 더블 ' + s.dbl + ' − 파 ' + s.pars + ' = ' + (90 + s.dbl - s.pars) + '</b>' : '<b>' + fmtRel(s.score - s.par) + '</b>') + '</div>';
+  if (s.played) h += '<div class="card row" style="justify-content:space-between;font-size:15px"><span class="muted">○ ' + s.pars + ' · △ ' + s.bog + ' · □ ' + s.dbl + '</span>' + (s.played === 18 ? '<b>90 + 더블 ' + s.dbl + ' − 파 ' + s.pars + ' = ' + (90 + s.dbl - s.pars) + '</b>' : '<b>' + fmtRel(s.score - s.par) + '</b>') + '</div>';
   [[1, 9], [10, 18]].forEach(function (rg) {
     if (rg[0] > c.holes) return;
     var row = function (k, f) { var x = '<span class="k">' + k + '</span>', t = 0, any = false; for (var n = rg[0]; n <= rg[1]; n++) { var H = r.holes[n] || {}; var v = f(H, n); x += v.html; if (v.val != null) { t += v.val; any = true; } } return x + '<b class="num">' + (any ? t : '') + '</b>'; };
@@ -839,23 +864,26 @@ function stats() {
   } else h += '<div class="card muted">9홀 이상 기록한 라운드가 생기면 「90타 깨기」 숫자 읽기 표가 나옵니다.</div>';
   var tf = { L: 0, F: 0, R: 0 }, tn = 0;
   S.rounds.concat(S.cur ? [S.cur] : []).forEach(function (r) { Object.keys(r.holes).forEach(function (n) { var t = r.holes[n].tee; if (t) { tf[t]++; tn++; } }); });
-  if (tn) h += '<div class="card"><b>티샷 방향</b> <span class="muted">파4·파5 ' + tn + '번</span><div class="row num" style="margin-top:8px;height:30px;border-radius:8px;overflow:hidden;gap:0;font-weight:700;font-size:13px">' + [['L', '#DCE6DF', '#18201B'], ['F', '#1E5A3A', '#fff'], ['R', '#F3D9B5', '#6B3F00']].map(function (x) { var p = Math.round(tf[x[0]] / tn * 100); return p ? '<div style="width:' + p + '%;height:30px;background:' + x[1] + ';color:' + x[2] + ';display:flex;align-items:center;justify-content:center">' + p + '%</div>' : ''; }).join('') + '</div><div class="grid g3 muted" style="text-align:center;margin-top:4px"><span>왼쪽</span><span>페어웨이</span><span>오른쪽</span></div></div>';
+  if (tn) h += '<div class="card"><b>티샷 방향</b> <span class="muted">파4·파5 ' + tn + '번</span><div class="row num" style="margin-top:8px;height:30px;border-radius:8px;overflow:hidden;gap:0;font-weight:700;font-size:15px">' + [['L', '#DCE6DF', '#18201B'], ['F', '#1E5A3A', '#fff'], ['R', '#F3D9B5', '#6B3F00']].map(function (x) { var p = Math.round(tf[x[0]] / tn * 100); return p ? '<div style="width:' + p + '%;height:30px;background:' + x[1] + ';color:' + x[2] + ';display:flex;align-items:center;justify-content:center">' + p + '%</div>' : ''; }).join('') + '</div><div class="grid g3 muted" style="text-align:center;margin-top:4px"><span>왼쪽</span><span>페어웨이</span><span>오른쪽</span></div></div>';
   h += lossCard();
   h += '<div class="card"><b>클럽별 실제 거리</b> <span class="muted">야드 · 코스 샷 + 연습장 숫자</span><table class="t" style="margin-top:6px"><tr><th>클럽</th><th>캐리</th><th>런</th><th>총</th><th>기록</th></tr>' + S.bag.map(function (k) { var s = shotStats(k.id); return '<tr><td class="num">' + esc(k.name) + '</td><td class="num">' + du(s.carry || '-') + '</td><td class="num">' + du(s.run != null ? s.run : '-') + '</td><td class="num"><b>' + du(s.avg || '-') + '</b></td><td class="num muted">' + s.n + '</td></tr>'; }).join('') + '</table><p class="muted">평균 = 최근 10개 중 위아래 2개씩 빼고 6개 (「80타 깨기」 4장). 10개 전에는 모두의 평균.</p></div>';
   $('#app').innerHTML = h; bindHcp(); bindLoss(); bindSG(); bindCourseHist(); $('#toSwing').onclick = function () { go('swing'); };
 }
 
 /* ---------- 6. 거리표 ---------- */
+var clubEd = -1;
 function clubs() {
   var h = '<div class="head"><div class="grow"><div class="sub">야드 · 캐리(날아간 거리) + 런(굴러간 거리) = 총거리</div><h1>내 클럽 거리표</h1></div></div>';
   var inp = 'class="num" style="height:40px;border:1px solid #E2E6E0;border-radius:8px;padding:0 6px;font-size:16px;text-align:right;min-width:0"';
-  h += '<p class="muted">클럽마다 번호(버튼에 보일 이름)와 로프트를 적으세요. "처음 거리"는 기록이 5개 쌓이기 전까지 추천에 씁니다.</p>';
-  h += S.bag.map(function (k, i) { var s = shotStats(k.id);
-    return '<div class="card" style="padding:10px 12px">' +
-      '<div class="row" style="gap:6px"><span class="muted" style="font-size:12px">번호</span><input class="num" data-f="name" data-i="' + i + '" value="' + esc(k.name) + '" style="height:40px;border:1px solid #E2E6E0;border-radius:8px;padding:0 8px;font-size:16px;font-weight:700;width:76px;min-width:0" aria-label="클럽 번호"><span class="muted" style="font-size:12px">로프트</span><input ' + inp.replace('style="', 'style="width:58px;') + ' inputmode="decimal" data-f="loft" data-i="' + i + '" value="' + (k.loft || '') + '" aria-label="로프트"><span class="muted grow">°</span><button class="btn sm" data-del="' + i + '" aria-label="' + esc(k.name) + ' 빼기" style="width:40px;padding:0">×</button></div>' +
-      '<div class="grid g3 num" style="margin-top:8px;text-align:center"><div class="stat" style="padding:6px"><span>캐리</span><b style="font-size:17px">' + du(s.carry || '-') + '</b></div><div class="stat" style="padding:6px"><span>런</span><b style="font-size:17px">' + du(s.run != null ? s.run : '-') + '</b></div><div class="stat" style="padding:6px"><span>총 · ' + s.n + '개</span><b style="font-size:17px">' + du(s.avg || '-') + '</b></div></div>' +
-      '<div class="row" style="margin-top:8px;gap:6px"><span class="muted" style="font-size:12px">처음 거리</span><span class="muted">캐리</span><input ' + inp.replace('style="', 'style="width:64px;') + ' inputmode="numeric" data-f="baseC" data-i="' + i + '" value="' + (k.baseC ? du(k.baseC) : '') + '" aria-label="처음 캐리"><span class="muted">총</span><input ' + inp.replace('style="', 'style="width:64px;') + ' inputmode="numeric" data-f="base" data-i="' + i + '" value="' + (k.base ? du(k.base) : '') + '" aria-label="처음 총거리"></div></div>';
-  }).join('');
+  var cin = function (f, i, v, lab) { return '<input class="num cti" inputmode="numeric" data-f="' + f + '" data-i="' + i + '" value="' + v + '" aria-label="' + lab + '">'; };
+  h += '<div class="ctab"><div class="ctr cth"><span>클럽</span><span>내 실제 거리<small>캐리 · 총</small></span><span>처음 캐리</span><span>처음 총</span></div>' +
+    S.bag.map(function (k, i) { var s = shotStats(k.id);
+      var row = '<div class="ctr"><button class="cnm" data-ed="' + i + '">' + esc(k.name) + (k.loft && String(k.name).indexOf(String(k.loft)) < 0 ? '<small>' + k.loft + '°</small>' : '') + '</button>' +
+        '<span class="cact num">' + (s.n ? du(s.carry || '-') + ' · ' + du(s.avg || '-') + '<small>' + s.n + '개</small>' : '<i>—</i>') + '</span>' +
+        cin('baseC', i, k.baseC ? du(k.baseC) : '', k.name + ' 처음 캐리') + cin('base', i, k.base ? du(k.base) : '', k.name + ' 처음 총거리') + '</div>';
+      if (clubEd === i) row += '<div class="cedit"><label>번호 <input class="num" data-f="name" data-i="' + i + '" value="' + esc(k.name) + '" aria-label="클럽 번호"></label><label>로프트 <input class="num" inputmode="decimal" data-f="loft" data-i="' + i + '" value="' + (k.loft || '') + '" aria-label="로프트">°</label><button class="btn sm" data-del="' + i + '">가방에서 빼기</button></div>';
+      return row; }).join('') + '</div>';
+  h += '<p class="muted">클럽 이름을 누르면 번호·로프트를 고치거나 뺄 수 있습니다. 「처음 거리」는 기록이 5개 쌓이기 전까지 추천에 씁니다.</p>';
   h += '<div class="grid g2"><button class="btn" id="addClub">＋ 클럽 더하기</button><button class="btn pri" id="rangeBtn">연습장 숫자 넣기</button></div><div id="rangeBox"></div>';
   h += '<p class="muted">클럽은 14개까지 가방에 넣을 수 있습니다(규칙). 지금 ' + S.bag.length + '개 + 퍼터.</p>';
   h += tipSettings();
@@ -885,6 +913,7 @@ function clubs() {
     else { var y = parseInt(v, 10); k[f] = y > 0 && y < 400 ? fromU(y) : null; }
     save(); toast(k.name + ' 저장');
   }; });
+  document.querySelectorAll('[data-ed]').forEach(function (b) { b.onclick = function () { clubEd = clubEd === +b.dataset.ed ? -1 : +b.dataset.ed; var y = window.scrollY; clubs(); window.scrollTo(0, y); }; });
   document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { var k = S.bag[+b.dataset.del]; if (!confirm(k.name + ' 클럽을 가방에서 뺄까요? (지난 기록은 남습니다)')) return; S.bag.splice(+b.dataset.del, 1); save(); clubs(); }; });
   $('#addClub').onclick = function () { var nm = prompt('새 클럽 번호(버튼에 보일 이름)\n예: 3W, 5i, 60°'); if (!nm) return; var lf = parseFloat(prompt('로프트(°) — 모르면 비워 두세요') || ''); S.bag.push({ id: 'c' + Date.now(), name: nm.trim().slice(0, 8), kind: '', loft: lf > 0 && lf < 80 ? lf : null, base: null, baseC: null }); save(); clubs(); window.scrollTo(0, document.body.scrollHeight); };
   $('#rangeBtn').onclick = function () {
@@ -903,7 +932,8 @@ function clubs() {
 /* ---------- Claude (Cloudflare 서버 거침) ---------- */
 function askClaude(messages, o) {
   o = o || {}; var ai = S.ai || {};
-  if (!ai.url || !ai.code) return Promise.reject(new Error('거리표 화면에서 서버 주소와 입장 코드를 넣어 주세요'));
+  if (!ai.url) ai.url = def().ai.url;   /* 서버 주소는 앱에 들어 있음 */
+  if (!ai.code) return Promise.reject(new Error('입장 코드가 비어 있습니다 — 아래 「거리표」 탭 맨 아래 「Claude 연결」 칸에 입장 코드만 넣어 주세요'));
   var url = String(ai.url).trim().replace(/\/+$/, ''); if (!/^https:\/\//i.test(url)) url = 'https://' + url.replace(/^\w+:\/\//, '');
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(String(ai.code).trim()) }, body: JSON.stringify({ messages: messages, system: o.system, quick: !!o.quick, max_tokens: o.max_tokens || 800 }) })
     .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
@@ -981,7 +1011,7 @@ function bindSummary(r) {
 var chat = [];
 function coach() {
   var h = '<div class="head"><div class="grow"><div class="sub">Claude · 목사님 책의 원칙으로 답함</div><h1>코치에게 묻기</h1></div></div>';
-  h += '<div class="card muted" style="font-size:13px">' + esc(holeContext()) + '</div>';
+  h += '<div class="card muted" style="font-size:15px">' + esc(holeContext()) + '</div>';
   if (coachPin) h += '<div class="voice row" style="justify-content:space-between"><span>📖 ' + esc(coachPin.t) + ' 에 대해 묻는 중</span><button class="btn sm" id="unpin" style="height:32px">풀기</button></div>';
   if (!coachSt && !chat.length) coachSt = '1 티샷';
   h += '<div id="cq">' + coachQuestions() + '</div>';

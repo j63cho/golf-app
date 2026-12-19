@@ -1,0 +1,30 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>골프앱 Claude 연결 점검</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:16px;font-size:18px;line-height:1.5;color:#18201B}h1{font-size:22px}
+.r{border:1px solid #ccd;border-radius:10px;padding:10px;margin:8px 0}.ok{color:#1E5A3A;font-weight:800}.no{color:#B4461B;font-weight:800}
+button{font-size:18px;height:48px;width:100%;border:0;border-radius:12px;background:#1E5A3A;color:#fff;font-weight:700}</style></head><body>
+<h1>골프앱 Claude 연결 점검</h1>
+<p>아래 단추를 누르면 세 가지를 차례로 봅니다. 입장 코드는 화면에 보이지 않습니다.</p>
+<button id="go">점검 시작</button>
+<div id="out"></div>
+<script>
+(function () {
+  var out = document.getElementById('out');
+  function line(t, ok, d) { var e = document.createElement('div'); e.className = 'r'; e.innerHTML = '<span class="' + (ok ? 'ok' : 'no') + '">' + (ok ? '✓ ' : '✗ ') + t + '</span>' + (d ? '<br><small>' + d.replace(/</g, '&lt;') + '</small>' : ''); out.appendChild(e); }
+  document.getElementById('go').onclick = function () {
+    out.innerHTML = '';
+    var S = {}; try { S = JSON.parse(localStorage.getItem('golf.v1') || '{}'); } catch (e) {}
+    var ai = S.ai || {}, url = String(ai.url || '').trim().replace(/\/+$/, ''), code = String(ai.code || '').trim();
+    if (url && !/^https:\/\//i.test(url)) url = 'https://' + url.replace(/^\w+:\/\//, '');
+    line('1. 앱에 저장된 서버 주소', url === 'https://golf-coach.jaewcho.workers.dev', url || '(비어 있음)');
+    line('2. 앱에 저장된 입장 코드', !!code, code ? '글자 ' + code.length + '개가 저장되어 있음' + (/\s/.test(ai.code || '') ? ' (앞뒤 빈칸 있음)' : '') + (/^sk-/.test(code) ? ' — API 키처럼 보임: 입장 코드가 아닙니다' : '') : '(비어 있음)');
+    var u = url || 'https://golf-coach.jaewcho.workers.dev';
+    fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(code || 'empty-check') }, body: JSON.stringify({ messages: [{ role: 'user', content: '연결 점검입니다. "연결됨" 한 낱말만 답하세요.' }], quick: true, max_tokens: 20 }) })
+      .then(function (r) { return r.text().then(function (t) {
+        var j = {}; try { j = JSON.parse(t); } catch (e) {}
+        var msg = j.error ? (j.error.message || j.error) : (j.content && j.content[0] ? 'Claude: ' + j.content[0].text : t.slice(0, 200));
+        line('3. 서버에 물어보기 (응답 ' + r.status + ')', r.ok, String(msg));
+      }); }, function (e) { line('3. 서버에 물어보기', false, '서버에 닿지 못함: ' + (e && e.message || e)); });
+  };
+})();
+</script></body></html>

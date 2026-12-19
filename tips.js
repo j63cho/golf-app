@@ -174,7 +174,7 @@ function guideScreen0() {
   var n = guideHole, pl = P[n], f = canPlan(c, n), hl = typeof histLine === 'function' ? histLine(c.id, n) : '';
   var gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n], len = gr && o && o.line ? greenDist(gr, o.line[0]) : null;
   if (!guideTab) guideTab = pl && pl.d ? 'tee' : 'data';
-  var h = '<div class="gdtop"><button class="btn sm" id="gBack" aria-label="뒤로">‹</button><div class="grow"><b>' + esc(c.name) + '</b> <span class="muted">공략집</span></div></div>';
+  var h = '<div class="gdtop"><button class="btn sm" id="gBack" aria-label="뒤로">‹</button><div class="grow"><b>' + esc(c.name) + '</b> <span class="muted">코스 공략집</span></div></div>';
   h += '<div class="gdch">';
   for (var k = 1; k <= N; k++) h += '<button class="gdc' + (k === n ? ' on' : '') + (P[k] && P[k].d ? ' ok' : '') + '" data-gh="' + k + '">' + k + '</button>';
   h += '</div>';
@@ -186,7 +186,7 @@ function guideScreen0() {
   else if (!f) body = '<p class="muted" style="margin:8px 2px">지도 자료에 이 홀이 없습니다. 「홀 자료」 탭의 「내가 아는 것 적기」에 홀 길이를 적으면 공략을 만들 수 있습니다.</p>';
   else {
     if (pl && pl.d) body = '<div class="pdet">' + planDetailHtml(pl.d, guideTab) + '</div>';
-    else body = (pl ? '<div class="plant">' + esc(pl.t) + '</div><div class="muted" style="font-size:13px">짧은 공략만 있습니다.</div>' : '<p class="muted" style="margin:6px 2px">티샷 두 클럽 · 빗나갔을 때 · 두 번째 샷 · 그린 · 점수 계획을 지도 숫자로 씁니다.</p>') +
+    else body = (pl ? '<div class="plant">' + esc(pl.t) + '</div><div class="muted" style="font-size:15px">짧은 공략만 있습니다.</div>' : '<p class="muted" style="margin:6px 2px">티샷 두 클럽 · 빗나갔을 때 · 두 번째 샷 · 그린 · 점수 계획을 지도 숫자로 씁니다.</p>') +
       '<button class="btn pri full" data-gmk="' + n + '" style="margin-top:8px">이 홀 자세한 공략 만들기 · 약 3센트</button>';
   }
   var bt = [];

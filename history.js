@@ -103,7 +103,7 @@ function courseHistCard() {
   for (var n = 1; n <= c.holes; n++) { var h = holeHist(c.id, n); if (h.n) rows.push({ n: n, h: h }); }
   rows.sort(function (a, b) { return b.h.avg - a.h.avg; });
   var out = '<div class="card"><div class="row" style="justify-content:space-between"><b>코스별 감점 홀</b><span class="muted">평균 오버가 큰 홀부터</span></div>';
-  if (ids.length > 1) out += '<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">' + ids.map(function (id) { return '<button class="chip' + (id === histCourse ? ' solid on' : '') + '" data-hc="' + id + '" style="min-height:36px;font-size:13px;padding:0 10px">' + esc(course(id).name) + ' ' + cs[id] + '</button>'; }).join('') + '</div>';
+  if (ids.length > 1) out += '<div class="row" style="flex-wrap:wrap;gap:6px;margin:8px 0">' + ids.map(function (id) { return '<button class="chip' + (id === histCourse ? ' solid on' : '') + '" data-hc="' + id + '" style="min-height:36px;font-size:15px;padding:0 10px">' + esc(course(id).name) + ' ' + cs[id] + '</button>'; }).join('') + '</div>';
   out += '<table class="t" style="margin-top:6px"><tr><th>홀</th><th>평균</th><th style="text-align:left">잦은 실수</th></tr>' +
     rows.slice(0, 6).map(function (x) {
       var h = x.h, m = h.top.slice(0, 2).map(function (k) { return missName(k) + ' ' + h.miss[k]; }).join(' · ') || (h.p3 ? '3퍼트 ' + h.p3 : (h.pen ? '벌타 ' + h.pen : '-'));

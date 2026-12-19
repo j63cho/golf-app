@@ -7,7 +7,8 @@ var BCACHE = 'golf-books-v1';
 
 function serverPost(body) {
   var ai = S.ai || {};
-  if (!ai.url || !ai.code) return Promise.reject(new Error('거리표 화면에서 서버 주소와 입장 코드를 넣어 주세요'));
+  if (!ai.url) ai.url = def().ai.url;   /* 서버 주소는 앱에 들어 있음 */
+  if (!ai.code) return Promise.reject(new Error('입장 코드가 비어 있습니다 — 아래 「거리표」 탭 맨 아래 「Claude 연결」 칸에 입장 코드만 넣어 주세요'));
   var url = String(ai.url).trim().replace(/\/+$/, ''); if (!/^https:\/\//i.test(url)) url = 'https://' + url.replace(/^\w+:\/\//, '');
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(String(ai.code).trim()) }, body: JSON.stringify(body) })
     .then(function (r) {
@@ -209,7 +210,7 @@ function chapterScreen() {
     S.bookPos = { id: b.id, n: n }; save();
     var fs = S.bookFont || 17;
     var h = '<div class="row" style="justify-content:space-between"><button class="btn sm" id="bkBack">‹ 목차</button><div class="row"><button class="btn sm" id="fsm" aria-label="글씨 작게">가−</button><button class="btn sm" id="fsp" aria-label="글씨 크게">가+</button></div></div>';
-    h += '<div class="sub" style="margin-top:12px;font-size:12px;color:var(--tx2)">' + esc(b.title) + '</div><h1 class="bkh1">' + esc(ch.title) + '</h1>';
+    h += '<div class="sub" style="margin-top:12px;font-size:14px;color:var(--tx2)">' + esc(b.title) + '</div><h1 class="bkh1">' + esc(ch.title) + '</h1>';
     h += '<article class="bk" style="font-size:' + fs + 'px">' + ch.html + '</article>';
     h += '<button class="btn full pri" id="askCh" style="margin-top:14px">이 장에 대해 코치에게 묻기</button>';
     h += '<div class="grid g2" style="margin-top:10px"><button class="btn" id="prv"' + (n ? '' : ' disabled') + '>‹ 앞 장</button><button class="btn" id="nxt"' + (n < b.chapters.length - 1 ? '' : ' disabled') + '>다음 장 ›</button></div>';

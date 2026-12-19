@@ -255,6 +255,7 @@ function clubPick() {
 var warnAsked = {};
 function updatePlay() {
   if (!S.cur || view !== 'play' || !$('#pvC')) return;
+  var wb0 = $('#pvWarn') ? $('#pvWarn').innerHTML : '';  /* v56: 위 알림 줄이 생기거나 없어지면 화면 다시 맞춤 */
   var r = S.cur, n = r.hole, c = course(r.course), H = r.holes[n], x = playDist(), d = x.d;
   $('#pvF').textContent = d && d.f != null ? du(d.f) : '-';
   $('#pvC').textContent = x.pd != null ? du(x.pd) : '-';
@@ -288,6 +289,7 @@ function updatePlay() {
       }
     } else w.innerHTML = '';
   }
+  if ($('#pvWarn') && $('#pvWarn').innerHTML !== wb0) fitPlay();
 }
 
 /* ---------- 공략·처방 잇기 (2026-12-19 정리안) ---------- */
@@ -363,12 +365,12 @@ function openMenu() {
   var sq = function (go_, ic, name) { return '<button class="sdsq" data-mgo="' + go_ + '"><span>' + ic + '</span><b>' + name + '</b></button>'; };
   var h = '<div class="sdov" id="menuOv"><div class="sdpan">';
   if (r) {
-    h += '<div class="sdhead"><button class="sdfin" id="sdFin">라운드 마치기</button><div class="muted" style="margin-top:4px;font-size:13px">' + esc(c.name) + ' · ' + r.hole + '번 홀</div></div>';
+    h += '<div class="sdhead"><button class="sdfin" id="sdFin">라운드 마치기</button><div class="muted" style="margin-top:4px;font-size:15px">' + esc(c.name) + ' · ' + r.hole + '번 홀</div></div>';
     h += (view === 'hole' ? it('@sheet', '🔎', '지도 자세히', '') : '') + it('@guide', '🧠', '이 홀 공략', '') + (view === 'hole' ? it('play', '⛳', '스코어 화면', '') : it('hole', '🗺', '홀 지도', '')) + it('end', '✏️', '이 홀 자세히 적기', '') + it('@course', '📍', '골프장 바꾸기', '');
-    h += '<div class="sdgrid">' + sq('card', '📋', '스코어카드') + sq('stats', '📊', '분석') + sq('cmap', '🗺', '코스 전체') + sq('guide', '📖', '공략집') + sq('rx', '🩺', '처방') + sq('coach', '💬', '코치') + sq('books', '📚', '책') + sq('clubs', '🎯', '거리표') + sq('home', '🏠', '처음 화면') + '</div>';
+    h += '<div class="sdgrid">' + sq('card', '📋', '스코어카드') + sq('stats', '📊', '분석') + sq('cmap', '🗺', '코스 전체') + sq('guide', '📖', '코스 공략집') + sq('rx', '🩺', '처방') + sq('coach', '💬', '코치') + sq('books', '📚', '책') + sq('clubs', '🎯', '거리표') + sq('home', '🏠', '처음 화면') + '</div>';
   } else {
     h += '<div class="sdhead"><button class="sdfin" id="sdStart">⛳ 라운드 시작</button></div>';
-    h += '<div class="sdgrid">' + sq('cmap', '🗺', '코스 전체') + sq('home', '🏠', '코스·티') + sq('card', '📋', '스코어카드') + sq('stats', '📊', '분석') + sq('guide', '📖', '공략집') + sq('rx', '🩺', '처방') + sq('coach', '💬', '코치') + sq('books', '📚', '책') + sq('clubs', '🎯', '거리표') + '</div>';
+    h += '<div class="sdgrid">' + sq('cmap', '🗺', '코스 전체') + sq('home', '🏠', '코스·티') + sq('guide', '📖', '코스 공략집') + '</div>' + '<p class="muted" style="margin:10px 14px">스코어카드·분석은 아래 「기록」, 처방·코치·책은 「배우기」, 거리표는 「거리표」 탭에 있습니다.</p>';
   }
   h += '</div></div>';
   document.body.insertAdjacentHTML('beforeend', h);

@@ -166,7 +166,7 @@ function addcScreen() {
   h += '<button class="btn full" id="acNear">📍 내 근처 골프장 찾기 (30km 안)</button>';
   h += '<div class="muted" id="acOut" style="margin:8px 0"></div><div id="acList"></div>';
   if (mine.length) h += '<div class="lbl">내가 추가한 골프장</div>' + mine.map(function (c) { return '<div class="card row" style="justify-content:space-between"><span><b>' + esc(c.name) + '</b><br><span class="muted">' + esc(c.town || '') + ' · ' + c.holes + '홀</span></span><button class="btn sm" data-del="' + esc(c.id) + '">지우기</button></div>'; }).join('');
-  h += '<p class="muted" style="font-size:12px">지도 자료에 홀까지 그려진 골프장은 거리·벙커·물·공략이 저절로 나옵니다. 홀이 없는 곳은 홀마다 그린을 한 번 눌러 두면 그린까지 거리가 나옵니다.</p>';
+  h += '<p class="muted" style="font-size:14px">지도 자료에 홀까지 그려진 골프장은 거리·벙커·물·공략이 저절로 나옵니다. 홀이 없는 곳은 홀마다 그린을 한 번 눌러 두면 그린까지 거리가 나옵니다.</p>';
   $('#app').innerHTML = h;
   $('#acBack').onclick = function () { go('home'); };
   $('#acGo').onclick = acSearch; $('#acQ').onkeydown = function (e) { if (e.key === 'Enter') acSearch(); };
