@@ -686,3 +686,5 @@ body.cmapv .fstop{right:60px}
 .pdl{margin-left:2px}
 .gdfoot{justify-content:space-between;margin-top:8px}
 .gdlast{font-size:15px;line-height:1.5;padding:4px 2px}
+.hg .plant{line-height:1.45;font-size:14.5px;margin:2px 0}
+.hg .hdtab{margin:4px 0 0}.hg .hdtab .hdr{font-size:13.5px;grid-template-columns:58px 1fr}

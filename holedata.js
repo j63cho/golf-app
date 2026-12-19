@@ -142,13 +142,13 @@ function holeData(c, n) {
       var aim, tip = [];
       var sides = inplay.map(function (h) { return h.side; });
       var hasL = sides.indexOf('왼쪽') >= 0, hasR = sides.indexOf('오른쪽') >= 0, hasC = sides.indexOf('가운데') >= 0;
-      if (runOut) aim = '모서리(' + cor.yd + ')를 지나 ' + (dr.d - cor.yd) + '야드 더 감 → 꺾이는 바깥쪽으로 빠질 수 있음';
-      else if (hasC || (hasL && hasR)) aim = '양쪽(또는 가운데)에 위험 → 끊어 가기 권함';
-      else if (hasL) aim = '왼쪽 위험 → 페어웨이 오른쪽 반 겨냥';
-      else if (hasR) aim = '오른쪽 위험 → 페어웨이 왼쪽 반 겨냥';
-      else if (cor) aim = '모서리 앞 페어웨이 가운데, 꺾이는 반대쪽 반';
+      if (runOut) aim = '모서리 지나 바깥으로 빠짐 주의';
+      else if (hasC || (hasL && hasR)) aim = '양쪽 위험 → 끊어 가기';
+      else if (hasL) aim = '오른쪽 반 겨냥(왼쪽 위험)';
+      else if (hasR) aim = '왼쪽 반 겨냥(오른쪽 위험)';
+      else if (cor) aim = '모서리 앞, 꺾이는 반대쪽 반';
       else aim = '페어웨이 가운데';
-      rows.push({ k: '드라이버', v: '평균 ' + dr.d + ' · ' + aim + ' · 남는 거리 약 ' + left });
+      rows.push({ k: '드라이버', v: '평균 ' + dr.d + ' · ' + aim + ' · 남는 거리 ' + left });
       ai.push('내 드라이버 평균 ' + dr.d + '야드(캐리 ' + dr.carry + '). 홀 선을 따라 ' + land + '야드 가면 그린 가운데까지 약 ' + left + '야드 남음. ' + (inplay.length ? '드라이버가 떨어지는 곳(캐리 ' + dr.carry + '~총 ' + dr.d + ')에 걸리는 위험: ' + inplay.map(hzt).join(', ') + '. ' : '드라이버가 떨어지는 곳에 지도 자료상 위험 없음. ') + (runOut ? '드라이버는 모서리(' + cor.yd + ')보다 ' + (dr.d - cor.yd) + '야드 더 가서 꺾이는 바깥쪽으로 빠질 수 있음. ' : '') + '앱의 계산: ' + aim);
       /* 끊어 가기: 가장 가까운 위험 앞 10야드, 또는 모서리 앞 */
       var limit = null, why = '';
@@ -156,7 +156,7 @@ function holeData(c, n) {
       if (inplay.length) { var f0 = Math.min.apply(null, inplay.map(function (h) { return h.f; })) - 10; if (limit == null || f0 < limit) { limit = f0; why = inplay[0].side + ' ' + (inplay[0].t === 'w' ? '물' : '벙커'); } }
       if (limit != null && limit > 120) {
         var k = hdClubUnder(limit);
-        if (k) { var lp2 = hdAt(L, k.d / YD), left2 = yards(lp2, gr.c); rows.push({ k: '끊어 가기', v: k.name + ' (평균 ' + k.d + ') · ' + why + ' 앞 · 남는 거리 약 ' + left2 }); ai.push('끊어 가기 계산: ' + k.name + '(평균 ' + k.d + ')이면 ' + why + ' 앞에 멈추고 그린까지 약 ' + left2 + '야드 남음'); tee1 = { lay: k }; }
+        if (k) { var lp2 = hdAt(L, k.d / YD), left2 = yards(lp2, gr.c); rows.push({ k: '끊어 가기', v: k.name + '(' + k.d + ') · ' + why + ' 앞 · 남는 거리 ' + left2 }); ai.push('끊어 가기 계산: ' + k.name + '(평균 ' + k.d + ')이면 ' + why + ' 앞에 멈추고 그린까지 약 ' + left2 + '야드 남음'); tee1 = { lay: k }; }
       }
     } else { rows.push({ k: '드라이버', v: '거리표에 드라이버 거리를 넣으면 떨어지는 곳이 나옵니다' }); }
   }
@@ -181,7 +181,7 @@ function holeData(c, n) {
   trs.slice(0, 3).forEach(function (t) { sp.push('숲 ' + t.side + ' ' + t.f + '~' + t.b); });
   if (trs.length) spAi.push('나무 숲(지도 자료, 홀 선에서 40m 안): ' + trs.map(function (t) { return t.side + ' ' + t.f + '~' + t.b + '야드'; }).join(', '));
   else spAi.push('지도 자료에 홀 가까이 숲 표시 없음(없다는 뜻은 아님)');
-  if (gz.length) sp.push('그린 ' + gz.map(function (h) { return h.side; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join('·') + ' ' + (gz.some(function (h) { return h.t === 'w'; }) ? '물·벙커' : '벙커'));
+  if (gz.length) sp.push('그린 ' + gz.map(function (h) { return h.side + ' ' + (h.t === 'w' ? '물' : '벙커'); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join('·'));
   var ord = { '길이': 1, '도그렉': 2, '모양': 2, '티샷': 3, '드라이버': 3, '끊어 가기': 4 };
   rows = rows.map(function (r, i) { return [r, i]; }).sort(function (a, b) { return ((ord[a[0].k] || 5) - (ord[b[0].k] || 5)) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
   rows.unshift({ k: '특이점', v: sp.length ? sp.join(' · ') : '지도 자료상 물·숲 없음', t: 'sp' });

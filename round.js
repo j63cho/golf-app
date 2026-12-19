@@ -302,8 +302,7 @@ function holeGuide() {
     var hd = typeof holeData === 'function' ? holeData(c, n) : null;
     if (hd) x += '<div class="hdtab sm">' + hd.rows.filter(function (r) { return /특이점|도그렉|드라이버|티샷/.test(r.k); }).map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + '</div>';
     x += '<div class="hgsec"><b>🧠 공략</b>' + (pl ? '<div class="plant">' + esc(pl.t) + '</div>' : (typeof holeFacts === 'function' && holeFacts(c, n) ? '<button class="btn full" id="hgMk">공략 만들기 · 약 1센트</button><div class="muted" id="hgOut"></div>' : '<div class="muted">지도 자료에 이 홀이 없어 공략을 만들 수 없습니다.</div>')) + '</div>';
-    x += '<div class="hgsec"><b>📌 지난번 이 홀</b><div>' + (hl || '<span class="muted">아직 기록이 없습니다.</span>') + '</div></div>';
-    if (it) { var a = rxAns(it); x += '<div class="hgsec"><b>📋 처방 · ' + esc(it.sit) + '</b><dl class="rxans">' + [['할 것', a.do], ['생각할 말', a.say]].filter(function (y) { return y[1]; }).map(function (y) { return '<dt>' + y[0] + '</dt><dd>' + esc(y[1]) + '</dd>'; }).join('') + '</dl></div>'; }
+    if (hl) x += '<div class="hgsec"><b>📌 지난번 이 홀</b><div>' + hl + '</div></div>';
     x += '<div class="pvtwo2">' + (it ? '<button class="btn" id="hgRx" data-rxi="' + RX.items.indexOf(it) + '">처방 자세히 ›</button>' : '') + '<button class="btn" id="hgAll"' + (it ? '' : ' style="grid-column:1/-1"') + '>이 홀 자세히 ›</button></div></div></div>';
     var o = $('#hgOv'); if (o) o.remove();
     document.body.insertAdjacentHTML('beforeend', x);
