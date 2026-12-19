@@ -187,7 +187,7 @@ function swRender(R, live) {
   var h = '<div class="card"><div class="row" style="justify-content:space-between"><b>네 장면</b><span class="muted">' + (live ? '누르면 영상이 그 장면으로' : '') + '</span></div><div class="grid g2" style="margin-top:6px">' +
     R.imgs.map(function (src, i) { return src ? '<button class="swk" data-t="' + (R.times ? R.times[i] : '') + '"><img src="' + src + '" alt="' + PH[i] + '"></button>' : '<div class="muted">(사진 없음)</div>'; }).join('') + '</div></div>';
   h += '<div class="card"><b>숫자</b> <span class="muted">' + (s.view === 'dtl' || (live && SWG.viewMode === 'dtl') ? '뒤에서' : '정면') + ' · 어림 기준</span>' + list.map(function (x) {
-    return '<div class="swm"><div class="row" style="justify-content:space-between"><span>' + (x.ok === false ? '⚠️ ' : x.ok ? '✓ ' : '') + esc(x.t) + '</span><b class="num">' + esc(x.v) + '</b></div><div class="muted" style="font-size:12px">' + esc(x.note) + '</div></div>'; }).join('') + '</div>';
+    return '<div class="swm"><div class="row" style="justify-content:space-between"><span>' + (x.ok === false ? '⚠️ ' : x.ok ? '✓ ' : '') + esc(x.t) + '</span><b class="num">' + esc(x.v) + '</b></div><div class="muted" style="font-size:14px">' + esc(x.note) + '</div></div>'; }).join('') + '</div>';
   h += '<div class="card"><b>Claude의 고칠 점</b>' + (s.ai ? '<div class="plant">' + esc(s.ai) + '</div>' : '') + '<button class="btn full' + (s.ai ? '' : ' pri') + '" id="swAi" style="margin-top:6px">' + (s.ai ? '다시 묻기' : 'Claude에게 고칠 점 묻기 (네 장면 + 숫자 + 책)') + '</button><div class="muted" id="swAiOut"></div></div>';
   var others = (S.swings || []).filter(function (x) { return x.id !== R.id; });
   if (others.length) h += '<div class="card"><b>나란히 보기</b> <span class="muted">예전 스윙과 같은 장면끼리</span><select id="swCmp" class="sinput" style="width:100%;height:44px;margin-top:6px;border-radius:12px"><option value="">고르세요</option>' + others.slice().reverse().map(function (x) { return '<option value="' + x.id + '">' + new Date(x.at).toLocaleDateString('ko-KR') + ' · ' + esc(clubName(x.club)) + ' · ' + (x.view === 'face' ? '정면' : '뒤에서') + '</option>'; }).join('') + '</select><div id="swCmpOut"></div></div>';
@@ -197,7 +197,7 @@ function swRender(R, live) {
   if ($('#swCmp')) $('#swCmp').onchange = function () {
     var id = +this.value; if (!id) { $('#swCmpOut').innerHTML = ''; return; }
     swLoadFrames(id).then(function (old) {
-      $('#swCmpOut').innerHTML = PH.map(function (p, i) { return '<div class="lbl">' + p + '</div><div class="grid g2"><div><div class="muted" style="font-size:11px">이번</div><img class="swc" src="' + R.imgs[i] + '" alt=""></div><div><div class="muted" style="font-size:11px">예전</div>' + (old[i] ? '<img class="swc" src="' + old[i] + '" alt="">' : '<div class="muted">(사진 없음)</div>') + '</div></div>'; }).join('');
+      $('#swCmpOut').innerHTML = PH.map(function (p, i) { return '<div class="lbl">' + p + '</div><div class="grid g2"><div><div class="muted" style="font-size:14px">이번</div><img class="swc" src="' + R.imgs[i] + '" alt=""></div><div><div class="muted" style="font-size:14px">예전</div>' + (old[i] ? '<img class="swc" src="' + old[i] + '" alt="">' : '<div class="muted">(사진 없음)</div>') + '</div></div>'; }).join('');
     });
   };
   $('#swRes').scrollIntoView({ block: 'start' });

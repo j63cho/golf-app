@@ -52,7 +52,7 @@ function playsLike(d, from, gc) {
 }
 function plHtml(pl) {
   if (!pl) return '';
-  return '<span class="pll">체감 <b class="num">' + du(pl.d) + '</b></span>' + (pl.parts.length ? '<span class="muted">' + esc(pl.parts.join(' · ')) + '</span>' : '') + (pl.cross ? '<span class="muted">· ' + esc(pl.cross) + '</span>' : '') + '<span class="muted" style="font-size:11px">(어림 규칙)</span>';
+  return '<span class="pll">체감 <b class="num">' + du(pl.d) + '</b></span>' + (pl.parts.length ? '<span class="muted">' + esc(pl.parts.join(' · ')) + '</span>' : '') + (pl.cross ? '<span class="muted">· ' + esc(pl.cross) + '</span>' : '') + '<span class="muted" style="font-size:14px">(어림 규칙)</span>';
 }
 
 /* 티샷 미스 방향 → 겨냥 */
@@ -116,11 +116,11 @@ function lossCard() {
   h += R.list.length ? R.list.map(function (x, i) { var L = LOSS[x.k];
     return '<div class="lossr"><div class="row" style="justify-content:space-between"><span>' + (i === 0 ? '<b>' : '') + L.t + (i === 0 ? '</b>' : '') + '</span><span class="num"><b>' + x.n + '</b>홀</span></div><div class="lossb"><i style="width:' + Math.round(x.n / max * 100) + '%;' + (i === 0 ? 'background:var(--red)' : '') + '"></i></div>' +
       '<button class="srcb" data-lch="' + L.ch + '" style="margin-top:4px">📖 90타 깨기 ' + L.ch + '</button></div>'; }).join('') : '<div class="muted">더블보기 홀이 없습니다. 잘하셨습니다.</div>';
-  h += '<table class="t" style="margin-top:8px"><tr><td>100야드 안 샷 (18홀)</td><td class="num"' + (R.in100 >= 18 ? ' style="color:var(--red);font-weight:700"' : '') + '>' + R.in100 + '</td><td class="muted" style="font-size:12px">18개 이상이면 4장</td></tr>' +
-    '<tr><td>보기 다음 더블보기</td><td class="num"' + (R.afterBog >= 2 ? ' style="color:var(--red);font-weight:700"' : '') + '>' + R.afterBog + '</td><td class="muted" style="font-size:12px">두 번 이상이면 10장</td></tr></table>';
-  h += '<p class="muted" style="font-size:11px">100야드 안 샷은 샷 기록(위치)이 있는 홀만 셉니다.</p>';
+  h += '<table class="t" style="margin-top:8px"><tr><td>100야드 안 샷 (18홀)</td><td class="num"' + (R.in100 >= 18 ? ' style="color:var(--red);font-weight:700"' : '') + '>' + R.in100 + '</td><td class="muted" style="font-size:14px">18개 이상이면 4장</td></tr>' +
+    '<tr><td>보기 다음 더블보기</td><td class="num"' + (R.afterBog >= 2 ? ' style="color:var(--red);font-weight:700"' : '') + '>' + R.afterBog + '</td><td class="muted" style="font-size:14px">두 번 이상이면 10장</td></tr></table>';
+  h += '<p class="muted" style="font-size:14px">100야드 안 샷은 샷 기록(위치)이 있는 홀만 셉니다.</p>';
   var pr = S.practice;
-  h += '<div class="lbl">다음 연습 계획</div>' + (pr ? '<div class="plant">' + esc(pr.t) + '</div><div class="muted" style="font-size:11px">' + new Date(pr.at).toLocaleDateString('ko-KR') + ' · 책 드릴로 Claude가 씀</div>' : '') +
+  h += '<div class="lbl">다음 연습 계획</div>' + (pr ? '<div class="plant">' + esc(pr.t) + '</div><div class="muted" style="font-size:14px">' + new Date(pr.at).toLocaleDateString('ko-KR') + ' · 책 드릴로 Claude가 씀</div>' : '') +
     '<button class="btn full" id="prBtn" style="margin-top:6px">' + (pr ? '연습 계획 다시 만들기' : '연습 계획 만들기 (Claude · 책 드릴 3가지)') + '</button><div class="muted" id="prOut"></div></div>';
   return h;
 }

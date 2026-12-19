@@ -292,7 +292,7 @@ function hnSheet(c, n, after) {
   x += '<div class="hnl">' + (isG ? '그린' : '어느 쪽') + '</div><div class="hng">' + (isG ? HN_GREEN : HN_SIDE).map(function (v) { return chip(v, hnSt.s === v, 'data-hs'); }).join('') + '</div>';
   if (!isG) x += '<div class="hnl">티에서 거리 <small>(모르면 비워 두세요)</small></div><div class="hnrow"><input id="hnF" class="sinput" type="number" inputmode="numeric" placeholder="부터"><span>~</span><input id="hnB" class="sinput" type="number" inputmode="numeric" placeholder="까지"><span>' + u + '</span></div>';
   x += '<button class="btn pri full" id="hnAdd" style="margin-top:8px">＋ 적기</button>';
-  x += '<div class="hnlist">' + (m.items.length ? m.items.map(function (it, i) { return '<div class="hni"><span>' + esc(hnText(it)) + '</span><button data-hdel="' + i + '" aria-label="지우기">✕</button></div>'; }).join('') : '<div class="muted" style="font-size:13px">아직 적은 것이 없습니다.</div>') + '</div></div></div>';
+  x += '<div class="hnlist">' + (m.items.length ? m.items.map(function (it, i) { return '<div class="hni"><span>' + esc(hnText(it)) + '</span><button data-hdel="' + i + '" aria-label="지우기">✕</button></div>'; }).join('') : '<div class="muted" style="font-size:15px">아직 적은 것이 없습니다.</div>') + '</div></div></div>';
   var old = $('#hnOv'); if (old) old.remove();
   document.body.insertAdjacentHTML('beforeend', x);
   var keepLen = function () { var e = $('#hnLen'); if (e) { var v = parseInt(e.value, 10); m.len = v > 40 && v < 800 ? fromU(v) : null; } };

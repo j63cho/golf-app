@@ -209,7 +209,7 @@ function chapterScreen() {
     S.bookPos = { id: b.id, n: n }; save();
     var fs = S.bookFont || 17;
     var h = '<div class="row" style="justify-content:space-between"><button class="btn sm" id="bkBack">‹ 목차</button><div class="row"><button class="btn sm" id="fsm" aria-label="글씨 작게">가−</button><button class="btn sm" id="fsp" aria-label="글씨 크게">가+</button></div></div>';
-    h += '<div class="sub" style="margin-top:12px;font-size:12px;color:var(--tx2)">' + esc(b.title) + '</div><h1 class="bkh1">' + esc(ch.title) + '</h1>';
+    h += '<div class="sub" style="margin-top:12px;font-size:14px;color:var(--tx2)">' + esc(b.title) + '</div><h1 class="bkh1">' + esc(ch.title) + '</h1>';
     h += '<article class="bk" style="font-size:' + fs + 'px">' + ch.html + '</article>';
     h += '<button class="btn full pri" id="askCh" style="margin-top:14px">이 장에 대해 코치에게 묻기</button>';
     h += '<div class="grid g2" style="margin-top:10px"><button class="btn" id="prv"' + (n ? '' : ' disabled') + '>‹ 앞 장</button><button class="btn" id="nxt"' + (n < b.chapters.length - 1 ? '' : ' disabled') + '>다음 장 ›</button></div>';

@@ -126,7 +126,7 @@ function renderPlan() {
   var box = $('#plan'); if (!box || !S.cur) return;
   var c = course(S.cur.course), n = S.cur.hole, pl = S.plans && S.plans[c.id] && S.plans[c.id][n], can = !!holeFacts(c, n);
   var h = '<div class="card planc"><div class="row" style="justify-content:space-between"><b>🧠 이 홀 공략</b>' + (pl ? '<button class="btn sm" id="planRe" style="height:32px">다시 만들기</button>' : '') + '</div>';
-  if (pl) h += '<div class="plant">' + esc(pl.t) + '</div><div class="muted" style="font-size:11px">지도 자료와 책 원칙으로 Claude가 씀 · ' + pl.lv + '타 깨기 기준 · 나무·OB·경사는 코스에서 확인</div>';
+  if (pl) h += '<div class="plant">' + esc(pl.t) + '</div><div class="muted" style="font-size:14px">지도 자료와 책 원칙으로 Claude가 씀 · ' + pl.lv + '타 깨기 기준 · 나무·OB·경사는 코스에서 확인</div>';
   else if (!can) h += '<div class="muted">지도 자료에 이 홀(티·그린)이 없어 공략을 만들 수 없습니다.</div>';
   else h += '<button class="btn full" id="planMk" style="margin-top:6px">이 홀 공략 만들기 (Claude · 약 1센트)</button>';
   box.innerHTML = h + '<div class="muted" id="planOut"></div></div>';
@@ -219,7 +219,7 @@ function renderLive() {
   var s = liveStrategy(), key = s ? s.lines.join('|') : '';
   if (key === liveKey && box.innerHTML) return; liveKey = key;
   var c = S.cur && course(S.cur.course), f = c ? holeFeature(c, S.cur.hole) : '';
-  box.innerHTML = (f ? '<div class="feat">🏞 ' + esc(f) + '</div>' : '') + (s ? '<div class="rxnow" style="border-color:#C9A227"><div class="row" style="justify-content:space-between"><b>🧭 지금 공략</b><span class="muted" style="font-size:12px">내 자리·클럽 거리로 계산</span></div><div class="lvl">' + s.lines.map(function (x) { return '<div>' + x + '</div>'; }).join('') + '</div>' +
+  box.innerHTML = (f ? '<div class="feat">🏞 ' + esc(f) + '</div>' : '') + (s ? '<div class="rxnow" style="border-color:#C9A227"><div class="row" style="justify-content:space-between"><b>🧭 지금 공략</b><span class="muted" style="font-size:14px">내 자리·클럽 거리로 계산</span></div><div class="lvl">' + s.lines.map(function (x) { return '<div>' + x + '</div>'; }).join('') + '</div>' +
     '<button class="btn sm full" id="liveAsk" style="margin-top:6px">Claude에게 지금 공략 묻기 (약 1센트)</button><div class="plant" id="liveOut" style="font-size:14px"></div></div>' : '');
   if ($('#liveAsk')) $('#liveAsk').onclick = function () {
     var me = this; me.disabled = true; $('#liveOut').textContent = 'Claude가 생각하는 중…';
