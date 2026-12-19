@@ -24,3 +24,6 @@ j.elements.forEach(function(e){if(e.type!=="way"||!e.tags)return;var t=e.tags;if
 window.__osmN=out.length;return {ok:true,status:200,json:function(){return Promise.resolve({elements:out});}};});}
 return of.apply(this,arguments);};
 window.addEventListener("load",function(){setTimeout(function(){if(typeof guideScreen!=="function")return;var g0=guideScreen;window.guideScreen=guideScreen=function(){var t=performance.now();g0.apply(this,arguments);var d=document.createElement("div");d.style.cssText="position:fixed;bottom:0;left:0;z-index:9999;background:#ff0;font-size:11px";d.textContent="guide "+Math.round(performance.now()-t)+"ms osm "+(window.__osmN||0);document.body.appendChild(d);};},500);});})();
+
+/* fill=1: 작은 저장 칸(localStorage)을 다른 앱 자료로 가득 채우기 (시험용) */
+(function(){var q=new URLSearchParams(location.search);if(!q.get("fill")||sessionStorage.getItem("filled"))return;sessionStorage.setItem("filled","1");var big=new Array(1024*256).join("x"),i=0;try{while(i<200){localStorage.setItem("junk_other_app_"+i,big);i++;}}catch(e){}try{var small=new Array(1024).join("y");while(true){localStorage.setItem("junk_s_"+(i++),small);}}catch(e){}})();
