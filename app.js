@@ -398,13 +398,10 @@ function hole() {
     '<div class="fs fshz" id="fhz"></div>' +
     '<div class="tip' + (tapMode ? ' on' : '') + '" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 점을 끌면 두 거리가 바뀝니다') + '</div></div>';
   /* 골프샷처럼 (2026-12-18 목사님: 지도가 화면 1/3이라 안 보임): 왼쪽 큰 숫자, 오른쪽 지도 크게, 아래 단추 줄 */
-  h += '<div class="gsl"><div class="gscn">' + esc(c.name) + '</div>' +
-    '<div class="gsr gsh"><span>홀</span><div class="gshn"><button id="gPrev" aria-label="이전 홀"' + (n > 1 ? '' : ' disabled') + '>◀</button><b class="num">' + n + '</b><button id="gNext" aria-label="다음 홀"' + (n < c.holes ? '' : ' disabled') + '>▶</button></div></div>' +
-    '<div class="gsr"><span>뒤</span><b class="num" id="gB">-</b></div>' +
-    '<div class="gsr mid"><span id="gCl">그린 가운데</span><b class="num" id="gC">-</b></div>' +
-    '<div class="gsr"><span>앞</span><b class="num" id="gF">-</b></div>' +
-    '<div class="gsr"><span>파' + (hcpOf(c.id, n) ? ' <small>· 핸디 ' + hcpOf(c.id, n) + '</small>' : '') + '</span><b class="num">' + par + '</b></div></div>';
-  h += '<div class="gsbar"><button id="gScore"><b>◀ 스코어</b><small>타수 적기</small></button><button class="pri" id="gShot"><small>클럽 <u id="gsClub">' + esc(clubName(sel)) + '</u></small><b>＋ 샷</b></button><button id="gMore"><b>자세히</b><small>' + (sheetOpen ? '닫기 ▾' : '열기 ▴') + '</small></button><button id="gMenu"><b>☰</b><small>메뉴</small></button></div>';
+  /* 2026-12-19 목사님: 지도는 전체 화면, 겹침 없이 — 위에 작은 줄(◀ 스코어·메뉴)과 홀·거리 칸, 아래 같은 크기 단추 셋 */
+  h += '<div class="gst">' + rhint('hole') + '<div class="gsi"><div class="gsh2"><div><span>홀</span><b class="num">' + n + '</b></div><div><span>파</span><b class="num">' + par + '</b></div></div>' +
+    '<div><span>앞</span><b class="num" id="gF">-</b></div><div class="mid"><span id="gCl">그린 가운데</span><b class="num" id="gC">-</b></div><div><span>뒤</span><b class="num" id="gB">-</b></div></div></div>';
+  h += '<div class="gsbar"><button id="gPrevB"' + (n > 1 ? '' : ' disabled') + '>◀ 이전 홀</button><button class="pri" id="gShot"><b>＋ 샷</b><small>클럽 <u id="gsClub">' + esc(clubName(sel)) + '</u></small></button><button id="gNextB"' + (n < c.holes ? '' : ' disabled') + '>다음 홀 ▶</button></div>';
   h += '<div class="sheet' + (sheetOpen ? ' open' : '') + '" id="sheet"><button class="grab" id="grab" aria-label="더 보기"><i></i></button>';
   h += '<div class="shhead"><b>' + n + '번 홀</b><span class="muted grow">파' + par + (hcpOf(c.id, n) ? ' · 핸디 ' + hcpOf(c.id, n) : '') + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</span><span class="pill">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span></div>';
   h += '<div id="hist">' + histLine(c.id, n) + '</div>';
@@ -425,11 +422,8 @@ function hole() {
   h += '</div></div>';
   $('#app').innerHTML = h;
   document.body.classList.add('mapfull', 'gsv');
-  $('#gPrev').onclick = function () { $('#prev').click(); };
-  $('#gNext').onclick = function () { $('#next').click(); };
-  $('#gScore').onclick = function () { go('play'); };
-  $('#gMenu').onclick = openMenu;
-  $('#gMore').onclick = function () { setSheet(!sheetOpen); var m = $('#gMore small'); if (m) m.textContent = sheetOpen ? '닫기 ▾' : '열기 ▴'; };
+  $('#gPrevB').onclick = function () { $('#prev').click(); };
+  $('#gNextB').onclick = function () { $('#next').click(); };
   $('#gShot').onclick = function (e) { if (e.target.id === 'gsClub') { clubPick(); return; } recordShot(); };
   $('#prev').onclick = function () { if (r.hole > 1) { r.hole--; tapPt = null; E = null; selManual = false; save(); hole(); } };
   $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; selManual = false; save(); hole(); } };
@@ -713,6 +707,7 @@ function roundSum(r) {
 }
 var cardPick = null;
 function card() {
+  if (S.cur && !cardPick && typeof roundCard === 'function') return roundCard();
   var r = (cardPick && S.rounds.filter(function (x) { return x.id === cardPick; })[0]) || S.cur || S.rounds[S.rounds.length - 1];
   var entBtn = '<button class="btn full" id="toEntry" style="margin:0 0 10px">＋ 지난 라운드 넣기 (직접 입력 · 사진)</button>';
   if (!r) { $('#app').innerHTML = '<div class="head"><h1>기록</h1></div><div class="card">아직 기록이 없습니다. 라운드를 시작해 보세요.</div>' + entBtn + backupBox(); bindBackup(); $('#toEntry').onclick = function () { ENT = null; go('entry'); }; return; }
