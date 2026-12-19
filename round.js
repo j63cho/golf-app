@@ -85,8 +85,8 @@ function pickCourseSheet(r, after) {
   var list = COURSES.map(function (c) { return { c: c, m: p ? courseDist(c, p) : null }; });
   if (p) list.sort(function (a, b) { return a.m - b.m; });
   var h = '<div class="menuov" id="cpOv"><div class="menupan cpk"><div class="row" style="justify-content:space-between;margin-bottom:4px"><b style="font-size:20px">어느 골프장인가요?</b><button class="btn sm" id="cpX">닫기 ✕</button></div>' +
-    '<p class="muted" style="font-size:14px;margin:0 0 6px">' + (r === S.cur ? '이번 라운드' : '이 라운드') + '의 골프장을 바꿉니다. 적은 타수는 그대로 남습니다.</p>' +
-    list.map(function (x) { return '<button class="course' + (x.c.id === r.course ? ' on' : '') + '" data-cp="' + esc(x.c.id) + '"><span class="ab num">' + esc(x.c.ab || '⛳') + '</span><span class="grow"><b style="font-size:17px">' + esc(x.c.name) + '</b><br><span class="muted">' + esc(x.c.town || '') + ' · ' + x.c.holes + '홀' + (x.m != null ? ' · <b>' + (x.m < 400 ? '지금 여기' : miles(x.m) + '마일') + '</b>' : '') + '</span></span>' + (x.c.id === r.course ? '<span class="cpon">✓</span>' : '') + '</button>'; }).join('') +
+    '<p class="muted" style="font-size:14px;margin:0 0 6px">골프장을 바꿔도 적은 타수는 남습니다.</p>' +
+    list.map(function (x) { return '<button class="course' + (x.c.id === r.course ? ' on' : '') + '" data-cp="' + esc(x.c.id) + '"><span class="ab num">' + esc(x.c.ab || '⛳') + '</span><span class="grow"><b style="font-size:17px">' + esc(x.c.name) + '</b>' + (x.c.holes !== 18 ? ' <span class="muted">' + x.c.holes + '홀</span>' : '') + '</span><span class="cpm">' + (x.m != null ? (x.m < 400 ? '지금 여기' : miles(x.m) + '마일') : '') + '</span>' + (x.c.id === r.course ? '<span class="cpon">✓</span>' : '') + '</button>'; }).join('') +
     '</div></div>';
   document.body.insertAdjacentHTML('beforeend', h);
   var close = function () { var o = $('#cpOv'); if (o) o.remove(); };
