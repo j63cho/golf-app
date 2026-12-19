@@ -45,6 +45,7 @@
 .mapi{flex:1;border-radius:12px;position:relative;overflow:hidden;background:#3a4a3a url('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-74.0200,40.9690,-74.0162,40.9742&bboxSR=4326&imageSR=3857&size=300,600&format=jpg&f=image') center/cover}
 .mapi svg{position:absolute;inset:0;width:100%;height:100%}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.dist2{display:grid;grid-template-columns:1fr 1.4fr 1fr;grid-template-rows:auto auto;align-content:center;align-items:center;justify-items:center;row-gap:4px}.dist2 b{font-size:40px;font-weight:800;line-height:1}.dist2 b.c{font-size:72px;color:var(--g)}
 </style></head><body>
 
 <div id="s1" class="scr">
@@ -66,7 +67,7 @@
  <div class="tabs"><i>지도</i><i class="on">스코어</i><i>스코어카드</i><i>☰</i></div>
  <div class="hole"><div class="ar">◀</div><div class="mid"><b class="n">5</b><span>번 홀 · 파 4</span></div><div class="ar">▶</div></div>
  <div class="card" id="c2"></div>
- <div class="dist grow" style="align-content:center"><div><span class="lab">앞</span><b class="n">338</b></div><div class="c"><span class="lab" style="color:var(--g)">그린 가운데</span><b class="n">353</b></div><div><span class="lab">뒤</span><b class="n">367</b></div></div>
+ <div class="dist2 grow"><span class="lab">앞</span><span class="lab" style="color:var(--g)">그린 가운데</span><span class="lab">뒤</span><b class="n">338</b><b class="n c">353</b><b class="n">367</b></div>
  <div class="sco">
   <div class="st"><div class="lab">타수</div><div class="row"><button>−</button><b class="n">5</b><button>＋</button></div></div>
   <div class="st"><div class="lab">퍼트</div><div class="row"><button>−</button><b class="n">2</b><button>＋</button></div></div>
