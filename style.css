@@ -653,3 +653,6 @@ body.gsv .gst2{padding:calc(env(safe-area-inset-top) + 6px) 8px 6px 8px}
 .cpk .course{height:44px;margin-bottom:4px}.cpl{font-size:14px;font-weight:700;color:var(--tx2);margin-bottom:4px}.cpl small{font-weight:400}
 .cpsb{grid-template-columns:1fr 58px 58px;margin-top:0}.cpsb .sinput{width:auto;height:44px;padding:0 12px;border-radius:12px}
 .cpk.srch>.course{display:none}.cpk.srch .cpsrch{border-top:0;padding-top:0}
+.pvw1 .grow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v49b: 코스 전체 보기 위 띠의 오른쪽 이름이 ☰에 가리지 않게 */
+body.cmapv .fstop{padding-right:56px}
