@@ -466,7 +466,7 @@ function bindSheet() {
 }
 /* 메뉴는 round.js의 openMenu (옆에서 나오는 판, 2026-12-18) */
 var fitPts = [], fitMe = false;
-function fitMap(pts) { var shH = $('#sheet') ? $('#sheet').offsetHeight : 0; map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, 130], paddingBottomRight: [30, shH + 20], maxZoom: 18 }); }
+function fitMap(pts) { var gs = document.body.classList.contains('gsv'), shH = !gs && $('#sheet') ? $('#sheet').offsetHeight : 0; map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, gs ? 24 : 130], paddingBottomRight: [30, shH + 24], maxZoom: 19 }); }
 function drawMap() {
   if (!window.L) { $('#map').innerHTML = '<div style="color:#fff;padding:20px">지도를 불러오지 못했습니다 (인터넷 확인)</div>'; return; }
   var r = S.cur, n = r.hole, c = course(r.course), gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n];
