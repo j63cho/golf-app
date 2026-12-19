@@ -33,7 +33,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 60;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 61;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -66,7 +66,8 @@ function save() {
   var txt; try { txt = str(); } catch (e) { save.err = '저장 글 만들기 실패 ' + e.message; toast('저장이 안 됩니다: ' + save.err); return false; }
   save.kb = Math.round(txt.length / 1024);
   var idbOk = !!window.indexedDB;
-  if (idbOk) IDB.put('golf.v1', txt).then(function () { save.idbErr = ''; }, function (e) { save.idbErr = (e && e.message) || '실패'; });
+  if (idbOk && save.idbRead) { IDB.put('golf.v1', txt).then(function () { save.idbErr = ''; }, function (e) { save.idbErr = (e && e.message) || '실패'; }); snapSave(txt); }
+  else if (idbOk) save.idbPending = true;   /* 큰 저장소를 아직 못 읽었으면 덮어쓰지 않고 기다림 */
   try { localStorage.setItem('golf.v1', txt); save.err = ''; save.where = '작은 칸+큰 저장소'; return true; }
   catch (e) { save.err = (e && (e.name || '') + ' ' + (e.message || '')) || '알 수 없음'; }
   /* 작은 칸이 찼음: 큰 저장소가 있으면 그것으로 저장(지도 자료는 지우지 않음) */
@@ -86,16 +87,34 @@ function lsInfo() {
     a.sort(function (x, y) { return y[1] - x[1]; });
     return '<div class="muted" style="font-size:13px;margin-top:4px">작은 칸 전체 ' + Math.round(tot / 1024) + 'KB · ' + a.slice(0, 3).map(function (x) { return esc(x[0].slice(0, 18)) + ' ' + Math.round(x[1] / 1024) + 'KB'; }).join(' · ') + '</div>'; } catch (e) { return ''; }
 }
-/* 처음 열 때: 큰 저장소가 더 새것이면 그것을 씀 */
+/* 처음 열 때: 큰 저장소가 더 새것이면 그것을 씀 — 다 읽기 전에는 큰 저장소에 쓰지 않음 (v61) */
 function idbBoot() {
-  var done = function () { save.ready = true; if (save.pending) { save.pending = false; save(); } };
-  if (!window.indexedDB) return done();
-  var t0 = setTimeout(done, 4000);   /* 4초 안에 답이 없으면 그냥 씀 */
+  var S0 = S.savedAt || 0;
+  save.ready = false;
+  var finish = function () { save.idbRead = true; save.ready = true; if (save.pending || save.idbPending) { save.pending = save.idbPending = false; save(); } };
+  if (!window.indexedDB) { save.ready = true; return; }
+  var t0 = setTimeout(function () { save.ready = true; if (save.pending) { save.pending = false; save(); } }, 6000);   /* 6초 넘으면 화면 일은 계속(큰 저장소에는 아직 안 씀) */
   IDB.get('golf.v1').then(function (txt) {
     clearTimeout(t0);
-    if (txt) { try { var d = JSON.parse(txt); if ((d.savedAt || 0) > (S.savedAt || 0)) { var b = def(); for (var k in d) b[k] = d[k]; if (!b.ai || !b.ai.url) b.ai = def().ai; if (!b.range) b.range = {}; try { shrinkOsm(b); } catch (x) {} S = b; save.ready = true; save.pending = false; if (typeof go === 'function' && typeof view !== 'undefined') go(view); return; } } catch (e) {} }
-    done();
-  }, function () { clearTimeout(t0); done(); });
+    if (txt) { try { var d = JSON.parse(txt); if ((d.savedAt || 0) > S0) { var b = def(); for (var k in d) b[k] = d[k]; if (!b.ai || !b.ai.url) b.ai = def().ai; if (!b.range) b.range = {}; try { shrinkOsm(b); } catch (x) {} S = b; save.idbRead = true; save.ready = true; save.pending = save.idbPending = false; if (typeof go === 'function' && typeof view !== 'undefined') go(view); return; } } catch (e) {} }
+    finish();
+  }, function () { clearTimeout(t0); finish(); });
+}
+/* 예전 저장본: 10분마다 하나씩 8개까지 (잘못 지워졌을 때 되돌리기) */
+function snapSave(txt) {
+  var now = Date.now(); if (snapSave.last && now - snapSave.last < 600000) return; snapSave.last = now;
+  IDB.get('golf.snaps').then(function (a) { a = a || []; if (a.length && now - a[0].at < 600000) return; a.unshift({ at: now, txt: txt }); IDB.put('golf.snaps', a.slice(0, 8)); }).catch(function () {});
+}
+function snapSum(txt) { try { var d = JSON.parse(txt), nb = (d.bag || []).filter(function (k) { return k.base || k.baseC; }).length; return '라운드 ' + (d.rounds || []).length + '개 · 거리표 ' + nb + '개 클럽' + (d.ai && d.ai.code ? ' · 입장 코드 있음' : ''); } catch (e) { return '읽을 수 없음'; } }
+function snapSheet() {
+  IDB.get('golf.snaps').then(function (a) {
+    a = a || []; var ov = document.createElement('div'); ov.className = 'menuov'; ov.id = 'snapOv';
+    ov.innerHTML = '<div class="menupan" style="max-height:calc(100vh - 24px);overflow:auto"><div class="row" style="justify-content:space-between"><b style="font-size:18px">예전 저장본</b><button class="btn sm" id="snX">닫기</button></div>' +
+      (a.length ? a.map(function (x, i) { var t = new Date(x.at); return '<button class="btn full" data-sn="' + i + '" style="margin-top:8px;text-align:left;height:auto;padding:10px"><b>' + (t.getMonth() + 1) + '월 ' + t.getDate() + '일 ' + t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') + '</b><br><small class="muted">' + snapSum(x.txt) + '</small></button>'; }).join('') : '<p class="muted">아직 저장본이 없습니다. 판 61부터 10분마다 하나씩 쌓입니다.</p>') + '</div>';
+    document.body.appendChild(ov);
+    $('#snX').onclick = function () { ov.remove(); };
+    ov.querySelectorAll('[data-sn]').forEach(function (b) { b.onclick = function () { var x = a[+b.dataset.sn]; if (!confirm('이 저장본으로 되돌릴까요? (' + snapSum(x.txt) + ')')) return; var d = JSON.parse(x.txt), bb = def(); for (var k in d) bb[k] = d[k]; if (!bb.ai || !bb.ai.url) bb.ai = def().ai; S = bb; save(); ov.remove(); toast('되돌렸습니다'); go('clubs'); }; });
+  }).catch(function () { toast('큰 저장소를 열 수 없습니다'); });
 }
 /* 숲 자료는 홀 선 가까운(50m) 부분만, 점 40개까지 — 예전에 받은 큰 숲 자료도 줄임 */
 function trimTr(tr, line) {
@@ -935,11 +954,12 @@ function clubs() {
     '<button class="btn pri full" id="aiTest" style="margin-top:10px">Claude 연결 시험</button><div id="aiOut" class="muted" style="margin-top:8px"></div></div>';
   var sok = save.ready ? save() : true, osmKb = Math.round(JSON.stringify(S.osm || {}).length / 1024);
   h += '<div class="card"><b>저장 상태</b> <span class="muted">앱 판 ' + APPV + '</span><div style="margin-top:6px;font-size:16px;font-weight:700;color:' + (sok ? '#1E5A3A' : '#B4461B') + '">' + (sok ? '저장 잘 됨 ✓ · ' + (save.where || '') + ' · ' + save.kb + 'KB (지도 ' + osmKb + 'KB)' + (save.idbErr ? '<br><small style="color:#B4461B">큰 저장소 오류: ' + esc(save.idbErr) + '</small>' : '') : '저장 안 됨 — ' + esc(save.err)) + lsInfo() + '</div>' +
-    '<button class="btn full" id="osmClr" style="margin-top:8px">지도 자료 비우기 <small class="muted">(기록·거리표·입장 코드는 그대로, 지도는 다시 받음)</small></button></div>';
+    '<div class="muted" style="font-size:13px">지금 연 곳: ' + (navigator.standalone ? '홈 화면 아이콘' : '사파리(또는 다른 브라우저)') + ' — 두 곳은 저장이 따로입니다</div>' + '<button class="btn full" id="snapBtn" style="margin-top:8px">예전 저장본으로 되돌리기</button>' + '<button class="btn full" id="osmClr" style="margin-top:8px">지도 자료 비우기 <small class="muted">(기록·거리표·입장 코드는 그대로, 지도는 다시 받음)</small></button></div>';
   h += '<div class="card"><b>라운드 중 화면 · 배터리</b><div class="row" style="justify-content:space-between;margin-top:8px"><span>홀 화면에서 화면 꺼지지 않게</span><button class="chip' + (S.awake === false ? '' : ' solid on') + '" id="awk" style="min-width:64px">' + (S.awake === false ? '끔' : '켬') + '</button></div><div class="row" style="justify-content:space-between;margin-top:8px"><span>체감 거리 (바람·기온·높낮이)</span><button class="chip' + (S.plOff ? '' : ' solid on') + '" id="plk" style="min-width:64px">' + (S.plOff ? '끔' : '켬') + '</button></div><p class="muted">위치(GPS)는 홀 화면에서만 켜지고, 다른 화면이나 아이폰을 잠그면 꺼집니다. 화면 밝기를 조금 낮추면 배터리가 오래갑니다.</p>' +
     '<div class="row" style="justify-content:space-between"><span>기록 보호 <small class="muted">(아이폰이 정리할 때 안 지우게)</small></span><b style="color:' + (S.persist ? '#1E5A3A' : '#8A5300') + '">' + (S.persist ? '켜짐 ✓' : '요청 못 함') + '</b></div>' + (S.persist ? '' : '<p class="muted">홈 화면 아이콘으로 열면 켜집니다. 그래도 라운드 뒤 백업을 꼭 해 주세요.</p>') + '</div>';
   h += '<div class="card muted">다음 단계에서 넣을 것: 그린 주변 도우미 화면, 스윙 카메라</div>';
   $('#app').innerHTML = h; bindTipSettings();
+  $('#snapBtn').onclick = snapSheet;
   $('#osmClr').onclick = function () { if (!confirm('지도 자료를 비울까요? 기록·거리표·입장 코드는 그대로 남고, 지도는 골프장을 열 때 다시 받습니다.')) return; S.osm = {}; S.gsl = {}; toast(save() ? '지도 자료를 비웠습니다' : '그래도 저장이 안 됩니다: ' + save.err); clubs(); };
   $('#awk').onclick = function () { S.awake = S.awake === false; save(); clubs(); };
   $('#plk').onclick = function () { S.plOff = !S.plOff; save(); clubs(); };
@@ -1109,4 +1129,11 @@ if (navigator.storage && navigator.storage.persist) {
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 idbBoot();
+/* 아이폰 사파리로 열면: 홈 화면 아이콘과 저장이 따로라는 것을 알림 (v61) */
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !sessionStorage.getItem('safNote')) {
+  var sn = document.createElement('div'); sn.id = 'safNote';
+  sn.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:4000;background:#FFF4D6;border:2px solid #E0A800;border-radius:12px;padding:10px 12px;font-size:16px;font-weight:700;line-height:1.4;color:#3A2A00';
+  sn.innerHTML = '사파리로 열었습니다. 기록·거리표·입장 코드는 <u>홈 화면 골프 아이콘</u> 쪽에 따로 저장됩니다. 홈 화면 아이콘으로 여세요.<br><button class="btn sm" id="safX" style="margin-top:6px">알겠습니다</button>';
+  document.body.appendChild(sn); document.getElementById('safX').onclick = function () { sessionStorage.setItem('safNote', '1'); sn.remove(); };
+}
 go(S.cur ? 'play' : 'cmap');   /* 첫 화면 = 코스 전체 보기, 라운드 중이면 스코어 화면 (2026-12-18) */
