@@ -378,7 +378,7 @@ function finishRound(silent) {
   var any = Object.keys(S.cur.holes).some(function (n) { return S.cur.holes[n].done; });
   if (any) { S.cur.end = Date.now(); S.rounds.push(S.cur); }
   S.cur = null; save();
-  if (!silent) { toast(any ? '라운드를 저장했습니다' : '기록이 없어 저장하지 않았습니다'); go(any ? 'card' : 'home'); }
+  if (!silent) { toast(any ? '라운드를 저장했습니다' : '기록이 없어 저장하지 않았습니다'); if (any && typeof roundSummary === 'function') { view = 'sum'; stopGPS(); roundSummary(S.rounds[S.rounds.length - 1]); } else go(any ? 'card' : 'home'); }
 }
 
 /* ---------- 2. 홀 화면 ---------- */
@@ -398,10 +398,11 @@ function hole() {
     '<div class="fs fshz" id="fhz"></div>' +
     '<div class="tip' + (tapMode ? ' on' : '') + '" id="tip">' + (tapMode ? '그린 가운데를 누르세요' : '노란 점을 끌면 두 거리가 바뀝니다') + '</div></div>';
   /* 골프샷처럼 (2026-12-18 목사님: 지도가 화면 1/3이라 안 보임): 왼쪽 큰 숫자, 오른쪽 지도 크게, 아래 단추 줄 */
-  /* 2026-12-19 목사님: 지도는 전체 화면, 겹침 없이 — 위에 작은 줄(◀ 스코어·메뉴)과 홀·거리 칸, 아래 같은 크기 단추 셋 */
-  h += '<div class="gst">' + rhint('hole') + '<div class="gsi"><div class="gsh2"><div><span>홀</span><b class="num">' + n + '</b></div><div><span>파</span><b class="num">' + par + '</b></div></div>' +
-    '<div><span>앞</span><b class="num" id="gF">-</b></div><div class="mid"><span id="gCl">그린 가운데</span><b class="num" id="gC">-</b></div><div><span>뒤</span><b class="num" id="gB">-</b></div></div></div>';
-  h += '<div class="gsbar"><button id="gPrevB"' + (n > 1 ? '' : ' disabled') + '>◀ 이전 홀</button><button class="pri" id="gShot"><b>＋ 샷</b><small>클럽 <u id="gsClub">' + esc(clubName(sel)) + '</u></small></button><button id="gNextB"' + (n < c.holes ? '' : ' disabled') + '>다음 홀 ▶</button></div>';
+  /* 2026-12-19 정리안: 지도는 진짜 전체 화면 — 위 얇은 띠(홀·파, 앞·가운데·뒤), 아래 얇은 띠(◀ 이전 · ＋ 샷 · 다음 ▶) */
+  h += '<div class="gst2"><button class="gsh3" id="gGuide" aria-label="이 홀 공략"><b class="num">' + n + '</b><i>파' + par + '</i></button>' +
+    '<div class="gds"><div><span>앞</span><b class="num" id="gF">-</b></div><div class="mid"><span id="gCl">가운데</span><b class="num" id="gC">-</b></div><div><span>뒤</span><b class="num" id="gB">-</b></div></div>' +
+    '<button class="gmb" id="gMenu2" aria-label="메뉴">☰</button></div>';
+  h += '<div class="gsbar"><button id="gPrevB"' + (n > 1 ? '' : ' disabled') + '>◀ 이전</button><button class="pri" id="gShot"><b>＋ 샷</b><small>클럽 <u id="gsClub">' + esc(clubName(sel)) + '</u></small></button><button id="gNextB"' + (n < c.holes ? '' : ' disabled') + '>다음 ▶</button></div>';
   h += '<div class="sheet' + (sheetOpen ? ' open' : '') + '" id="sheet"><button class="grab" id="grab" aria-label="더 보기"><i></i></button>';
   h += '<div class="shhead"><b>' + n + '번 홀</b><span class="muted grow">파' + par + (hcpOf(c.id, n) ? ' · 핸디 ' + hcpOf(c.id, n) : '') + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</span><span class="pill">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span></div>';
   h += '<div id="hist">' + histLine(c.id, n) + '</div>';
@@ -422,9 +423,11 @@ function hole() {
   h += '</div></div>';
   $('#app').innerHTML = h;
   document.body.classList.add('mapfull', 'gsv');
+  $('#gGuide').onclick = function () { holeGuide(); };
+  $('#gMenu2').onclick = openMenu;
   $('#gPrevB').onclick = function () { $('#prev').click(); };
   $('#gNextB').onclick = function () { $('#next').click(); };
-  $('#gShot').onclick = function (e) { if (e.target.id === 'gsClub') { clubPick(); return; } recordShot(); };
+  $('#gShot').onclick = function (e) { if (e.target.id === 'gsClub') { clubPick(); return; } recordShot(); setTimeout(function () { if (typeof shotTip === 'function') shotTip(); }, 400); };
   $('#prev').onclick = function () { if (r.hole > 1) { r.hole--; tapPt = null; E = null; selManual = false; save(); hole(); } };
   $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; selManual = false; save(); hole(); } };
   bindSheet();
@@ -467,7 +470,7 @@ function bindSheet() {
 }
 /* 메뉴는 round.js의 openMenu (옆에서 나오는 판, 2026-12-18) */
 var fitPts = [], fitMe = false;
-function fitMap(pts) { var gs = document.body.classList.contains('gsv'), shH = !gs && $('#sheet') ? $('#sheet').offsetHeight : 0; map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, gs ? 24 : 130], paddingBottomRight: [30, shH + 24], maxZoom: 19 }); }
+function fitMap(pts) { var gs = document.body.classList.contains('gsv'), shH = !gs && $('#sheet') ? $('#sheet').offsetHeight : 0; map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [30, gs ? 96 : 130], paddingBottomRight: [30, gs ? 96 : shH + 24], maxZoom: 19 }); }
 function drawMap() {
   if (!window.L) { $('#map').innerHTML = '<div style="color:#fff;padding:20px">지도를 불러오지 못했습니다 (인터넷 확인)</div>'; return; }
   var r = S.cur, n = r.hole, c = course(r.course), gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n];
@@ -708,7 +711,6 @@ function roundSum(r) {
 }
 var cardPick = null;
 function card() {
-  if (S.cur && !cardPick && typeof roundCard === 'function') return roundCard();
   var r = (cardPick && S.rounds.filter(function (x) { return x.id === cardPick; })[0]) || S.cur || S.rounds[S.rounds.length - 1];
   var entBtn = '<button class="btn full" id="toEntry" style="margin:0 0 10px">＋ 지난 라운드 넣기 (직접 입력 · 사진)</button>';
   if (!r) { $('#app').innerHTML = '<div class="head"><h1>기록</h1></div><div class="card">아직 기록이 없습니다. 라운드를 시작해 보세요.</div>' + entBtn + backupBox(); bindBackup(); $('#toEntry').onclick = function () { ENT = null; go('entry'); }; return; }
