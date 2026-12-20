@@ -121,7 +121,7 @@ function planMerge(oldD, newSecs, force, careful) { /* force: 새 것으로 바�
 }
 function planPrompt(c, n) {
   var f = holeFacts(c, n) || (typeof canPlan === 'function' && canPlan(c, n) ? '지도 자료 없음' : null); if (!f) return Promise.reject(new Error('지도 자료에 이 홀이 없습니다 — 「내가 아는 것 적기」에 홀 길이를 적어 주세요'));
-  return Promise.all([loadRx().catch(function () {}), typeof holeDataReady === 'function' ? holeDataReady(c, n) : null]).then(function () {
+  return Promise.all([withTimeout(loadRx().catch(function () {}), 8000), typeof holeDataReady === 'function' ? withTimeout(holeDataReady(c, n), 8000) : null]).then(function () {   /* v67: 높낮이·처방 자료가 8초 넘게 안 오면 없이 씀 */
     var hd = typeof holeDataSafe === 'function' ? holeDataSafe(c, n) : null;
     var lv = rxLevel(), sys = BOOK + (typeof rxSystem === 'function' ? rxSystem('홀 공략 계획 ' + (parOf(c.id, n) === 3 ? '파3' : '티샷 도그렉 물 벙커')) : '') +
       '\n\n[이번 일] 아래 [홀 자료](앱이 지도로 계산한 숫자)와 내 클럽 거리로 이 홀 공략을 두 부분으로 쓴다.\n' +

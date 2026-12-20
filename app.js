@@ -998,13 +998,18 @@ function clubs() {
 }
 
 /* ---------- Claude (Cloudflare 서버 거침) ---------- */
+/* v67: 대답이 없으면 끝없이 기다리지 않게 — ms 지나면 val로 넘어감 */
+function withTimeout(p, ms, val) { return Promise.race([Promise.resolve(p), new Promise(function (r) { setTimeout(function () { r(val); }, ms); })]); }
 function askClaude(messages, o) {
   o = o || {}; var ai = S.ai || {};
   if (!ai.url) ai.url = def().ai.url;   /* 서버 주소는 앱에 들어 있음 */
   if (!ai.code) return Promise.reject(new Error('입장 코드가 비어 있습니다 — 아래 「거리표」 탭 맨 아래 「Claude 연결」 칸에 입장 코드만 넣어 주세요'));
   var url = String(ai.url).trim().replace(/\/+$/, ''); if (!/^https:\/\//i.test(url)) url = 'https://' + url.replace(/^\w+:\/\//, '');
-  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(String(ai.code).trim()) }, body: JSON.stringify({ messages: messages, system: o.system, quick: !!o.quick, max_tokens: o.max_tokens || 800 }) })
-    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) {
+  var ac = window.AbortController ? new AbortController() : null, lim = o.quick ? 40000 : 100000, tm = ac ? setTimeout(function () { ac.abort(); }, lim) : null;   /* v67: Claude 대답이 너무 오래 없으면 멈추지 않고 알림 */
+  return fetch(url, { method: 'POST', signal: ac ? ac.signal : undefined, headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(String(ai.code).trim()) }, body: JSON.stringify({ messages: messages, system: o.system, quick: !!o.quick, max_tokens: o.max_tokens || 800 }) })
+    .then(function (r) { return r; }, function (e) { if (tm) clearTimeout(tm); if (e && e.name === 'AbortError') throw new Error('Claude 대답이 ' + Math.round(lim / 1000) + '초 넘게 없습니다 — 인터넷을 확인하고 다시 눌러 주세요'); throw e; })
+    .then(function (r) { return r.json().catch(function (e) { if (e && e.name === 'AbortError') throw new Error('Claude 대답이 ' + Math.round(lim / 1000) + '초 넘게 다 오지 않았습니다 — 다시 눌러 주세요'); return {}; }).then(function (j) {
+      if (tm) clearTimeout(tm);
       if (r.ok && j.content && j.content[0]) return j.content.map(function (c) { return c.text || ''; }).join('');
       var m = j.error && (j.error.message || j.error) || ('서버 응답 ' + r.status);
       if (r.status === 401 && typeof j.error === 'string') m = '입장 코드가 맞지 않습니다 (Cloudflare의 CODES와 같은지 확인)';
