@@ -108,6 +108,17 @@ function planMissing(pl) { /* 빠진 제목 이름들 (티샷·두 번째 샷·�
   return PLAN_SEC.map(function (x) { return x[0]; }).filter(function (k) { return !got[k]; });
 }
 function planOk(pl) { var m = planMissing(pl); return m.indexOf('티샷') < 0 && m.indexOf('두 번째 샷') < 0 && m.indexOf('그린') < 0; }
+/* v63: 저장된 공략은 지우지 않음 — 새 답에 같은 제목(내용 있음)이 있을 때만 바꾸고, 없으면 원래 것을 남김 */
+var PLAN_ORDER = PLAN_SEC.map(function (x) { return x[0]; });
+function planJoin(secs) { return secs.slice().sort(function (a, b) { return PLAN_ORDER.indexOf(planKey(a.h)) - PLAN_ORDER.indexOf(planKey(b.h)); }).map(function (s) { return s.h + '\n' + s.lines.join('\n'); }).join('\n'); }
+function planMerge(oldD, newSecs, force, careful) { /* force: 새 것으로 바꿀 제목, careful: 새 것이 원래보다 짧지 않을 때만 바꿀 제목(끊겼을 수 있는 것) */
+  var by = {}, out = [];
+  planSecs(oldD).forEach(function (s) { var k = planKey(s.h); if (k && s.lines.length) by[k] = s; });
+  newSecs.forEach(function (s) { var k = planKey(s.h); if (!k || !s.lines.length) return;
+    var o = by[k]; if (!o) { by[k] = s; return; } if ((careful || []).indexOf(k) >= 0) { if (s.lines.length >= o.lines.length) by[k] = s; } else if ((force || []).indexOf(k) >= 0) by[k] = s; });
+  PLAN_ORDER.forEach(function (k) { if (by[k]) out.push(by[k]); });
+  return planJoin(out);
+}
 function planPrompt(c, n) {
   var f = holeFacts(c, n) || (typeof canPlan === 'function' && canPlan(c, n) ? '지도 자료 없음' : null); if (!f) return Promise.reject(new Error('지도 자료에 이 홀이 없습니다 — 「내가 아는 것 적기」에 홀 길이를 적어 주세요'));
   return Promise.all([loadRx().catch(function () {}), typeof holeDataReady === 'function' ? holeDataReady(c, n) : null]).then(function () {
@@ -138,20 +149,18 @@ function planSave(c, n, sh, de) {
 }
 /* 빠진 부분만 이어 쓰기: 마지막 제목은 끊겼을 수 있어 다시 씀 */
 function fillPlan(c, n, pl, P0) {
-  var secs = planSecs(pl.d), miss = planMissing(pl);
+  var secs = planSecs(pl.d), miss = planMissing(pl), redo = [];
   if (!miss.length) return Promise.resolve(pl);
-  if (secs.length) { var last = planKey(secs[secs.length - 1].h); if (last && miss.indexOf(last) < 0) { miss.unshift(last); secs.pop(); } }
-  var keep = secs.filter(function (s) { return miss.indexOf(planKey(s.h)) < 0 && s.lines.length; });
-  var keepTxt = keep.map(function (s) { return s.h + '\n' + s.lines.join('\n'); }).join('\n');
+  if (secs.length) { var last = planKey(secs[secs.length - 1].h); if (last && miss.indexOf(last) < 0) redo = [last]; }   /* 마지막 제목은 끊겼을 수 있어 다시 받되, 원래 것은 새 것이 더 길 때만 바꿈 */
+  var ask0 = redo.concat(miss);
+  var keepTxt = secs.filter(function (s) { return s.lines.length && ask0.indexOf(planKey(s.h)) < 0; }).map(function (s) { return s.h + '\n' + s.lines.join('\n'); }).join('\n');
   return (P0 ? Promise.resolve(P0) : planPrompt(c, n)).then(function (P) {
-    var ask = P.msg + '\n\n[이미 쓴 공략]\n' + (keepTxt || '(없음)') + '\n\n[이번 일] 위 공략에서 빠진 부분만 이어서 쓴다: ' + miss.map(function (k) { return '■ ' + k; }).join(', ') +
+    var ask = P.msg + '\n\n[이미 쓴 공략]\n' + (keepTxt || '(없음)') + '\n\n[이번 일] 위 공략에서 빠진 부분만 이어서 쓴다: ' + ask0.map(function (k) { return '■ ' + k; }).join(', ') +
       '. 제목·줄 수 규칙은 위와 같다. 첫 부분(5줄)과 --- 없이 바로 ■ 제목부터 쓰고, 이미 쓴 제목은 다시 쓰지 않는다.';
     return askClaude([{ role: 'user', content: ask }], { system: P.sys, max_tokens: 1500 });
   }).then(function (t2) {
-    var add = planSecs(t2).filter(function (s) { return s.lines.length && miss.indexOf(planKey(s.h)) >= 0; });
-    var all = keep.concat(add).sort(function (a, b) { return PLAN_SEC.map(function (x) { return x[0]; }).indexOf(planKey(a.h)) - PLAN_SEC.map(function (x) { return x[0]; }).indexOf(planKey(b.h)); });
-    var de = all.map(function (s) { return s.h + '\n' + s.lines.join('\n'); }).join('\n');
-    return planSave(c, n, pl.t || '', de);
+    var add = planSecs(t2).filter(function (s) { return ask0.indexOf(planKey(s.h)) >= 0; });
+    return planSave(c, n, pl.t || '', planMerge(pl.d, add, [], redo));
   });
 }
 function makePlan(c, n) {
@@ -159,6 +168,9 @@ function makePlan(c, n) {
   return planPrompt(c, n).then(function (P) { P0 = P; return askClaude([{ role: 'user', content: P.msg }], { system: P.sys, max_tokens: 1500 }); }).then(function (t) {
     var parts = t.trim().split(/\n\s*-{3,}\s*\n/), sh = parts[0].trim(), de = parts.length > 1 ? parts.slice(1).join('\n').trim() : '';
     if (!de && /■/.test(sh)) { de = sh; sh = sh.split('\n').filter(function (x) { return x.trim() && !/^■/.test(x.trim()); }).slice(0, 5).join('\n'); }
+    var old = S.plans && S.plans[c.id] && S.plans[c.id][n];
+    if (old && old.d) { var ns = planSecs(de), lastK = ns.length ? planKey(ns[ns.length - 1].h) : ''; de = planMerge(old.d, ns, PLAN_ORDER, lastK ? [lastK] : []); }   /* 다시 만들기: 새 답에 있는 제목만 바꾸고, 끊겨서 빠진 제목은 원래 것 */
+    if (old && old.t && !sh.trim()) sh = old.t;
     var pl = planSave(c, n, sh, de);
     return planMissing(pl).length ? fillPlan(c, n, pl, P0).catch(function () { return pl; }) : pl;
   });
