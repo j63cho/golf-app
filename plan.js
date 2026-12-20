@@ -93,7 +93,22 @@ function holeFacts(c, n) {
   t.push(hz.length ? '공 가는 길의 위험(티에서 잰 거리): ' + hz.map(function (h) { return (h.t === 'w' ? '물' : '벙커') + ' ' + h.side + ' 앞 ' + h.f + '·넘기 ' + h.b; }).join(', ') : '지도 자료에 공 가는 길의 벙커·물 없음');
   return t.join('\n');
 }
-function makePlan(c, n) {
+/* v62: 공략이 길어 한 번에 다 못 쓰고 끊기면(티샷만 나오고 두 번째·그린이 빔) 빠진 부분만 한 번 더 받아 채움 */
+var PLAN_SEC = [['티샷', /티샷/], ['빗나갔을 때', /빗나/], ['두 번째 샷', /두 번째|세컨/], ['그린', /그린/], ['점수 계획', /점수/], ['스윙 한마디', /스윙/]];
+function planSecs(d) { /* ■ 제목마다 나눔 */
+  var out = [], cur = null;
+  String(d || '').split('\n').forEach(function (l) { var t = l.trim(); if (!t) return;
+    if (/^■/.test(t)) { cur = { h: t, lines: [] }; out.push(cur); } else if (cur) cur.lines.push(t); });
+  return out;
+}
+function planKey(h) { for (var i = 0; i < PLAN_SEC.length; i++) if (PLAN_SEC[i][1].test(h)) return PLAN_SEC[i][0]; return ''; }
+function planMissing(pl) { /* 빠진 제목 이름들 (티샷·두 번째 샷·그린 중) */
+  if (!pl || !pl.d) return PLAN_SEC.map(function (x) { return x[0]; });
+  var got = {}; planSecs(pl.d).forEach(function (s) { if (s.lines.length) got[planKey(s.h)] = 1; });
+  return PLAN_SEC.map(function (x) { return x[0]; }).filter(function (k) { return !got[k]; });
+}
+function planOk(pl) { var m = planMissing(pl); return m.indexOf('티샷') < 0 && m.indexOf('두 번째 샷') < 0 && m.indexOf('그린') < 0; }
+function planPrompt(c, n) {
   var f = holeFacts(c, n) || (typeof canPlan === 'function' && canPlan(c, n) ? '지도 자료 없음' : null); if (!f) return Promise.reject(new Error('지도 자료에 이 홀이 없습니다 — 「내가 아는 것 적기」에 홀 길이를 적어 주세요'));
   return Promise.all([loadRx().catch(function () {}), typeof holeDataReady === 'function' ? holeDataReady(c, n) : null]).then(function () {
     var hd = typeof holeDataSafe === 'function' ? holeDataSafe(c, n) : null;
@@ -113,15 +128,43 @@ function makePlan(c, n) {
     var tp = typeof teePattern === 'function' ? teePattern() : null;
     var msg = '[홀 자료]\n' + c.name + ' ' + n + '번 홀, 파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' (핸디캡 ' + hcpOf(c.id, n) + ', 1이 가장 어려움)' : '') + '\n' + (hd ? hd.text : f) +
       '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기' + (typeof myShape === 'function' && myShape() ? '\n[내 평소 구질] ' + shapeName(myShape()) : '') + (tp ? '\n[내 티샷 버릇] ' + tp.n + '번 중 ' + tp.side + ' 미스 ' + tp.pct + '%' : '') + (typeof histText === 'function' && histText(c.id, n) ? '\n[이 홀 지난 기록] ' + histText(c.id, n) + ' — 이 실수를 피하는 공략을 먼저' : '');
-    return askClaude([{ role: 'user', content: msg }], { system: sys, max_tokens: 1400 });
-  }).then(function (t) {
-    var parts = t.trim().split(/\n\s*-{3,}\s*\n/), sh = parts[0].trim(), de = parts.length > 1 ? parts.slice(1).join('\n').trim() : '';
-    if (!de && /■/.test(sh)) { de = sh; sh = sh.split('\n').filter(function (x) { return x.trim() && !/^■/.test(x.trim()); }).slice(0, 5).join('\n'); }
-    S.plans = S.plans || {}; S.plans[c.id] = S.plans[c.id] || {};
-    S.plans[c.id][n] = { t: sh, d: de, at: Date.now(), lv: rxLevel() }; save();
-    return S.plans[c.id][n];
+    return { sys: sys, msg: msg };
   });
 }
+function planSave(c, n, sh, de) {
+  S.plans = S.plans || {}; S.plans[c.id] = S.plans[c.id] || {};
+  S.plans[c.id][n] = { t: sh, d: de, at: Date.now(), lv: rxLevel() }; save();
+  return S.plans[c.id][n];
+}
+/* 빠진 부분만 이어 쓰기: 마지막 제목은 끊겼을 수 있어 다시 씀 */
+function fillPlan(c, n, pl, P0) {
+  var secs = planSecs(pl.d), miss = planMissing(pl);
+  if (!miss.length) return Promise.resolve(pl);
+  if (secs.length) { var last = planKey(secs[secs.length - 1].h); if (last && miss.indexOf(last) < 0) { miss.unshift(last); secs.pop(); } }
+  var keep = secs.filter(function (s) { return miss.indexOf(planKey(s.h)) < 0 && s.lines.length; });
+  var keepTxt = keep.map(function (s) { return s.h + '\n' + s.lines.join('\n'); }).join('\n');
+  return (P0 ? Promise.resolve(P0) : planPrompt(c, n)).then(function (P) {
+    var ask = P.msg + '\n\n[이미 쓴 공략]\n' + (keepTxt || '(없음)') + '\n\n[이번 일] 위 공략에서 빠진 부분만 이어서 쓴다: ' + miss.map(function (k) { return '■ ' + k; }).join(', ') +
+      '. 제목·줄 수 규칙은 위와 같다. 첫 부분(5줄)과 --- 없이 바로 ■ 제목부터 쓰고, 이미 쓴 제목은 다시 쓰지 않는다.';
+    return askClaude([{ role: 'user', content: ask }], { system: P.sys, max_tokens: 1500 });
+  }).then(function (t2) {
+    var add = planSecs(t2).filter(function (s) { return s.lines.length && miss.indexOf(planKey(s.h)) >= 0; });
+    var all = keep.concat(add).sort(function (a, b) { return PLAN_SEC.map(function (x) { return x[0]; }).indexOf(planKey(a.h)) - PLAN_SEC.map(function (x) { return x[0]; }).indexOf(planKey(b.h)); });
+    var de = all.map(function (s) { return s.h + '\n' + s.lines.join('\n'); }).join('\n');
+    return planSave(c, n, pl.t || '', de);
+  });
+}
+function makePlan(c, n) {
+  var P0 = null;
+  return planPrompt(c, n).then(function (P) { P0 = P; return askClaude([{ role: 'user', content: P.msg }], { system: P.sys, max_tokens: 1500 }); }).then(function (t) {
+    var parts = t.trim().split(/\n\s*-{3,}\s*\n/), sh = parts[0].trim(), de = parts.length > 1 ? parts.slice(1).join('\n').trim() : '';
+    if (!de && /■/.test(sh)) { de = sh; sh = sh.split('\n').filter(function (x) { return x.trim() && !/^■/.test(x.trim()); }).slice(0, 5).join('\n'); }
+    var pl = planSave(c, n, sh, de);
+    return planMissing(pl).length ? fillPlan(c, n, pl, P0).catch(function () { return pl; }) : pl;
+  });
+}
+/* 공략집 「만들기」: 없으면 새로, 끊긴 것은 빠진 부분만 */
+function completePlan(c, n) { var pl = S.plans && S.plans[c.id] && S.plans[c.id][n]; return pl && pl.d ? fillPlan(c, n, pl) : makePlan(c, n); }
 function renderPlan() {
   var box = $('#plan'); if (!box || !S.cur) return;
   var c = course(S.cur.course), n = S.cur.hole, pl = S.plans && S.plans[c.id] && S.plans[c.id][n], can = !!holeFacts(c, n);
@@ -138,13 +181,13 @@ function renderPlan() {
 function makeAllPlans(c, out) {
   out.textContent = '지도 자료를 받는 중…';
   return loadOSM(c).then(function (o) {
-    var ns = Object.keys(o.holes).map(Number).filter(function (n) { return holeFacts(c, n) && !(S.plans && S.plans[c.id] && S.plans[c.id][n]); }).sort(function (a, b) { return a - b; });
+    var ns = Object.keys(o.holes).map(Number).filter(function (n) { var p0 = S.plans && S.plans[c.id] && S.plans[c.id][n]; return holeFacts(c, n) && !(p0 && p0.d && planOk(p0)); }).sort(function (a, b) { return a - b; });
     var total = ns.length, done = 0, fail = 0;
     if (!total) { out.textContent = '만들 홀이 없습니다 (이미 다 만들었거나 지도 자료에 홀이 없음)'; return; }
     function next() {
       if (!ns.length) { out.textContent = '✓ ' + done + '개 홀 공략을 만들었습니다' + (fail ? ' (' + fail + '개 실패 — 다시 누르면 그 홀만 다시)' : '') + '. 홀 화면에서 봅니다.'; return; }
       var n = ns.shift(); out.textContent = 'Claude가 쓰는 중… ' + (done + fail + 1) + ' / ' + total + ' (' + n + '번 홀)';
-      return makePlan(c, n).then(function () { done++; }, function () { fail++; }).then(next);
+      return completePlan(c, n).then(function () { done++; }, function () { fail++; }).then(next);
     }
     return next();
   }).catch(function (e) { out.textContent = '지도 자료를 받지 못했습니다: ' + e.message; });
