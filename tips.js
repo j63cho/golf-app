@@ -156,7 +156,7 @@ function guideCourse() { return course(S.cur ? S.cur.course : (S.pick && S.pick.
 function planDetailHtml(t, part) { /* part: 'tee' 티샷 · 'sec' 빗나갔을 때·두 번째 샷 · 'grn' 그린·점수 계획·스윙 한마디 */
   var cur = '', out = '';
   esc(t).split('\n').forEach(function (l) { l = l.trim(); if (!l) return;
-    if (/^■/.test(l)) { cur = /빗나|두 번째|세컨/.test(l) ? 'sec' : (/티샷/.test(l) ? 'tee' : 'grn'); if (!part || part === cur) out += '<div class="pdh">' + l.replace(/^■\s*/, '') + '</div>'; }
+    if (/^■/.test(l)) { cur = /빗나|두 번째|세컨/.test(l) ? 'sec' : (/티샷/.test(l) ? 'tee' : 'grn'); if (!part || part === cur) out += '<div class="pdh">' + l.replace(/^■\s*/, '').replace(/\s*\(\d+\s*줄\)\s*/, ' ').trim() + '</div>'; }
     else if (!part || part === (cur || 'tee')) out += '<div class="pdl">' + l + '</div>'; });
   return out;
 }
@@ -176,7 +176,7 @@ function guideScreen0() {
   if (!guideTab) guideTab = pl && pl.d ? 'tee' : 'data';
   var h = '<div class="gdtop"><button class="btn sm" id="gBack" aria-label="뒤로">‹</button><div class="grow"><b>' + esc(c.name) + '</b> <span class="muted">코스 공략집</span></div></div>';
   h += '<div class="gdch">';
-  for (var k = 1; k <= N; k++) h += '<button class="gdc' + (k === n ? ' on' : '') + (P[k] && P[k].d && planOk(P[k]) ? ' ok' : (canPlan(c, k) ? '' : ' nod')) + '" data-gh="' + k + '">' + k + '</button>';
+  for (var k = 1; k <= N; k++) h += '<button class="gdc' + (k === n ? ' on' : '') + (P[k] && P[k].d && planOk(P[k]) ? ' ok' : (canPlan(c, k) ? ' todo' : ' nod')) + '" data-gh="' + k + '">' + k + '</button>';
   h += '</div>';
   h += '<div class="gdhd"><button class="btn sm" id="gPrev">‹</button><div class="grow"><b>' + n + '번</b> <span>파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' · 핸디' + hcpOf(c.id, n) : '') + (len ? ' · ' + len.c + '야드' : (cardYd(c.id, n) ? ' · ' + cardYd(c.id, n) + '야드(카드)' : '')) + '</span></div><button class="btn sm" id="gNext">›</button></div>';
   var tb = function (k, t) { return '<button data-gt="' + k + '" class="' + (guideTab === k ? 'on' : '') + '">' + t + '</button>'; };
@@ -212,7 +212,8 @@ function guideScreen0() {
   var app = $('.gdbody'), x0 = null;
   if (app) { app.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true }); app.addEventListener('touchend', function (e) { if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 70) show(dx < 0 ? (n < N ? n + 1 : 1) : (n > 1 ? n - 1 : N)); }, { passive: true }); }
   /* 지도 자료·높이 받기 (받으면 다시 그림) */
-  if (!(S.osm[c.id] && S.osm[c.id].n) && !guideScreen.ld) { guideScreen.ld = 1; loadOSM(c).then(function () { guideScreen.ld = 0; if (view === 'guide') guideScreen(); }).catch(function () { guideScreen.ld = 0; }); }
+  guideScreen.tried = guideScreen.tried || {};
+  if (!(S.osm[c.id] && S.osm[c.id].n) && !guideScreen.tried[c.id]) { guideScreen.tried[c.id] = 1; loadOSM(c, !!S.osm[c.id]).then(function (o) { if (view === 'guide' && o && o.n) guideScreen(); }).catch(function () {}); }   /* v66: 코스마다 한 번만 — 지도에 홀이 0개면 끝없이 다시 그리며 앱이 멈추던 것 */
   try {if (holeFacts(c, n) && typeof holeDataReady === 'function') { var key = c.id + n; if (!guideScreen.ev || guideScreen.ev[key] == null) { guideScreen.ev = guideScreen.ev || {}; guideScreen.ev[key] = 1; var ev0 = hdElevSig(c, n); holeDataReady(c, n).then(function () { if (view === 'guide' && guideHole === n && guideTab === 'data' && hdElevSig(c, n) !== ev0) guideScreen(); }); } }} catch (e) { console.error(e); }
   document.querySelectorAll('[data-gmk]').forEach(function (b) {
     b.onclick = function () { if (guideBusy) return; guideBusy = true; b.textContent = 'Claude가 쓰는 중… (20초쯤)'; var k = +b.dataset.gmk;

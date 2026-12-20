@@ -749,3 +749,4 @@ body.playv .toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);point
 .gdc.nod{border-style:dashed;color:#9AA39C;background:#F4F5F3}
 .gdmiss{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:16px;font-weight:700}
 .gdsum{margin-top:8px;font-size:15px;color:var(--tx2)}
+.gdc.todo{border:2px dotted #C9A44C;color:#7A5A12}.gdc.todo.on{color:#fff}
