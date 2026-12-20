@@ -152,7 +152,7 @@ var HN_GREEN = ['뒤가 높음', '앞이 높음', '왼쪽이 높음', '오른쪽
 function hnOf(cid, n) { return (S.hnotes && S.hnotes[cid] && S.hnotes[cid][n]) || null; }
 function hnKind(k) { for (var i = 0; i < HN_KIND.length; i++) if (HN_KIND[i][0] === k) return HN_KIND[i][1]; return k; }
 function hnText(it) { return hnKind(it.k) + (it.s ? ' ' + it.s : '') + (it.f != null ? ' ' + du(it.f) + (it.b != null ? '~' + du(it.b) : '') : ''); }
-function canPlan(c, n) { var m = hnOf(c.id, n); return !!holeFacts(c, n) || !!(m && m.len); }
+function canPlan(c, n) { var m = hnOf(c.id, n); return !!holeFacts(c, n) || !!(m && m.len) || !!(typeof cardYd === 'function' && cardYd(c.id, n)); }   /* v65: 지도가 없어도 스코어카드 거리가 있으면 공략 */
 /* 그린 크기: 들어오는 쪽에서 본 깊이(앞~뒤)와 폭 */
 function hdGreenDim(gr, L) {
   if (!gr || !gr.poly || gr.poly.length < 3) return null;

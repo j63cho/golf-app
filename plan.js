@@ -137,7 +137,7 @@ function planPrompt(c, n) {
       '목사님이 직접 적은 특이점이 있으면 지도 자료보다 먼저 믿고 공략에 꼭 넣는다.\n' +
       '규칙: 거리는 [홀 자료]의 숫자를 그대로 쓰고, 줄마다 야드 숫자를 넣는다. 특이점(물·숲·높낮이·도그렉 모서리·그린 둘레)을 공략에 꼭 반영한다. 홀 자료에 없는 OB·경사·바람은 지어내지 않는다. 숲 표시가 없다고 나무가 없다고 쓰지 않는다. 머리말·출처 줄 없이.';
     var tp = typeof teePattern === 'function' ? teePattern() : null;
-    var msg = '[홀 자료]\n' + c.name + ' ' + n + '번 홀, 파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' (핸디캡 ' + hcpOf(c.id, n) + ', 1이 가장 어려움)' : '') + '\n' + (hd ? hd.text : f) +
+    var msg = '[홀 자료]\n' + c.name + ' ' + n + '번 홀, 파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' (핸디캡 ' + hcpOf(c.id, n) + ', 1이 가장 어려움)' : '') + '\n' + (hd ? hd.text : f) + (typeof cardYd === 'function' && cardYd(c.id, n) ? '\n스코어카드(화이트 티) 홀 길이 ' + cardYd(c.id, n) + '야드' + (holeFacts(c, n) ? '' : ' — 이 홀은 지도 자료가 없어 벙커·물·꺾임·높낮이를 모름: 길이·파·핸디캡과 내 클럽 거리로 쓰고, 모르는 것은 「코스에서 확인」이라고 쓴다') : '') +
       '\n\n[내 클럽 평균 거리] ' + clubTable() + '\n[내 레벨] ' + lv + '타 깨기' + (typeof myShape === 'function' && myShape() ? '\n[내 평소 구질] ' + shapeName(myShape()) : '') + (tp ? '\n[내 티샷 버릇] ' + tp.n + '번 중 ' + tp.side + ' 미스 ' + tp.pct + '%' : '') + (typeof histText === 'function' && histText(c.id, n) ? '\n[이 홀 지난 기록] ' + histText(c.id, n) + ' — 이 실수를 피하는 공략을 먼저' : '');
     return { sys: sys, msg: msg };
   });

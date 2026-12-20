@@ -170,7 +170,7 @@ function guideScreen() { /* 어떤 골프장 자료 때문에 멈추면 화면�
 function guideScreen0() {
   var c = guideCourse(), P = (S.plans && S.plans[c.id]) || {}, N = c.holes || 18, have = 0, can = 0, todo = [], nomap = [];
   if (guideHole > N || guideHole < 1) guideHole = S.cur && S.cur.course === c.id ? S.cur.hole : 1;
-  for (var i = 1; i <= N; i++) { var ok = canPlan(c, i); if (!ok) nomap.push(i); if (ok) { can++; if (P[i] && P[i].d && planOk(P[i])) have++; else todo.push(i); } }
+  for (var i = 1; i <= N; i++) { var ok = canPlan(c, i); if (!holeFacts(c, i)) nomap.push(i); if (ok) { can++; if (P[i] && P[i].d && planOk(P[i])) have++; else todo.push(i); } }
   var n = guideHole, pl = P[n], f = canPlan(c, n), hl = typeof histLine === 'function' ? histLine(c.id, n) : '';
   var gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n], len = gr && o && o.line ? greenDist(gr, o.line[0]) : null;
   if (!guideTab) guideTab = pl && pl.d ? 'tee' : 'data';
@@ -178,7 +178,7 @@ function guideScreen0() {
   h += '<div class="gdch">';
   for (var k = 1; k <= N; k++) h += '<button class="gdc' + (k === n ? ' on' : '') + (P[k] && P[k].d && planOk(P[k]) ? ' ok' : (canPlan(c, k) ? '' : ' nod')) + '" data-gh="' + k + '">' + k + '</button>';
   h += '</div>';
-  h += '<div class="gdhd"><button class="btn sm" id="gPrev">‹</button><div class="grow"><b>' + n + '번</b> <span>파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' · 핸디' + hcpOf(c.id, n) : '') + (len ? ' · ' + len.c + '야드' : '') + '</span></div><button class="btn sm" id="gNext">›</button></div>';
+  h += '<div class="gdhd"><button class="btn sm" id="gPrev">‹</button><div class="grow"><b>' + n + '번</b> <span>파' + parOf(c.id, n) + (hcpOf(c.id, n) ? ' · 핸디' + hcpOf(c.id, n) : '') + (len ? ' · ' + len.c + '야드' : (cardYd(c.id, n) ? ' · ' + cardYd(c.id, n) + '야드(카드)' : '')) + '</span></div><button class="btn sm" id="gNext">›</button></div>';
   var tb = function (k, t) { return '<button data-gt="' + k + '" class="' + (guideTab === k ? 'on' : '') + '">' + t + '</button>'; };
   h += '<div class="gdtabs">' + tb('data', '홀 자료') + tb('tee', '티샷') + tb('sec', '두 번째') + tb('grn', '그린') + '</div>';
   var body = '';
@@ -197,7 +197,7 @@ function guideScreen0() {
   if (f && guideTab === 'data' && pl && pl.d) bt.push('<button class="btn sm" data-gmk="' + n + '">이 홀 다시 만들기</button>');
   if (todo.length && (todo.length > 1 || todo[0] !== n || !f)) bt.push('<button class="btn sm' + (bt.length ? '' : ' pri') + '" id="gAll">남은 ' + todo.length + '홀 만들기·채우기 · ' + (todo.length * 3) + '센트</button>');
   if (bt.length) body += '<div class="gdbtns' + (bt.length > 1 ? ' two' : '') + '">' + bt.join('') + '</div>';
-  body += '<div class="gdsum">공략 다 된 홀 <b>' + have + '</b> / ' + N + (todo.length ? ' · 남은 ' + todo.length : '') + (nomap.length ? ' · 지도 없는 홀 ' + nomap.join(',') : '') + '</div>';
+  body += '<div class="gdsum">공략 다 된 홀 <b>' + have + '</b> / ' + N + (todo.length ? ' · 남은 ' + todo.length : '') + (nomap.length ? ' · 지도 없는 홀 ' + nomap.join(',') + ' (스코어카드 거리로 공략)' : '') + '</div>';
   if (nomap.length) body += '<button class="btn sm full" id="gOsm" style="margin-top:6px">🗺 ' + esc(c.name) + ' 지도 자료 다시 받기</button>';
   h += '<div class="gdbody">' + body + '<div class="muted" id="gMsg" style="margin-top:6px"></div></div>';
   $('#app').innerHTML = '<div class="gdwrap">' + h + '</div>';
