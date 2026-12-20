@@ -168,9 +168,9 @@ function guideScreen() { /* 어떤 골프장 자료 때문에 멈추면 화면�
   }
 }
 function guideScreen0() {
-  var c = guideCourse(), P = (S.plans && S.plans[c.id]) || {}, N = c.holes || 18, have = 0, can = 0, todo = [];
+  var c = guideCourse(), P = (S.plans && S.plans[c.id]) || {}, N = c.holes || 18, have = 0, can = 0, todo = [], nomap = [];
   if (guideHole > N || guideHole < 1) guideHole = S.cur && S.cur.course === c.id ? S.cur.hole : 1;
-  for (var i = 1; i <= N; i++) { var ok = canPlan(c, i); if (ok) { can++; if (P[i] && P[i].d && planOk(P[i])) have++; else todo.push(i); } }
+  for (var i = 1; i <= N; i++) { var ok = canPlan(c, i); if (!ok) nomap.push(i); if (ok) { can++; if (P[i] && P[i].d && planOk(P[i])) have++; else todo.push(i); } }
   var n = guideHole, pl = P[n], f = canPlan(c, n), hl = typeof histLine === 'function' ? histLine(c.id, n) : '';
   var gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n], len = gr && o && o.line ? greenDist(gr, o.line[0]) : null;
   if (!guideTab) guideTab = pl && pl.d ? 'tee' : 'data';
@@ -195,8 +195,10 @@ function guideScreen0() {
   }
   var bt = [];
   if (f && guideTab === 'data' && pl && pl.d) bt.push('<button class="btn sm" data-gmk="' + n + '">이 홀 다시 만들기</button>');
-  if (f && todo.length && (guideTab === 'data' || !(pl && pl.d)) && (todo.length > 1 || todo[0] !== n)) bt.push('<button class="btn sm' + (bt.length ? '' : ' pri') + '" id="gAll">남은 ' + todo.length + '홀 만들기·채우기 · ' + (todo.length * 3) + '센트</button>');
+  if (todo.length && (todo.length > 1 || todo[0] !== n || !f)) bt.push('<button class="btn sm' + (bt.length ? '' : ' pri') + '" id="gAll">남은 ' + todo.length + '홀 만들기·채우기 · ' + (todo.length * 3) + '센트</button>');
   if (bt.length) body += '<div class="gdbtns' + (bt.length > 1 ? ' two' : '') + '">' + bt.join('') + '</div>';
+  body += '<div class="gdsum">공략 다 된 홀 <b>' + have + '</b> / ' + N + (todo.length ? ' · 남은 ' + todo.length : '') + (nomap.length ? ' · 지도 없는 홀 ' + nomap.join(',') : '') + '</div>';
+  if (nomap.length) body += '<button class="btn sm full" id="gOsm" style="margin-top:6px">🗺 ' + esc(c.name) + ' 지도 자료 다시 받기</button>';
   h += '<div class="gdbody">' + body + '<div class="muted" id="gMsg" style="margin-top:6px"></div></div>';
   $('#app').innerHTML = '<div class="gdwrap">' + h + '</div>';
   var show = function (k) { guideHole = k; guideTab = ''; guideScreen(); };
@@ -222,12 +224,14 @@ function guideScreen0() {
       completePlan(c, k).then(function (p2) { guideBusy = false; if (view === 'guide') guideScreen(); if (planMissing(p2).length) toast('아직 빠진 곳이 있습니다 — 한 번 더 눌러 주세요'); })
         .catch(function (e) { guideBusy = false; b.textContent = '채우지 못했습니다: ' + e.message; }); };
   });
+  if ($('#gOsm')) $('#gOsm').onclick = function () { var b = $('#gOsm'); b.textContent = '지도 자료 받는 중… (30초쯤)';
+    loadOSM(c, true).then(function (o) { toast(c.name + ': 지도 자료 ' + o.n + '홀'); if (view === 'guide') guideScreen(); }).catch(function (e) { b.textContent = '받지 못했습니다: ' + e.message; }); };
   if ($('#gAll')) $('#gAll').onclick = function () {
     if (guideBusy) return; guideBusy = true;
-    var list = todo.slice(), done = 0, step = function () {
-      if (!list.length) { guideBusy = false; guideTab = 'tee'; if (view === 'guide') guideScreen(); toast(done + '홀 자세한 공략을 만들었습니다'); return; }
+    var list = todo.slice(), done = 0, fails = [], lastErr = '', step = function () {
+      if (!list.length) { guideBusy = false; guideTab = 'tee'; if (view === 'guide') guideScreen(); toast(done + '홀 공략을 다 채웠습니다' + (fails.length ? ' — 안 된 홀 ' + fails.join(',') + (lastErr ? ' (' + lastErr + ')' : '') + ', 다시 누르면 그 홀만' : '')); return; }
       var k = list.shift(); if ($('#gMsg')) $('#gMsg').textContent = k + '번 홀 쓰는 중… (' + (done + 1) + ' / ' + todo.length + ')';
-      completePlan(c, k).then(function () { done++; step(); }).catch(function (e) { guideBusy = false; if ($('#gMsg')) $('#gMsg').textContent = k + '번 홀에서 멈춤: ' + e.message + ' — 다시 누르면 이어서 합니다'; });
+      completePlan(c, k).then(function (p2) { if (planOk(p2)) done++; else fails.push(k); step(); }).catch(function (e) { fails.push(k); lastErr = e.message; step(); });   /* v64: 한 홀이 안 되어도 멈추지 않고 다음 홀로 */
     };
     step();
   };

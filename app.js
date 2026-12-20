@@ -271,6 +271,7 @@ function fetchOSM(c) {
         holes[n].tr = trimTr(tr.filter(function (h) { return nearLine(dens(h.pts, 15), line) < 45; }), line);
       });
       var old = S.osm[c.id]; if (old && old.n && !Object.keys(holes).length) return old;   /* 새로 받은 것이 비면 예전 것 지킴 */
+      if (old && old.holes) Object.keys(old.holes).forEach(function (n) { var H = old.holes[n]; if (!holes[n] && H && H.line) holes[n] = H; else if (holes[n] && !holes[n].green && H && H.green) { holes[n].green = H.green; } });   /* v64: 새로 받은 자료에 없는 홀·그린은 예전 것을 남김 */
       S.osm[c.id] = { v: 3, holes: holes, n: Object.keys(holes).length, nh: hz.length, at: Date.now() };
       save();
       return S.osm[c.id];
