@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 78;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 79;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -1065,7 +1065,8 @@ function clubs() {
   hs += '<details class="setd"' + (ai.code ? '' : ' open') + '><summary>🤖 Claude 연결' + (ai.code ? '' : ' <small>입장 코드 없음</small>') + '</summary><div class="card"><b>Claude 연결</b> <span class="muted">Cloudflare 서버를 거쳐 Claude에 묻습니다</span>' +
     '<div class="lbl">서버 주소</div><input id="aiUrl" class="num" style="width:100%;height:44px;border:1px solid #E2E6E0;border-radius:10px;padding:0 10px;font-size:16px" value="' + esc(ai.url) + '">' +
     '<div class="lbl">입장 코드 <small>· 이 아이폰에만 저장, 백업 파일에는 안 들어감</small></div><input id="aiCode" type="password" autocomplete="off" style="width:100%;height:44px;border:1px solid #E2E6E0;border-radius:10px;padding:0 10px;font-size:16px" value="' + esc(ai.code) + '" placeholder="Cloudflare CODES에 넣은 코드">' +
-    '<button class="btn pri full" id="aiTest" style="margin-top:10px">Claude 연결 시험</button><div id="aiOut" class="muted" style="margin-top:8px"></div></div>';
+    '<button class="btn pri full" id="aiTest" style="margin-top:10px">Claude 연결 시험</button><div id="aiOut" class="muted" style="margin-top:8px"></div>' +
+    '<div style="margin-top:12px;border-top:1px solid #E2E6E0;padding-top:10px"><b>⌚ 애플워치로 샷 기록</b> <span class="muted">단축어에 넣을 주소</span><div class="grid g2" style="margin-top:8px"><button class="btn" id="wCopy">주소 복사</button><button class="btn" id="wPull">워치 샷 받기</button></div><div id="wOut" class="muted" style="margin-top:6px">워치에서 「샷」 단축어를 누르면 그 자리가 기록되고, 라운드 중에 앱을 열면 저절로 들어옵니다.</div></div></div>';
   hs += '</details>';
   var sok = save.ready ? save() : true, osmKb = Math.round(JSON.stringify(S.osm || {}).length / 1024);
   hs += '<details class="setd"' + (sok ? '' : ' open') + '><summary>💾 저장 상태 · 새 판 받기 <small>앱 판 ' + APPV + (sok ? ' · 저장 잘 됨 ✓' : ' · 저장 안 됨') + '</small></summary><div class="card"><b>저장 상태</b> <span class="muted">앱 판 ' + APPV + '</span> <button class="btn sm" id="updBtn">새 판 받기</button><div style="margin-top:6px;font-size:16px;font-weight:700;color:' + (sok ? '#1E5A3A' : '#B4461B') + '">' + (sok ? '저장 잘 됨 ✓ · ' + (save.where || '') + ' · ' + save.kb + 'KB (지도 ' + osmKb + 'KB)' + (save.idbErr ? '<br><small style="color:#B4461B">큰 저장소 오류: ' + esc(save.idbErr) + '</small>' : '') : '저장 안 됨 — ' + esc(save.err)) + lsInfo() + '</div>' +
@@ -1093,6 +1094,13 @@ function clubs() {
   $('#awk').onclick = function () { S.awake = S.awake === false; save(); clubs(); };
   $('#plk').onclick = function () { S.plOff = !S.plOff; save(); clubs(); };
   $('#aiCode').onchange = $('#aiUrl').onchange = function () { S.ai = { url: $('#aiUrl').value.trim().replace(/\/+$/, '') || def().ai.url, code: $('#aiCode').value.trim() }; save(); };
+  $('#wCopy').onclick = function () {
+    var ai2 = S.ai || {}; if (!ai2.code) { $('#wOut').textContent = '입장 코드를 먼저 넣어 주세요.'; return; }
+    var u = watchUrl() + '/shot?code=' + encodeURIComponent(String(ai2.code).trim());
+    var done = function () { $('#wOut').textContent = '복사했습니다 — 단축어의 「URL」 칸에 붙여 넣고 끝에 &lat=위도&lon=경도 를 이어 붙입니다.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(done, function () { prompt('이 주소를 복사하세요', u); }); else prompt('이 주소를 복사하세요', u);
+  };
+  $('#wPull').onclick = function () { if (!S.cur) { $('#wOut').textContent = '라운드 중일 때만 받습니다.'; return; } watchPull.off = 0; watchPull(true); };
   $('#aiTest').onclick = function () {
     S.ai = { url: $('#aiUrl').value.trim().replace(/\/+$/, ''), code: $('#aiCode').value.trim() }; save();
     var out = $('#aiOut'); out.textContent = '묻는 중…';
@@ -1130,6 +1138,36 @@ function clubs() {
 /* ---------- Claude (Cloudflare 서버 거침) ---------- */
 /* v67: 대답이 없으면 끝없이 기다리지 않게 — ms 지나면 val로 넘어감 */
 function withTimeout(p, ms, val) { return Promise.race([Promise.resolve(p), new Promise(function (r) { setTimeout(function () { r(val); }, ms); })]); }
+/* v79: 애플워치 단축어로 누른 샷을 서버에서 받아 이 라운드에 넣음 */
+function watchUrl() { var ai = S.ai || {}; var url = String(ai.url || def().ai.url).trim().replace(/\/+$/, ''); if (!/^https:\/\//i.test(url)) url = 'https://' + url.replace(/^\w+:\/\//, ''); return url; }
+function watchHole(c, p, cur) {   /* 이 자리에서 가장 가까운 홀 (지금 홀·다음 홀을 조금 더 쳐 줌) */
+  var o = S.osm[c.id], best = cur, bd = 1e9; if (!o) return cur;
+  Object.keys(o.holes).forEach(function (n) { n = +n; var H = o.holes[n]; if (!H.line || n > c.holes) return; var line = H.line.concat(H.green ? [centroid(H.green)] : []), d = nearLine([p], line) - (n === cur ? 25 : n === cur + 1 ? 10 : 0); if (d < bd) { bd = d; best = n; } });
+  return bd < 110 ? best : cur;
+}
+function watchMerge(list) {
+  var r = S.cur; if (!r || !list || !list.length) return 0; var c = course(r.course), add = 0, t0 = r.id || 0, touched = {};
+  list.sort(function (a, b) { return a.t - b.t; }).forEach(function (s) {
+    S.wsince = Math.max(S.wsince || 0, s.t); if (s.t < t0 - 600000) return;
+    var p = [s.lat, s.lon], n = watchHole(c, p, r.hole), H = r.holes[n] || (r.holes[n] = { shots: [] });
+    if (H.shots.some(function (x) { return Math.abs(x.t - s.t) < 90000 && meters([x.lat, x.lng], p) < 15; })) return;   /* 폰으로도 누른 샷 */
+    var gr = greenOf(c.id, n), left = gr ? yards(p, gr.c) : null, first = !H.shots.some(function (x) { return x.t < s.t; });
+    var k = s.club && clubOf(s.club) ? clubOf(s.club) : (left != null && typeof clubFor === 'function' ? clubFor(first && parOf(c.id, n) > 3 ? 999 : left, !first) : null);
+    H.shots.push({ club: k ? k.id : (S.bag[0] && S.bag[0].id), lat: p[0], lng: p[1], t: s.t, w: 1 }); touched[n] = 1; add++;
+  });
+  Object.keys(touched).forEach(function (n) { var sh = r.holes[n].shots; sh.sort(function (a, b) { return a.t - b.t; }); for (var i = 0; i < sh.length - 1; i++) if (sh[i].w || sh[i + 1].w || !sh[i].d) { sh[i].d = yards([sh[i].lat, sh[i].lng], [sh[i + 1].lat, sh[i + 1].lng]); delete sh[i].approx; } });
+  save(); return add;
+}
+function watchPull(manual) {
+  var ai = S.ai || {}; if (!S.cur || !ai.code || watchPull.busy || watchPull.off) return Promise.resolve(0);
+  watchPull.busy = 1;
+  return fetch(watchUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(String(ai.code).trim()) }, body: JSON.stringify({ op: 'wshots', since: S.wsince || 0 }) })
+    .then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.shots) { if (r.status === 501 || r.status === 400) watchPull.off = 1; throw new Error(j.error || ('서버 응답 ' + r.status)); } return j.shots; }); })
+    .then(function (list) { watchPull.busy = 0; var n = watchMerge(list); if (n) { toast('⌚ 워치 샷 ' + n + '개 받음'); if (['play', 'hole'].indexOf(view) >= 0) go(view); } else if (manual) toast('새 워치 샷이 없습니다'); return n; })
+    .catch(function (e) { watchPull.busy = 0; if (manual) toast('워치 샷을 못 받았습니다: ' + e.message); return 0; });
+}
+setInterval(function () { if (S.cur && document.visibilityState === 'visible') watchPull(false); }, 45000);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible' && S.cur) setTimeout(function () { watchPull(false); }, 1500); });
 function askClaude(messages, o) {
   o = o || {}; var ai = S.ai || {};
   if (!ai.url) ai.url = def().ai.url;   /* 서버 주소는 앱에 들어 있음 */

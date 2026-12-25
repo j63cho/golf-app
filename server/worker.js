@@ -1,8 +1,10 @@
-// 내 골프 — Claude 중간 서버 (Cloudflare Worker) · 판 4 (생각 자리 넉넉히)
+// 내 골프 — Claude 중간 서버 (Cloudflare Worker) · 판 5 (생각 자리 넉넉히 + 애플워치 샷 받기)
 // Cloudflare 비밀 값(Secret) 세 가지 — 값은 코드에 절대 쓰지 않습니다.
 //   ANTHROPIC_API_KEY : Claude API 키
 //   CODES             : 입장 코드 (쉼표로 구분, 사람마다 하나)
 //   BOOK_KEY          : 책 자물쇠 열쇠 (GitHub의 books 폴더는 잠긴 파일만 있음)
+// 저장 칸(KV namespace) 한 가지 — 애플워치 샷을 잠깐 맡아 둠. 없어도 나머지는 그대로 됨.
+//   SHOTS             : Workers KV 묶기(Binding) 이름
 
 const ORIGINS = ['https://j63cho.github.io'];
 const BOOKS = 'https://raw.githubusercontent.com/j63cho/golf-app/main/books/';
@@ -26,7 +28,9 @@ async function handle(req, env) {
     'Vary': 'Origin'
   };
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-  if (req.method !== 'POST') return new Response('내 골프 Claude 서버가 켜져 있습니다. (판 4)', { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
+  const url = new URL(req.url);
+  if (url.pathname === '/shot') return shot(req, env, url);   // 애플워치 단축어가 부르는 곳 (골프앱이 아니라 워치에서 옴)
+  if (req.method !== 'POST') return new Response('내 골프 Claude 서버가 켜져 있습니다. (판 5)', { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
   if (!ORIGINS.includes(origin)) return json({ error: '골프앱에서 온 요청이 아닙니다' }, 403, cors);
 
   const codes = String(env.CODES || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -39,6 +43,11 @@ async function handle(req, env) {
   try { body = JSON.parse(raw); } catch (e) { return json({ error: '요청 모양이 잘못되었습니다' }, 400, cors); }
 
   if (body.op === 'book') return book(String(body.name || ''), env, cors);
+  if (body.op === 'wshots') {   // 골프앱이 워치 샷을 받아 감
+    if (!env.SHOTS) return json({ error: '서버에 샷 저장 칸(KV 묶기 이름 SHOTS)이 없습니다' }, 501, cors);
+    const all = JSON.parse((await env.SHOTS.get(await shotKey(code))) || '[]'), since = Number(body.since) || 0;
+    return json({ shots: all.filter(s => s.t > since), n: all.length }, 200, cors);
+  }
 
   if (!Array.isArray(body.messages)) return json({ error: 'messages가 없습니다' }, 400, cors);
   const payload = {
@@ -81,4 +90,28 @@ async function book(name, env, cors) {
 
 function json(o, status, h) {
   return new Response(JSON.stringify(o), { status, headers: { ...h, 'Content-Type': 'application/json; charset=utf-8' } });
+}
+
+// 애플워치 샷: /shot?code=입장코드&lat=..&lon=..(&club=..) — 단축어가 부름. 입장 코드가 맞아야 받음.
+async function shotKey(code) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+  return 'w:' + [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function shot(req, env, url) {
+  const txt = (s, st) => new Response(s, { status: st || 200, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+  let b = {};
+  if (req.method === 'POST') { try { b = JSON.parse(await req.text()); } catch (e) { b = {}; } }
+  const q = k => (b[k] != null ? String(b[k]) : (url.searchParams.get(k) || ''));
+  const codes = String(env.CODES || '').split(',').map(s => s.trim()).filter(Boolean);
+  const code = (req.headers.get('X-Golf-Code') || q('code')).trim();
+  if (!code || !codes.includes(code)) return txt('입장 코드가 맞지 않습니다', 401);
+  if (!env.SHOTS) return txt('서버에 샷 저장 칸(SHOTS)이 없습니다', 501);
+  const lat = parseFloat(q('lat')), lon = parseFloat(q('lon'));
+  if (!(Math.abs(lat) <= 90) || !(Math.abs(lon) <= 180) || (lat === 0 && lon === 0)) return txt('위치가 없습니다', 400);
+  const key = await shotKey(code), all = JSON.parse((await env.SHOTS.get(key)) || '[]'), now = Date.now();
+  const last = all[all.length - 1];
+  if (last && now - last.t < 8000) return txt('방금 기록했습니다 (' + all.length + ')');   // 두 번 눌림 막기
+  all.push({ lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, t: now, club: q('club').slice(0, 12) || undefined });
+  await env.SHOTS.put(key, JSON.stringify(all.slice(-300)), { expirationTtl: 60 * 60 * 24 * 14 });   // 2주 뒤 저절로 지움
+  return txt('샷 기록 ' + all.length);
 }
