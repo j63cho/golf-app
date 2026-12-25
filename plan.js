@@ -314,10 +314,10 @@ function planAllSheet() {
     $('#palGo').onclick = function () {
       if (planAllRun) { planAllRun.stop = true; $('#palGo').textContent = '멈추는 중…'; return; }
       if (tot > 20 && !confirm('빠진 ' + tot + '홀을 채웁니다. 약 $' + (tot * 3 / 100).toFixed(2) + ', ' + Math.ceil(tot / 3) + '분쯤 걸립니다. 시작할까요?')) return;
-      var run = planAllRun = { stop: false }, done = 0, fails = [], lastErr = '', q = cs.slice();
+      var run = planAllRun = { stop: false }, done = 0, fails = [], lastErr = '', q = cs.slice(), streak = 0, halted = false;
       $('#palGo').textContent = '멈추기';
       var say = function (t) { if ($('#palOut')) $('#palOut').textContent = t; };
-      var end = function () { planAllRun = null; if ($('#palOv')) planAllSheet(); say(done + '홀을 채웠습니다' + (fails.length ? ' · 안 된 홀 ' + fails.join(', ') + (lastErr ? ' (' + lastErr + ')' : '') : '')); if (view === 'guide') guideScreen(); };
+      var end = function () { planAllRun = null; if ($('#palOv')) planAllSheet(); say((halted ? '세 홀이 잇달아 안 되어 멈췄습니다 — ' + (lastErr || '답이 끊김(서버 판 4 필요)') + ' · ' : '') + done + '홀을 채웠습니다' + (fails.length ? ' · 안 된 홀 ' + fails.join(', ') + (lastErr ? ' (' + lastErr + ')' : '') : '')); if (view === 'guide') guideScreen(); };
       var nextC = function () {
         if (run.stop || !q.length) return end();
         var c = q.shift(); say(c.name + ' 지도 자료 확인 중…');
@@ -325,7 +325,7 @@ function planAllSheet() {
           var list = planStatus(c).todo, step = function () {
             if (run.stop || !list.length) return nextC();
             var k = list.shift(); say(c.name + ' ' + k + '번 홀 쓰는 중… (지금까지 ' + done + ' / ' + tot + ')');
-            completePlan(c, k).then(function (p2) { if (planOk(p2)) done++; else fails.push(c.ab + k); }, function (e) { fails.push(c.ab + k); lastErr = e.message; if (/입장 코드|401|403/.test(lastErr)) run.stop = true; }).then(step);
+            completePlan(c, k).then(function (p2) { if (planOk(p2)) { done++; streak = 0; } else { fails.push(c.ab + k); streak++; } }, function (e) { fails.push(c.ab + k); lastErr = e.message; streak++; }).then(function () { if (streak >= 3) { run.stop = true; halted = true; } step(); });   /* v76: 세 홀이 잇달아 안 되면 멈추고 까닭을 보임 */
           };
           step();
         });

@@ -838,3 +838,7 @@ body.rxpk #ttsBar{display:none!important}
 .cseg{margin:0 0 6px}.cseg button{height:42px}
 .ctab.cmp{margin:0 0 6px}.ctab.cmp .ctr{min-height:0;padding:1px 8px}.ctab.cmp .ctr.cth{padding:3px 8px;font-size:13px}.ctab.cmp .ctr.cth small{display:inline;font-size:13px;margin-left:4px}
 .ctab.cmp .cnm{min-height:34px;font-size:17px}.ctab.cmp .cti{height:31px;font-size:16px}.ctab.cmp .cact{font-size:15px}.ctab.cmp .cact small{display:inline;margin-left:4px;font-size:12px}
+
+/* v76: 창이 열리면 ☰ 단추를 숨기고, 공략 현황 제목·닫기는 위에 붙여 둠 */
+body:has(#palOv) .menuall,body:has(#cpOv) .menuall,body:has(#hnOv) .menuall,body:has(#ceOv) .menuall{display:none}
+#palOv .menupan>.row:first-child{position:sticky;top:-16px;background:#fff;z-index:2;padding:10px 0 6px;margin-top:-10px}

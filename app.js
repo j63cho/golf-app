@@ -12,7 +12,7 @@ var COURSES = [
   { id: 'orchard', name: 'Orchard Hills', ab: 'OH', town: '패러머스', holes: 9, q: 'Orchard Hills', c: [40.9545, -74.0915] },
   { id: 'rockleigh', name: 'Rockleigh', ab: 'RL', town: '록클리', holes: 18, q: 'Rockleigh', c: [41.0043, -73.9407], nines: true },
   { id: 'soldier', name: 'Soldier Hill', ab: 'SH', town: '에머슨', holes: 18, q: 'Soldier Hill|Emerson Golf', c: [40.97079, -74.02344], addr: '99 Palisade Ave, Emerson, NJ 07630' },
-  { id: 'valley', name: 'Valley Brook', ab: 'VB', town: '리버베일', holes: 18, q: 'Valley Brook', c: [41.014, -74.0185] }
+  { id: 'valley', name: 'Valley Brook', ab: 'VB', town: '리버베일', holes: 18, q: 'Valley Brook', c: [40.9886, -74.0011] }
 ];
 /* 코스별 공식 스코어카드 — 홀마다 파와 핸디캡(1 = 가장 어려운 홀) (2026-12-15 여러 스코어카드 자료를 맞춰 봄)
    Rockleigh는 레드(1~9번)+화이트(10~18번) 18홀 기준 — 블루 9홀은 자료가 서로 달라 넣지 않음 */
@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 75;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 76;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -230,6 +230,7 @@ function osmQueryBase(c, bb) {
 }
 function loadOSM(c, force) {
   /* v3(2026-12-19): 숲(나무)도 받음. 예전(v2) 자료는 그대로 쓰고 뒤에서 조용히 새로 받음 — 코스에서 인터넷이 없어도 지도는 그대로 */
+  if (S.osm[c.id] && !force && addrOk(c) && !(S.osm[c.id].src && S.osm[c.id].src.g === 76) && !osmUpg['g' + c.id]) { osmUpg['g' + c.id] = 1; return fetchOSM(c).catch(function () { return S.osm[c.id]; }); }   /* v76 */
   if (S.osm[c.id] && S.osm[c.id].v >= 2 && !force && addrOk(c)) {
     if (S.osm[c.id].v < 4 && !osmUpg[c.id]) { osmUpg[c.id] = 1; fetchOSM(c).then(function (o) { if (o.v >= 4 && ['cmap', 'hole', 'play', 'guide'].indexOf(view) >= 0) { toast(c.name + ' 지도 자료를 새로 맞췄습니다'); go(view); } }).catch(function () { osmUpg[c.id] = 0; }); }   /* v71: 옆 골프장이 섞였을 수 있는 예전 자료를 새로 받음 */
     return Promise.resolve(S.osm[c.id]);
@@ -294,7 +295,7 @@ function fetchOSM0(c) {
         if (e.tags.golf === 'hole' && e.tags.ref) {
           var n = parseInt(e.tags.ref, 10);
           /* 같은 번호가 여럿이면 스코어카드 길이에 가장 가까운 것 */
-          if (c.c && meters(pts[Math.floor(pts.length / 2)], c.c) > 1500) { far++; return; }   /* v73: 골프장 가운데에서 1.5km 넘게 떨어진 홀은 다른 골프장 — 버림 */
+          if (c.addr && meters(pts[Math.floor(pts.length / 2)], c.c) > 1500) { far++; return; }   /* v73: 골프장 가운데에서 1.5km 넘게 떨어진 홀은 다른 골프장 — 버림 */
           var H0 = { par: parseInt(e.tags.par, 10) || null, line: pts };
           if (n && (!holes[n] || holeOff(c, n, H0) < holeOff(c, n, holes[n]))) holes[n] = H0;
         }
@@ -310,13 +311,13 @@ function fetchOSM0(c) {
       var old = S.osm[c.id];
       var bad = [];
       if (old && old.holes && c.addr && !addrOk(c)) { bad = Object.keys(old.holes); old.holes = {}; old.n = 0; }   /* v74: 주소로 받기 전의 자료는 모두 버림 */
-      if (old && old.holes && c.c) { Object.keys(old.holes).forEach(function (n) { var L0 = old.holes[n] && old.holes[n].line; if (L0 && meters(L0[Math.floor(L0.length / 2)], c.c) > 1500) { delete old.holes[n]; bad.push(n); } }); old.n = Object.keys(old.holes).length;
+      if (old && old.holes && c.addr) { Object.keys(old.holes).forEach(function (n) { var L0 = old.holes[n] && old.holes[n].line; if (L0 && meters(L0[Math.floor(L0.length / 2)], c.c) > 1500) { delete old.holes[n]; bad.push(n); } }); old.n = Object.keys(old.holes).length;
         if (bad.length) { if (S.plans && S.plans[c.id]) { S.plansOld = S.plansOld || {}; S.plansOld[c.id] = S.plans[c.id]; delete S.plans[c.id]; } if (S.gsl) delete S.gsl[c.id]; setTimeout(function () { toast(c.name + ': 다른 골프장 홀 ' + bad.length + '개를 버렸습니다 — 공략은 다시 만들어야 합니다'); }, 300); } }   /* v73: 틀린 홀로 만든 공략은 치워 둠(plansOld에 남김) — 2026-12-25 목사님 결정 */   /* v73: 예전 자료 속 먼 홀도 버림 */
       if (old && old.n && !Object.keys(holes).length) return old;   /* 새로 받은 것이 비면 예전 것 지킴 */
       if (old && old.v >= 4 && old.holes) Object.keys(old.holes).forEach(function (n) { var H = old.holes[n]; if (!holes[n] && H && H.line) holes[n] = H; else if (holes[n] && !holes[n].green && H && H.green) { holes[n].green = H.green; } });   /* v64: 새로 받은 자료에 없는 홀·그린은 예전 것을 남김 */
       if (old && old.v < 4) { if (S.gsl) delete S.gsl[c.id]; if (S.offline) delete S.offline[c.id]; }   /* 예전 자리로 잰 그린 높이는 버림 */
       Object.keys(holes).forEach(function (n) { if (holes[n].green) ng++; });
-      S.osm[c.id] = { v: 4, holes: holes, n: Object.keys(holes).length, nh: hz.length, at: Date.now(), src: { via: (c.addr ? '주소로 찾기 · ' : '') + (j.via || (c.addr ? '지도 서버' : '이름으로 찾기')), names: srcN.slice(0, 3), ng: ng, far: far, addr: c.addr ? 2 : 0 } };
+      S.osm[c.id] = { v: 4, holes: holes, n: Object.keys(holes).length, nh: hz.length, at: Date.now(), src: { via: (c.addr ? '주소로 찾기 · ' : '') + (j.via || (c.addr ? '지도 서버' : '이름으로 찾기')), names: srcN.slice(0, 3), ng: ng, far: far, addr: c.addr ? 2 : 0, g: 76 } };
       save();
       return S.osm[c.id];
     });
@@ -1240,7 +1241,9 @@ function sendCoach() {
 
 /* ---------- 시작 ---------- */
 addMyCourses();
-COURSES.forEach(function (c) { if (c.addr) c.c0 = c.c.slice(); });   /* v74: 주소로 찾아 둔 자리 */
+COURSES.forEach(function (c) { if (c.addr) c.c0 = c.c.slice(); });
+/* v76: 판 73~75가 잘못 치워 둔 공략을 되돌림 (주소로 확인한 골프장 것만 빼고) */
+if (S.plansOld) { var back = 0; COURSES.forEach(function (c) { var o = S.plansOld[c.id]; if (!c.addr && o) { S.plans = S.plans || {}; var cur = S.plans[c.id] = S.plans[c.id] || {}; Object.keys(o).forEach(function (n) { if (!cur[n]) { cur[n] = o[n]; back++; } }); delete S.plansOld[c.id]; } }); if (back) save(); }   /* v74: 주소로 찾아 둔 자리 */
 if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persisted().then(function (y) { return y || navigator.storage.persist(); }).then(function (y) { if (S.persist !== !!y) { S.persist = !!y; save(); } }).catch(function () {});
 }
