@@ -174,7 +174,7 @@ function guideScreen0() {
   var n = guideHole, pl = P[n], f = canPlan(c, n), hl = typeof histLine === 'function' ? histLine(c.id, n) : '';
   var gr = greenOf(c.id, n), o = S.osm[c.id] && S.osm[c.id].holes[n], len = gr && o && o.line ? greenDist(gr, o.line[0]) : null;
   if (!guideTab) guideTab = pl && pl.d ? 'tee' : 'data';
-  var h = '<div class="gdtop"><button class="btn sm" id="gBack" aria-label="뒤로">‹</button><div class="grow"><b>' + esc(c.name) + '</b> <span class="muted">공략집</span></div>' + (S.cur ? '' : '<button class="btn sm" id="gCourse">바꾸기</button>') + '</div>';
+  var h = '<div class="gdtop"><button class="btn sm" id="gBack" aria-label="뒤로">‹</button><div class="grow"><b>' + esc(c.name) + '</b> <span class="muted">공략집</span></div>' + '<button class="btn sm" id="gAllC">전체</button>' + (S.cur ? '' : '<button class="btn sm" id="gCourse">바꾸기</button>') + '</div>';
   h += '<div class="gdch">';
   for (var k = 1; k <= N; k++) h += '<button class="gdc' + (k === n ? ' on' : '') + (P[k] && P[k].d && planOk(P[k]) ? ' ok' : (canPlan(c, k) ? ' todo' : ' nod')) + '" data-gh="' + k + '">' + k + '</button>';
   h += '</div>';
@@ -182,7 +182,7 @@ function guideScreen0() {
   var tb = function (k, t) { return '<button data-gt="' + k + '" class="' + (guideTab === k ? 'on' : '') + '">' + t + '</button>'; };
   h += '<div class="gdtabs">' + tb('data', '홀 자료') + tb('tee', '티샷') + tb('sec', '두 번째') + tb('grn', '그린') + '</div>';
   var body = '';
-  if (guideTab === 'data') body = (holeFacts(c, n) || hnOf(c.id, n) ? '' : '<p class="muted" style="margin:6px 2px">지도 자료에 이 홀이 없습니다. 아래에 홀 길이와 물·OB 같은 것을 적으면 공략을 만들 수 있습니다.</p>') + holeDataHtml(c, n, false, true) + (hl ? '<div class="gdlast"><b>지난번</b> ' + hl + '</div>' : '') + '';
+  if (guideTab === 'data') body = (holeFacts(c, n) || hnOf(c.id, n) || cardYd(c.id, n) ? '' : '<p class="muted" style="margin:6px 2px">지도 자료에 이 홀이 없습니다. 아래에 홀 길이와 물·OB 같은 것을 적으면 공략을 만들 수 있습니다.</p>') + holeDataHtml(c, n, false, true) + (hl ? '<div class="gdlast"><b>지난번</b> ' + hl + '</div>' : '') + '';
   else if (!f) body = '<p class="muted" style="margin:8px 2px">지도 자료에 이 홀이 없습니다. 「홀 자료」 탭의 「내가 아는 것 적기」에 홀 길이를 적으면 공략을 만들 수 있습니다.</p>';
   else {
     if (pl && pl.d) {
@@ -198,12 +198,14 @@ function guideScreen0() {
   if (todo.length && (todo.length > 1 || todo[0] !== n || !f)) bt.push('<button class="btn sm' + (bt.length ? '' : ' pri') + '" id="gAll">남은 ' + todo.length + '홀 만들기·채우기 · ' + (todo.length * 3) + '센트</button>');
   if (bt.length) body += '<div class="gdbtns' + (bt.length > 1 ? ' two' : '') + '">' + bt.join('') + '</div>';
   body += '<div class="gdsum">공략 다 된 홀 <b>' + have + '</b> / ' + N + (todo.length ? ' · 남은 ' + todo.length : '') + (nomap.length ? ' · 지도 없는 홀 ' + nomap.join(',') + ' (스코어카드 거리로 공략)' : '') + '</div>';
-  if (nomap.length) body += '<button class="btn sm full" id="gOsm" style="margin-top:6px">🗺 ' + esc(c.name) + ' 지도 자료 다시 받기</button>';
+  if (typeof osmSrc === 'function' && osmSrc(c)) body += '<div class="gdsum" style="font-size:14px">' + esc(osmSrc(c)) + '</div>';
+  if (nomap.length || !(S.osm[c.id] && S.osm[c.id].src)) body += '<button class="btn sm full" id="gOsm" style="margin-top:6px">🗺 ' + esc(c.name) + ' 지도 자료 다시 받기</button>';
   h += '<div class="gdbody">' + body + '<div class="muted" id="gMsg" style="margin-top:6px"></div></div>';
   $('#app').innerHTML = '<div class="gdwrap">' + h + '</div>';
   var show = function (k) { guideHole = k; guideTab = ''; guideScreen(); };
   $('#gBack').onclick = function () { go(S.cur ? 'play' : 'home'); };
   if ($('#gCourse')) $('#gCourse').onclick = function () { pickCourseFree(function () { guideHole = 1; guideTab = ''; if (view === 'guide') guideScreen(); }); };
+  $('#gAllC').onclick = planAllSheet;
   $('#gPrev').onclick = function () { show(n > 1 ? n - 1 : N); };
   $('#gNext').onclick = function () { show(n < N ? n + 1 : 1); };
   document.querySelectorAll('[data-gh]').forEach(function (b) { b.onclick = function () { show(+b.dataset.gh); }; });

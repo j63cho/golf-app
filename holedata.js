@@ -179,10 +179,31 @@ function memoData(c, n, m) {
   return { rows: rows, text: ai.join('\n'), par: par, tot: m.len || null, cor: null, hz: [], memoOnly: true };
 }
 
+/* v73: 지도 자료가 없는 홀 — 스코어카드 길이·파·핸디캡과 내 클럽 거리로 홀 자료를 만듦 */
+function cardData(c, n, m) {
+  var yd = typeof cardYd === 'function' ? cardYd(c.id, n) : null, len = (m && m.len) || yd;
+  if (!len) return m ? memoData(c, n, m) : null;
+  var par = parOf(c.id, n), hc = hcpOf(c.id, n), u = UM() ? '미터' : '야드', rows = [], ai = [];
+  rows.push({ k: '홀 길이', v: du(len) + u + (m && m.len ? ' (내가 적은 길이)' : ' (스코어카드 화이트 티)') });
+  ai.push('지도 자료 없음. 홀 길이 ' + len + '야드' + (m && m.len ? '(목사님이 적음)' : '(스코어카드 화이트 티)') + ', 파' + par);
+  if (hc) rows.push({ k: '어려움', v: '핸디캡 ' + hc + (hc <= 6 ? ' · 어려운 홀' : (hc >= 13 ? ' · 쉬운 홀' : ' · 보통')) });
+  if (typeof clubFor === 'function') {
+    if (par === 3) { var k3 = clubFor(len); if (k3) rows.push({ k: '티샷', v: k3.name + ' (평균 ' + du(k3.d) + ')' }); }
+    else { var dr = clubFor(999), left = dr ? Math.max(0, len - dr.d) : null, k2 = dr && left > 30 ? clubFor(left, true) : null;
+      if (dr) rows.push({ k: '티샷', v: dr.name + ' ' + du(dr.d) + ' → ' + du(left) + ' 남음' + (k2 ? (left > k2.d + 15 ? ' (한 번에 안 닿음)' : ' (' + k2.name + ')') : '') }); }
+  }
+  var its = (m && m.items) || [];
+  if (its.length) { rows.push({ k: '내 메모', v: its.map(hnText).join(' · '), t: 'sp' }); ai.push('목사님이 직접 적은 특이점(가장 믿을 만함, 거리는 티에서 야드): ' + its.map(function (it) { return hnKind(it.k) + (it.s ? ' ' + it.s : '') + (it.f != null ? ' ' + it.f + (it.b != null ? '~' + it.b : '') + '야드' : ''); }).join(', ')); }
+  var pt = hdPutt(c, n);
+  if (pt) { rows.push({ k: '지난 퍼트', v: '평균 ' + pt.avg + (pt.p3 ? ' · 3퍼트 ' + pt.p3 + '번' : '') }); ai.push('이 홀 지난 ' + pt.n + '번 평균 퍼트 ' + pt.avg + (pt.p3 ? ', 3퍼트 ' + pt.p3 + '번' : '')); }
+  rows.push({ k: '지도', v: '이 홀은 지도 자료 없음 — 벙커·물·꺾임은 코스에서 확인' });
+  return { rows: rows, text: ai.join('\n'), par: par, tot: len, cor: null, hz: [], memoOnly: true };
+}
+
 /* 홀 자료: 화면 줄과 Claude에게 넘길 글 */
 function holeData(c, n) {
   var o = S.osm[c.id] && S.osm[c.id].holes[n], gr = greenOf(c.id, n), hn = hnOf(c.id, n);
-  if (!o || !o.line || !gr) return hn ? memoData(c, n, hn) : null;
+  if (!o || !o.line || !gr) return cardData(c, n, hn);
   var L = hdLine(o, gr), tee = L.pts[0], d = greenDist(gr, tee), par = parOf(c.id, n), cor = par === 3 ? null : hdCorner(L);
   var mh = (hn && hn.items || []).filter(function (it) { return it.f != null && /^(w|ob|b|tr)$/.test(it.k); }).map(function (it) { return { t: it.k, f: it.f, b: it.b != null ? it.b : it.f + 15, side: it.s || '가운데', off: 0, mine: 1 }; });
   var hz = hdHazards(o, L).concat(mh).sort(function (a, b) { return a.f - b.f; }), fw = hz.filter(function (h) { return !h.green; }), gz = hz.filter(function (h) { return h.green; });

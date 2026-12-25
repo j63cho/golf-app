@@ -182,10 +182,10 @@ function makePlan(c, n) {
 function completePlan(c, n) { var pl = S.plans && S.plans[c.id] && S.plans[c.id][n]; return pl && pl.d ? fillPlan(c, n, pl) : makePlan(c, n); }
 function renderPlan() {
   var box = $('#plan'); if (!box || !S.cur) return;
-  var c = course(S.cur.course), n = S.cur.hole, pl = S.plans && S.plans[c.id] && S.plans[c.id][n], can = !!holeFacts(c, n);
+  var c = course(S.cur.course), n = S.cur.hole, pl = S.plans && S.plans[c.id] && S.plans[c.id][n], can = typeof canPlan === 'function' ? canPlan(c, n) : !!holeFacts(c, n);   /* v73: 지도 없는 홀도 스코어카드 거리로 */
   var h = '<div class="card planc"><div class="row" style="justify-content:space-between"><b>🧠 이 홀 공략</b>' + (pl ? '<button class="btn sm" id="planRe" style="height:32px">다시 만들기</button>' : '') + '</div>';
   if (pl) h += '<div class="plant">' + esc(pl.t) + '</div><div class="muted" style="font-size:14px">지도 자료와 책 원칙으로 Claude가 씀 · ' + pl.lv + '타 깨기 기준 · 나무·OB·경사는 코스에서 확인</div>';
-  else if (!can) h += '<div class="muted">지도 자료에 이 홀(티·그린)이 없어 공략을 만들 수 없습니다.</div>';
+  else if (!can) h += '<div class="muted">이 홀은 지도 자료도 스코어카드 거리도 없습니다. 공략집 「홀 자료」에서 홀 길이를 적으면 만들 수 있습니다.</div>';
   else h += '<button class="btn full" id="planMk" style="margin-top:6px">이 홀 공략 만들기 (Claude · 약 1센트)</button>';
   box.innerHTML = h + '<div class="muted" id="planOut"></div></div>';
   var run = function () { $('#planOut').textContent = 'Claude가 쓰는 중…'; makePlan(c, n).then(function () { if (view === 'hole') renderPlan(); }).catch(function (e) { if ($('#planOut')) $('#planOut').textContent = '만들지 못했습니다: ' + e.message; }); };
@@ -195,8 +195,8 @@ function renderPlan() {
 /* 코스 전체 미리 만들기 (집에서) */
 function makeAllPlans(c, out) {
   out.textContent = '지도 자료를 받는 중…';
-  return loadOSM(c).then(function (o) {
-    var ns = Object.keys(o.holes).map(Number).filter(function (n) { var p0 = S.plans && S.plans[c.id] && S.plans[c.id][n]; return holeFacts(c, n) && !(p0 && p0.d && planOk(p0)); }).sort(function (a, b) { return a - b; });
+  return loadOSM(c).catch(function () { return null; }).then(function () {   /* v73: 지도를 못 받아도 스코어카드 거리로 만듦 */
+    var ns = []; for (var i0 = 1; i0 <= (c.holes || 18); i0++) { var p0 = S.plans && S.plans[c.id] && S.plans[c.id][i0]; if (canPlan(c, i0) && !(p0 && p0.d && planOk(p0))) ns.push(i0); }
     var total = ns.length, done = 0, fail = 0;
     if (!total) { out.textContent = '만들 홀이 없습니다 (이미 다 만들었거나 지도 자료에 홀이 없음)'; return; }
     function next() {
@@ -205,7 +205,7 @@ function makeAllPlans(c, out) {
       return completePlan(c, n).then(function () { done++; }, function () { fail++; }).then(next);
     }
     return next();
-  }).catch(function (e) { out.textContent = '지도 자료를 받지 못했습니다: ' + e.message; });
+  });
 }
 
 /* ---------- ③ 홀 특징 (지도 자료 + 고도) ---------- */
@@ -288,4 +288,49 @@ function renderLive() {
     askClaude([{ role: 'user', content: msg }], { system: BOOK + '\n\n[이번 일] 지금 이 샷 하나의 공략을 3줄로: ① 클럽과 겨냥 ② 피할 것 ③ 마음에 둘 한마디. 줄마다 40자 안팎, 야드로. 앱 계산이 맞으면 그대로 따르고, 다르면 이유를 짧게. 지도에 없는 것(나무·OB·경사)은 지어내지 않는다.', max_tokens: 300 })
       .then(function (t) { if ($('#liveOut')) $('#liveOut').textContent = t.trim(); me.disabled = false; }).catch(function (e) { if ($('#liveOut')) $('#liveOut').textContent = '묻지 못했습니다: ' + e.message; me.disabled = false; });
   };
+}
+
+/* ---------- v73: 모든 골프장 공략 현황 · 한 번에 채우기 ---------- */
+function planStatus(c) {
+  var P = (S.plans && S.plans[c.id]) || {}, N = c.holes || 18, have = 0, todo = [], no = [], nomap = [];
+  for (var i = 1; i <= N; i++) { if (!holeFacts(c, i)) nomap.push(i); if (!canPlan(c, i)) no.push(i); else if (P[i] && P[i].d && planOk(P[i])) have++; else todo.push(i); }
+  return { N: N, have: have, todo: todo, no: no, nomap: nomap };
+}
+var planAllRun = null;
+function planAllSheet() {
+  var cs = (typeof shownCourses === 'function' ? shownCourses() : COURSES), tot = 0;
+  var rows = cs.map(function (c) { var st = planStatus(c); tot += st.todo.length;
+    return '<button class="pal" data-pal="' + esc(c.id) + '"><b>' + esc(c.name) + '</b><span class="palb"><i style="width:' + Math.round(st.have / st.N * 100) + '%"></i></span><span class="paln num' + (st.todo.length ? '' : ' ok') + '">' + st.have + '/' + st.N + '</span>' +
+      '<small>' + (st.todo.length ? '빠진 홀 ' + st.todo.join(',') : '다 됨 ✓') + (st.nomap.length && S.osm[c.id] ? ' · 지도 없는 홀 ' + st.nomap.join(',') : '') + '</small></button>'; }).join('');
+  var x = '<div class="menuov" id="palOv"><div class="menupan"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:20px">공략 현황</b><button class="btn sm" id="palX">닫기 ✕</button></div>' + rows +
+    (tot ? '<button class="btn pri full" id="palGo" style="margin-top:8px">빠진 ' + tot + '홀 모두 채우기 · 약 ' + (tot * 3 >= 100 ? '$' + (tot * 3 / 100).toFixed(2) : tot * 3 + '센트') + '</button>' : '<div class="gdsum">모든 골프장 공략이 다 되었습니다 ✓</div>') +
+    '<div class="muted" id="palOut" style="margin-top:6px">' + (planAllRun ? '채우는 중…' : (tot ? '홀마다 20초쯤 걸립니다. 화면을 켜 두세요. 중간에 멈춰도 만든 것은 남습니다.' : '')) + '</div></div></div>';
+  var o = $('#palOv'); if (o) o.remove(); document.body.insertAdjacentHTML('beforeend', x);
+  var close = function () { var q = $('#palOv'); if (q) q.remove(); };
+  $('#palX').onclick = close; $('#palOv').onclick = function (e) { if (e.target.id === 'palOv') close(); };
+  document.querySelectorAll('[data-pal]').forEach(function (b) { b.onclick = function () { if (S.cur || planAllRun) return; S.pick.course = b.dataset.pal; save(); close(); guideHole = 1; guideTab = ''; if (view === 'guide') guideScreen(); else go('guide'); }; });
+  if ($('#palGo')) {
+    if (planAllRun) $('#palGo').textContent = '멈추기';
+    $('#palGo').onclick = function () {
+      if (planAllRun) { planAllRun.stop = true; $('#palGo').textContent = '멈추는 중…'; return; }
+      if (tot > 20 && !confirm('빠진 ' + tot + '홀을 채웁니다. 약 $' + (tot * 3 / 100).toFixed(2) + ', ' + Math.ceil(tot / 3) + '분쯤 걸립니다. 시작할까요?')) return;
+      var run = planAllRun = { stop: false }, done = 0, fails = [], lastErr = '', q = cs.slice();
+      $('#palGo').textContent = '멈추기';
+      var say = function (t) { if ($('#palOut')) $('#palOut').textContent = t; };
+      var end = function () { planAllRun = null; if ($('#palOv')) planAllSheet(); say(done + '홀을 채웠습니다' + (fails.length ? ' · 안 된 홀 ' + fails.join(', ') + (lastErr ? ' (' + lastErr + ')' : '') : '')); if (view === 'guide') guideScreen(); };
+      var nextC = function () {
+        if (run.stop || !q.length) return end();
+        var c = q.shift(); say(c.name + ' 지도 자료 확인 중…');
+        loadOSM(c).catch(function () { return null; }).then(function () {
+          var list = planStatus(c).todo, step = function () {
+            if (run.stop || !list.length) return nextC();
+            var k = list.shift(); say(c.name + ' ' + k + '번 홀 쓰는 중… (지금까지 ' + done + ' / ' + tot + ')');
+            completePlan(c, k).then(function (p2) { if (planOk(p2)) done++; else fails.push(c.ab + k); }, function (e) { fails.push(c.ab + k); lastErr = e.message; if (/입장 코드|401|403/.test(lastErr)) run.stop = true; }).then(step);
+          };
+          step();
+        });
+      };
+      nextC();
+    };
+  }
 }

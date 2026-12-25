@@ -120,15 +120,20 @@ function pickCourseSheet(r, after) {
   list = pinSort(list, function (x) { return x.c.id; });
   var h = '<div class="menuov" id="cpOv"><div class="menupan cpk"><div class="row" style="justify-content:space-between;margin-bottom:4px"><b style="font-size:20px">골프장 고르기</b><span class="row" style="gap:6px"><button class="btn sm" id="cpEd">📌 정리</button><button class="btn sm" id="cpX">닫기 ✕</button></span></div>' +
     list.map(function (x) { return '<button class="course' + (x.c.id === r.course ? ' on' : '') + '" data-cp="' + esc(x.c.id) + '"><span class="ab num">' + esc(x.c.ab || '⛳') + '</span><span class="grow"><b style="font-size:17px">' + (isPin(x.c.id) ? '📌 ' : '') + esc(x.c.name) + '</b>' + (x.c.holes !== 18 ? ' <span class="muted">' + x.c.holes + '홀</span>' : '') + '</span><span class="cpm">' + (x.m != null ? (x.m < 400 ? '지금 여기' : miles(x.m) + '마일') : '') + '</span>' + (x.c.id === r.course ? '<span class="cpon">✓</span>' : '') + '</button>'; }).join('') +
-    '<div class="cpsrch"><div class="cpl">목록에 없는 곳 · 여행지 찾기 <small>(적은 타수는 남음)</small></div><div class="cpsb"><input id="acQ" class="sinput" placeholder="이름이나 도시"><button class="btn pri" id="cpByName">이름</button><button class="btn pri" id="cpByCity">도시</button></div></div>' +
+    '<div class="cpsrch"><div class="cpl">찾기 <small>이름 앞 글자 · 도시 · 짚코드 (적은 타수는 남음)</small></div><div class="cpsb"><input id="acQ" class="sinput" placeholder="예: Sold · 07666"><button class="btn pri" id="cpFind">찾기</button><button class="btn" id="cpNear" aria-label="내 근처">📍</button></div></div>' +
     '<div class="muted" id="acOut" style="margin:6px 0 0"></div><div id="acList"></div>' +
     '</div></div>';
   document.body.insertAdjacentHTML('beforeend', h);
   acPickFor = { r: r, after: after };
   var srch = function () { var pn = $('#cpOv .cpk'); if (pn) { pn.classList.add('srch'); pn.scrollTop = 0; } };   /* 찾으면 위 목록은 접고 찾은 곳을 바로 보이게 */
-  $('#cpByName').onclick = function () { srch(); if (typeof acSearch === 'function') acSearch(); };
-  $('#acQ').onkeydown = function (e) { if (e.key === 'Enter') { srch(); acSearch(); } };
-  $('#cpByCity').onclick = function () { var q = $('#acQ'); if (!$('#acCity')) { var c0 = document.createElement('input'); c0.id = 'acCity'; c0.type = 'hidden'; q.parentNode.appendChild(c0); } $('#acCity').value = q.value; srch(); if (typeof acCity === 'function') acCity(); };
+  /* v73: 적는 대로 내 골프장 목록을 추림 (앞 글자·가운데 글자) */
+  var filt = function () { var q = ($('#acQ').value || '').trim().toLowerCase(), pn = $('#cpOv .cpk'), any = 0; if (pn) pn.classList.remove('srch');
+    document.querySelectorAll('#cpOv [data-cp]').forEach(function (b) { var c0 = course(b.dataset.cp), t = (c0.name + ' ' + (c0.town || '') + ' ' + (c0.ab || '')).toLowerCase(), ok = !q || t.indexOf(q) >= 0; b.style.display = ok ? '' : 'none'; if (ok) any++; });
+    if ($('#acOut') && !$('#acList').innerHTML) $('#acOut').textContent = q && !any ? '내 목록에는 없습니다 — 「찾기」를 누르면 지도 자료에서 찾습니다' : ''; };
+  $('#acQ').oninput = filt;
+  $('#cpFind').onclick = function () { srch(); acFind(); };
+  $('#acQ').onkeydown = function (e) { if (e.key === 'Enter') { srch(); acFind(); } };
+  $('#cpNear').onclick = function () { srch(); acNear(); };
   var close = function () { var o = $('#cpOv'); if (o) o.remove(); acPickFor = null; };
   $('#cpEd').onclick = function () { close(); courseEditSheet(function () { pickCourseSheet(r, after); }); };
   $('#cpX').onclick = close; $('#cpOv').onclick = function (e) { if (e.target.id === 'cpOv') close(); };
@@ -378,17 +383,26 @@ function roundSummary(r) {
   var worst = null;
   if (typeof sgRounds === 'function' && typeof SG_CAT !== 'undefined') { var t = sgRounds([r]); if (t.holes) worst = SG_CAT.map(function (x) { return { c: x, v: t[x.k] / t.holes * 18 }; }).sort(function (a, b) { return a.v - b.v; })[0]; }
   h += '<div class="hgsec"><b>📉 가장 많이 잃은 곳</b><div>' + (worst ? esc(worst.c.t) + ' <span class="muted">(18홀에 ' + Math.abs(worst.v).toFixed(1) + '타 · ' + esc(worst.c.ch || '') + ')</span>' : '<span class="muted">샷을 더 기록하면 나옵니다.</span>') + '</div></div>';
-  h += '<div class="hgsec" id="rsRx"><b>📋 처방 두 장</b><div class="muted">불러오는 중…</div></div>';
+  var cq = function (k, ic, t) { var v = r.chk && r.chk[k]; return '<div class="rsq"><span>' + ic + ' ' + t + '</span><span class="rsqb"><button data-chk="' + k + ':1" class="' + (v === 1 ? 'on' : '') + '">맞음</button><button data-chk="' + k + ':0" class="' + (v === 0 ? 'on no' : '') + '">안 맞음</button></span></div>'; };
+  h += '<div class="hgsec rschk"><b>✅ 라운드 뒤 점검</b> <span class="muted">세 가지만</span>' + cq('d', '📏', '거리가 말뚝과 맞았나') + cq('g', '📡', '내 자리·골프장이 맞았나') +
+    '<div class="rsq"><span>💾 기록 저장 ✓ · 백업 <b id="rsBkS"></b></span><span class="rsqb"><button id="rsBk">백업 파일 저장</button></span></div>' + (r.chk && r.chk.note ? '<div class="muted">메모: ' + esc(r.chk.note) + '</div>' : '') + '</div>';
+  h += '<div class="hgsec" id="rsRx"><b>📋 처방 한 장</b><div class="muted">불러오는 중…</div></div>';
   h += '<div class="grow"></div><div class="rsbt"><button class="btn" id="rsCard">📋 스코어카드</button><button class="btn" id="rsBook">📚 책</button><button class="btn" id="rsCoach">💬 코치</button></div></div>';
   $('#app').innerHTML = h; document.body.classList.add('playv');
   var tt = $('.toast'); if (tt) tt.style.display = 'none';   /* 위에 '오늘 라운드'가 있으니 알림은 숨김 */
+  rsBkShow.r = r; rsBkShow();
+  $('#rsBk').onclick = function () { doBackup(); };
+  document.querySelectorAll('[data-chk]').forEach(function (b) { b.onclick = function () {
+    var a = b.dataset.chk.split(':'); r.chk = r.chk || {}; r.chk[a[0]] = +a[1];
+    if (!+a[1]) { var nt = prompt('어느 홀에서 얼마나 달랐나요? (비워도 됩니다)', r.chk.note || ''); if (nt != null) r.chk.note = nt.trim().slice(0, 200); }
+    save(); roundSummary(r); }; });
   $('#rsCard').onclick = function () { cardPick = r.id; go('card'); };
   $('#rsBook').onclick = function () { go('books'); };
   $('#rsCoach').onclick = function () { go('coach'); };
   var fill = function () {
     var box = $('#rsRx'); if (!box || !RX) return;
-    var st = worst ? worst.c.st : '4 퍼팅', its = RX.items.filter(function (x) { return x.stage === st; }).slice(0, 2);
-    box.innerHTML = '<b>📋 처방 두 장</b>' + its.map(function (it) { var a = rxAns(it); return '<button class="rxnt" data-rxi="' + RX.items.indexOf(it) + '">' + esc(it.sit) + ' ›</button><div class="muted" style="margin:0 0 6px">' + esc(a.do || '') + '</div>'; }).join('');
+    var st = worst ? worst.c.st : '4 퍼팅', its = RX.items.filter(function (x) { return x.stage === st; }).slice(0, 1);
+    box.innerHTML = '<b>📋 처방 한 장</b>' + its.map(function (it) { var a = rxAns(it); return '<button class="rxnt" data-rxi="' + RX.items.indexOf(it) + '">' + esc(it.sit) + ' ›</button><div class="muted" style="margin:0 0 6px">' + esc(a.do || '') + '</div>'; }).join('');
     box.querySelectorAll('[data-rxi]').forEach(function (b) { b.onclick = function () { rxView.mode = 'find'; rxView.q = ''; rxView.st = ''; rxView.open = +b.dataset.rxi; go('rx'); }; });
   };
   if (!RX && typeof loadRx === 'function') loadRx().then(fill).catch(function () {}); else fill();
@@ -468,3 +482,11 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !(w
     openMenu();
   };
 })();
+
+/* v73: 라운드 뒤 점검 — 백업 상태 보이기, 지금까지 점검 모으기 */
+function rsBkShow() { var r = rsBkShow.r, e = $('#rsBkS'), b = $('#rsBk'); if (!r || !e) return; var ok = (S.lastBackup || 0) >= (r.end || r.id); e.textContent = ok ? '했음 ✓' : '안 함'; e.style.color = ok ? '#1E5A3A' : '#B4461B'; if (b) { b.textContent = ok ? '다시 백업' : '백업 파일 저장'; b.className = ok ? '' : 'pri'; } }
+function chkSum() {
+  var n = 0, d1 = 0, d0 = 0, g1 = 0, g0 = 0;
+  S.rounds.forEach(function (r) { var k = r.chk; if (!k) return; n++; if (k.d === 1) d1++; if (k.d === 0) d0++; if (k.g === 1) g1++; if (k.g === 0) g0++; });
+  return n ? '코스 점검 ' + n + '라운드: 거리 맞음 ' + d1 + ' · 안 맞음 ' + d0 + ' / GPS 맞음 ' + g1 + ' · 안 맞음 ' + g0 : '';
+}
