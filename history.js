@@ -55,7 +55,7 @@ function histMarkers(cid, n, layers) {
   });
   g.forEach(function (q) {
     var lab = Object.keys(q.c).map(function (k) { return missName(k) + (q.c[k] > 1 ? ' ' + q.c[k] : ''); }).join(' · ');
-    L.marker(q.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'missm', html: '<i>✕</i><span>' + lab + '</span>', iconSize: null }) }).addTo(layers);
+    L.marker(q.p, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'missm', html: '<em><i>✕</i><span>' + lab + '</span></em>', iconSize: null }) }).addTo(layers);
   });
 }
 /* Claude 공략에 넘길 한 줄 */

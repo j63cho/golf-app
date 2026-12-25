@@ -16,8 +16,39 @@ function courseDist(c, p) {
   });
   return best;
 }
+/* v71 골프장 정리: 고정(목록 맨 위) · 해제 · 지우기 · 되살리기 — 지워도 목록에서만 숨기고 라운드·공략 기록은 그대로 */
+function isPin(id) { return (S.pins || []).indexOf(id) >= 0; }
+function isHid(id) { return (S.hidC || []).indexOf(id) >= 0; }
+function shownCourses() { return COURSES.filter(function (c) { return !isHid(c.id); }); }
+function pinSort(list, idOf) { var P = S.pins || []; return list.map(function (x, i) { var k = P.indexOf(idOf(x)); return [k < 0 ? 1e6 + i : k, x]; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; }); }
+function unhide(id) { S.hidC = (S.hidC || []).filter(function (x) { return x !== id; }); }
+function hideCourse(id) {
+  if (S.cur && S.cur.course === id) { toast('지금 라운드 중인 골프장은 지울 수 없습니다 — 라운드를 마친 뒤 지워 주세요'); return false; }
+  if (shownCourses().length <= 1) { toast('골프장은 하나 이상 있어야 합니다'); return false; }
+  if (!confirm(course(id).name + '을(를) 목록에서 지울까요?\n라운드·공략 기록은 남고, 나중에 되살릴 수 있습니다.')) return false;
+  S.pins = (S.pins || []).filter(function (x) { return x !== id; }); S.hidC = (S.hidC || []).concat([id]);
+  if (S.pick.course === id) S.pick.course = pinSort(shownCourses(), function (c) { return c.id; })[0].id;
+  save(); return true;
+}
+function courseEditSheet(after) {
+  var draw = function () {
+    var o = $('#ceOv'); if (o) o.remove();
+    var hid = COURSES.filter(function (c) { return isHid(c.id); });
+    var h = '<div class="menuov" id="ceOv"><div class="menupan cpk ced"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:20px">골프장 정리</b><button class="btn sm pri" id="ceX">다 됐음 ✓</button></div>' +
+      pinSort(shownCourses(), function (c) { return c.id; }).map(function (c) { var p = isPin(c.id); return '<div class="cer' + (p ? ' on' : '') + '"><b>' + (p ? '📌 ' : '') + esc(c.name) + '</b><button class="btn sm' + (p ? ' pri' : '') + '" data-pin="' + esc(c.id) + '">' + (p ? '해제' : '고정') + '</button><button class="btn sm cedel" data-hid="' + esc(c.id) + '">지우기</button></div>'; }).join('') +
+      (hid.length ? '<div class="cpl" style="margin-top:8px">지운 골프장</div>' + hid.map(function (c) { return '<div class="cer off"><b>' + esc(c.name) + '</b><button class="btn sm" data-unh="' + esc(c.id) + '">되살리기</button></div>'; }).join('') : '') +
+      '</div></div>';
+    document.body.insertAdjacentHTML('beforeend', h);
+    var close = function () { var q = $('#ceOv'); if (q) q.remove(); if (after) after(); };
+    $('#ceX').onclick = close; $('#ceOv').onclick = function (e) { if (e.target.id === 'ceOv') close(); };
+    document.querySelectorAll('[data-pin]').forEach(function (b) { b.onclick = function () { var id = b.dataset.pin; S.pins = isPin(id) ? S.pins.filter(function (x) { return x !== id; }) : (S.pins || []).concat([id]); save(); draw(); }; });
+    document.querySelectorAll('[data-hid]').forEach(function (b) { b.onclick = function () { if (hideCourse(b.dataset.hid)) draw(); }; });
+    document.querySelectorAll('[data-unh]').forEach(function (b) { b.onclick = function () { unhide(b.dataset.unh); save(); draw(); }; });
+  };
+  draw();
+}
 function nearestCourse(p) {
-  var list = COURSES.map(function (c) { return { c: c, m: courseDist(c, p) }; });
+  var list = shownCourses().map(function (c) { return { c: c, m: courseDist(c, p) }; });
   list.sort(function (a, b) { return a.m - b.m; });
   return list[0] || null;
 }
@@ -56,7 +87,7 @@ function autoNearPick(redraw) {
     if (st.state !== 'granted') return;
     navigator.geolocation.getCurrentPosition(function (q) {
       var nb = nearestCourse([q.coords.latitude, q.coords.longitude]);
-      if (nb && nb.m < NEAR_M && nb.c.id !== S.pick.course && !S.cur) { S.pick.course = nb.c.id; save(); toast('📍 지금 계신 곳: ' + nb.c.name); if (redraw) redraw(); }
+      if (nb && nb.m < NEAR_M && nb.c.id !== S.pick.course && !S.cur && !isPin(S.pick.course)) { S.pick.course = nb.c.id; save(); toast('📍 지금 계신 곳: ' + nb.c.name); if (redraw) redraw(); }
     }, function () {}, { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 });
   }).catch(function () {});
 }
@@ -82,10 +113,11 @@ function switchCourse(r, cid) {
 /* 골프장 고르기 판 — 가까운 순서 (위치를 알면) */
 function pickCourseSheet(r, after) {
   var p = here() || (G ? [G.lat, G.lng] : null);
-  var list = COURSES.map(function (c) { return { c: c, m: p ? courseDist(c, p) : null }; });
+  var list = COURSES.filter(function (c) { return !isHid(c.id) || c.id === r.course; }).map(function (c) { return { c: c, m: p ? courseDist(c, p) : null }; });
   if (p) list.sort(function (a, b) { return a.m - b.m; });
-  var h = '<div class="menuov" id="cpOv"><div class="menupan cpk"><div class="row" style="justify-content:space-between;margin-bottom:4px"><b style="font-size:20px">어느 골프장인가요?</b><button class="btn sm" id="cpX">닫기 ✕</button></div>' +
-    list.map(function (x) { return '<button class="course' + (x.c.id === r.course ? ' on' : '') + '" data-cp="' + esc(x.c.id) + '"><span class="ab num">' + esc(x.c.ab || '⛳') + '</span><span class="grow"><b style="font-size:17px">' + esc(x.c.name) + '</b>' + (x.c.holes !== 18 ? ' <span class="muted">' + x.c.holes + '홀</span>' : '') + '</span><span class="cpm">' + (x.m != null ? (x.m < 400 ? '지금 여기' : miles(x.m) + '마일') : '') + '</span>' + (x.c.id === r.course ? '<span class="cpon">✓</span>' : '') + '</button>'; }).join('') +
+  list = pinSort(list, function (x) { return x.c.id; });
+  var h = '<div class="menuov" id="cpOv"><div class="menupan cpk"><div class="row" style="justify-content:space-between;margin-bottom:4px"><b style="font-size:20px">골프장 고르기</b><span class="row" style="gap:6px"><button class="btn sm" id="cpEd">📌 정리</button><button class="btn sm" id="cpX">닫기 ✕</button></span></div>' +
+    list.map(function (x) { return '<button class="course' + (x.c.id === r.course ? ' on' : '') + '" data-cp="' + esc(x.c.id) + '"><span class="ab num">' + esc(x.c.ab || '⛳') + '</span><span class="grow"><b style="font-size:17px">' + (isPin(x.c.id) ? '📌 ' : '') + esc(x.c.name) + '</b>' + (x.c.holes !== 18 ? ' <span class="muted">' + x.c.holes + '홀</span>' : '') + '</span><span class="cpm">' + (x.m != null ? (x.m < 400 ? '지금 여기' : miles(x.m) + '마일') : '') + '</span>' + (x.c.id === r.course ? '<span class="cpon">✓</span>' : '') + '</button>'; }).join('') +
     '<div class="cpsrch"><div class="cpl">목록에 없는 곳 · 여행지 찾기 <small>(적은 타수는 남음)</small></div><div class="cpsb"><input id="acQ" class="sinput" placeholder="이름이나 도시"><button class="btn pri" id="cpByName">이름</button><button class="btn pri" id="cpByCity">도시</button></div></div>' +
     '<div class="muted" id="acOut" style="margin:6px 0 0"></div><div id="acList"></div>' +
     '</div></div>';
@@ -96,6 +128,7 @@ function pickCourseSheet(r, after) {
   $('#acQ').onkeydown = function (e) { if (e.key === 'Enter') { srch(); acSearch(); } };
   $('#cpByCity').onclick = function () { var q = $('#acQ'); if (!$('#acCity')) { var c0 = document.createElement('input'); c0.id = 'acCity'; c0.type = 'hidden'; q.parentNode.appendChild(c0); } $('#acCity').value = q.value; srch(); if (typeof acCity === 'function') acCity(); };
   var close = function () { var o = $('#cpOv'); if (o) o.remove(); acPickFor = null; };
+  $('#cpEd').onclick = function () { close(); courseEditSheet(function () { pickCourseSheet(r, after); }); };
   $('#cpX').onclick = close; $('#cpOv').onclick = function (e) { if (e.target.id === 'cpOv') close(); };
   document.querySelectorAll('[data-cp]').forEach(function (b) {
     b.onclick = function () {
@@ -195,7 +228,7 @@ function playScreen() {
     '<div class="pvmini"><span class="k">벌타</span><button data-st="pen:-1" aria-label="벌타 빼기">−</button><b class="num">' + D.pen + '</b><button data-st="pen:1" aria-label="벌타 더하기">＋</button></div></div>';
   if (D.putts >= 3 || D.pen > 0) h += '<button class="pvrx" id="pvRx">📋 ' + (D.putts >= 3 ? '3퍼트' : '벌타') + ' 처방 보기 ›</button>';
   var saved = H.done && !D.touched;
-  h += '<button class="pvsv' + (saved ? ' done' : '') + '" id="pvSave">' + (saved ? (nx ? '저장됨 ✓ · ' + (n + 1) + '번 홀로 ▶' : '저장됨 ✓ · 라운드 마치기') : (nx ? '저장하고 ' + (n + 1) + '번 홀로 ▶' : '저장하고 마치기')) + '</button>';
+  h += '<div class="pvbot"><button class="pvmap" id="pvMap" aria-label="지도 보기">🗺 지도</button><button class="pvsv' + (saved ? ' done' : '') + '" id="pvSave">' + (saved ? (nx ? '저장됨 ✓ · ' + (n + 1) + '번 홀로 ▶' : '저장됨 ✓ · 라운드 마치기') : (nx ? '저장하고 ' + (n + 1) + '번 홀로 ▶' : '저장하고 마치기')) + '</button></div>';
   h += '</div>';
   $('#app').innerHTML = h;
   document.body.classList.add('playv');
@@ -203,6 +236,7 @@ function playScreen() {
   $('#pvCourse').onclick = function () { pickCourseSheet(S.cur, playScreen); };
   $('#pvGuide').onclick = function () { holeGuide(); };
   if ($('#pvRx')) $('#pvRx').onclick = function () { rxView.mode = 'find'; rxView.q = D.putts >= 3 ? '퍼트' : 'OB'; rxView.st = ''; rxView.open = null; go('rx'); };
+  $('#pvMap').onclick = function () { go('hole'); };
   $('#pvPrev').onclick = function () { moveTo(n - 1); };
   $('#pvNext').onclick = function () { moveTo(n + 1); };
   document.querySelectorAll('[data-gh]').forEach(function (b) { b.onclick = function () { moveTo(+b.dataset.gh); }; });
@@ -229,10 +263,10 @@ function playScreen() {
 /* 화면 높이에 맞추기 (2026-12-18 목사님: 자세한 화면에서 저장 단추가 안 보임) — 넘치면 단계별로 줄임 */
 function fitPlay() {
   var pv = document.querySelector('.pv'); if (!pv) return;
-  pv.classList.remove('f1', 'f2', 'f3');
+  pv.classList.remove('f1', 'f2', 'f3', 'f4');
   var dist = pv.querySelector('.pvd3');
-  var ok = function () { return pv.scrollHeight <= pv.clientHeight + 1 && (!dist || dist.scrollHeight <= dist.clientHeight + 2); };
-  ['f1', 'f2', 'f3'].some(function (k) { if (ok()) return true; pv.classList.add(k); return false; });
+  var ok = function () { return pv.scrollHeight <= pv.clientHeight + 1 && (!dist || dist.scrollHeight <= dist.clientHeight + 1); };
+  ['f1', 'f2', 'f3', 'f4'].some(function (k) { if (ok()) return true; pv.classList.add(k); return false; });
 }
 window.addEventListener('resize', function () { if (view === 'play') fitPlay(); });
 function writeHole(H, n, c, D, par) {
@@ -283,8 +317,9 @@ function updatePlay() {
     if (nb && nb.c.id !== c.id && nb.m < 1500 && here0 > NEAR_M) {
       var anyDone = Object.keys(r.holes).some(function (k) { return r.holes[k].done; });
       if (!anyDone && !warnAsked[nb.c.id]) { warnAsked[nb.c.id] = 1; switchCourse(r, nb.c.id); toast('📍 지금 계신 곳이 ' + nb.c.name + '여서 골프장을 바꿨습니다'); playScreen(); return; }
-      if (!w.innerHTML) {
-        w.innerHTML = '<div class="pvwarn pvw1"><span class="grow">📍 <b>' + esc(nb.c.name) + '</b>에 계신 것 같습니다</span><button class="btn sm pri" id="pvFix">바꾸기</button></div>';
+      if (!w.innerHTML && !r.noWarn) {
+        w.innerHTML = '<div class="pvwarn pvw1"><span class="grow">📍 <b>' + esc(nb.c.name) + '</b>에 계신가요?</span><button class="btn sm pri" id="pvFix">바꾸기</button><button class="btn sm" id="pvNoW" aria-label="알림 끄기">✕</button></div>';
+        $('#pvNoW').onclick = function () { r.noWarn = 1; save(); w.innerHTML = ''; fitPlay(); };
         $('#pvFix').onclick = function () { switchCourse(r, nb.c.id); toast('골프장을 ' + nb.c.name + '로 바꿨습니다 — 적은 점수는 그대로'); playScreen(); };
       }
     } else w.innerHTML = '';

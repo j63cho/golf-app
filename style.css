@@ -750,3 +750,49 @@ body.playv .toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 10px);point
 .gdmiss{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--warnbg);color:var(--warn);font-size:16px;font-weight:700}
 .gdsum{margin-top:8px;font-size:15px;color:var(--tx2)}
 .gdc.todo{border:2px dotted #C9A44C;color:#7A5A12}.gdc.todo.on{color:#fff}
+/* v71 그린 거리(앞·가운데·뒤)는 어떤 때도 줄어들지 않음 — 알림 줄이 뜨면 다른 줄을 줄임 */
+.pvd3{flex:1 0 auto;overflow:visible;padding:2px 0}
+.pv{overflow-x:hidden;overflow-y:auto}
+.pv.f4{gap:4px}.pv.f4 .pvtop2{height:42px}.pv.f4 .pvhs{height:46px}.pv.f4 .pvhm b{font-size:32px}.pv.f4 .pvhm .pvpk{font-size:13px;line-height:1.15}
+.pv.f4 .pvrow button{height:38px}.pv.f4 .pvrow b{font-size:32px}.pv.f4 .pvmini{padding:2px 4px}.pv.f4 .pvmini button{height:32px}.pv.f4 .pvsv{height:44px}
+.pv.f4 .g18 .gh{height:25px}.pv.f4 .g18 .gs{height:20px}.pv.f4 .pvrx{height:28px}.pv.f4 .pvw1{padding:2px 8px}.pv.f4 .pvw1 .btn{height:30px}
+.pv.f4 .pvd3 .c b{font-size:44px}.pv.f4 .pvd3 b{font-size:24px}
+.pvw1 .btn+.btn{margin-left:4px;padding:0 10px}.pvw1{gap:4px}
+/* v71 골프장 정리 */
+.cer{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;min-height:46px;padding:3px 6px 3px 10px;border:1px solid var(--line);border-radius:12px;margin-bottom:4px}
+.cer b{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cer.on{border:2px solid var(--g);background:var(--g2)}.cer.off{opacity:.75;grid-template-columns:1fr auto}
+.cer .btn{height:38px;font-size:16px;padding:0 10px}.cedel{color:#B4461B;border-color:#E3B9A8}
+.cpk .row .btn{white-space:nowrap;flex:none}
+/* v71 지도를 돌려도 글씨는 바로 */
+.alab b{transform:translate(-50%,-50%) rotate(var(--mr,0rad))}
+.missm em{position:absolute;left:0;top:0;font-style:normal;transform-origin:0 0;transform:rotate(var(--mr,0rad))}
+.cmn{transform:rotate(var(--mr,0rad))}
+.leaflet-tooltip.rotl{background:none;border:0;box-shadow:none;padding:0}.leaflet-tooltip.rotl::before{display:none}
+.rotl span{display:inline-block;transform:rotate(var(--mr,0rad));font-size:13px;font-weight:800;color:#18201B}
+.hzr span{background:#fff;border-radius:8px;padding:2px 5px;font-size:12px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+/* v71 지도만 크게 보기 */
+.mbbtn{position:absolute;z-index:1200;right:8px;bottom:calc(var(--bb) + 74px);height:44px;padding:0 12px;border:0;border-radius:12px;background:rgba(24,32,27,.72);color:#fff;font-size:16px;font-weight:800}
+.mbinf{display:none;position:absolute;z-index:1200;left:8px;top:calc(env(safe-area-inset-top) + 8px);background:rgba(24,32,27,.72);color:#fff;border-radius:12px;padding:8px 12px;font-size:18px;font-weight:800}
+body.cmapv .mbbtn{top:calc(env(safe-area-inset-top) + 84px);bottom:auto}
+body.mbare .mbbtn,body.cmapv.mbare .mbbtn{top:calc(env(safe-area-inset-top) + 6px);bottom:auto}
+body.mbare .mbinf{display:block}
+body.mbare .gst2,body.mbare .gsbar,html.insafari body.mbare.gsv .gsbar,body.mbare .sheet,body.mbare .fs,body.mbare nav.tabs,body.mbare .seg,body.mbare .rdots,body.mbare .menuall{display:none!important}
+body.mbare .mapwrap.full,body.cmapv.mbare .mapwrap.full{inset:0;bottom:0!important}
+.mapwrap .leaflet-control-attribution{display:none}
+.mbcr{position:absolute;z-index:900;left:6px;bottom:2px;font-size:10px;color:#fff;text-shadow:0 0 3px #000;pointer-events:none}
+body.gsv .mbcr{bottom:calc(var(--bb) + 66px)}body.mbare .mbcr,body.gsv.mbare .mbcr{bottom:calc(env(safe-area-inset-bottom) + 4px)}
+/* v71 지도를 가리는 글 줄이기 */
+.cmcard{padding:5px 8px!important;max-height:46vh;overflow:auto}
+.cmline{display:flex;align-items:center;gap:8px;font-size:16px;white-space:nowrap}.cmline b{font-size:17px}.cmline .g{color:var(--g);flex:1}.cmline .grow{flex:1}.cmline .btn{height:36px;padding:0 10px;font-size:15px}
+.cmodd{font-size:14px;font-weight:700;color:var(--warn);margin-top:2px}.cmbody{margin-top:4px}
+.alab b{font-size:14px;padding:1px 6px;border-radius:7px;background:rgba(255,255,255,.88)}
+.missm span{display:none}.missm i{width:18px;height:18px;line-height:15px;font-size:11px}
+body.cmapv .fsbot .btn{height:44px}
+/* v71 첫 화면 ↔ 지도 단추, 지도 더 넓게 */
+.pvbot{display:grid;grid-template-columns:auto 1fr;gap:6px;flex:none}.pvbot .pvsv{width:100%;min-width:0;font-size:clamp(15px,5vw,20px);padding:0 4px;white-space:nowrap}
+.pvmap{border:2px solid var(--g);border-radius:12px;background:#fff;color:var(--g);font-size:17px;font-weight:800;padding:0 10px;white-space:nowrap}
+.hmst{display:grid;grid-template-columns:1fr 1.2fr;gap:8px;margin-top:16px}.hmst .btn{width:100%;padding:0 6px;white-space:nowrap}
+.mbbtn.mbhome{right:auto;left:8px}body.mbare .mbhome{display:none}
+body.gsv .gsbar,html.insafari body.gsv .gsbar{background:none;border-top:0;pointer-events:none}body.gsv .gsbar button{pointer-events:auto;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+body.gsv .gst2{background:rgba(255,255,255,.86)}
+body.gsv .mbcr{bottom:calc(var(--bb) + 124px)}body.gsv.mbare .mbcr{bottom:calc(env(safe-area-inset-bottom) + 4px)}

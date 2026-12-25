@@ -2,7 +2,7 @@
               ② 지난 라운드 넣기(직접 입력 / 스코어카드 사진을 Claude가 읽어 채우기) */
 
 /* ---------- ① 코스 전체 보기 ---------- */
-var cmapSel = null;
+var cmapSel = null, cmOpen = false;   /* v71: 설명은 한 줄로 접어 두고 「자세히」를 누를 때만 펼침 */
 function cmapScreen() {
   var c = course(S.pick.course);
   $('#app').innerHTML = '<div class="mapwrap full" id="mapwrap"><div id="map"></div>' +
@@ -15,9 +15,11 @@ function cmapScreen() {
   $('#cmPick').onclick = function () { go('home'); };
   $('#cmStart').onclick = function () { if (S.cur) go('play'); else startRoundHere(); };
   autoNearPick(function () { if (view === 'cmap') go('cmap'); });
+  rotBox(0);
   map = L.map('map', { zoomControl: false, attributionControl: true });
   L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Esri, Maxar' }).addTo(map);
   map.setView(c.c, 15);
+  bareBtn(null, function () { return c.name; });
   loadOSM(c).then(function (o) {
     if (view !== 'cmap' || S.pick.course !== c.id) return;
     var ns = Object.keys(o.holes).map(Number).sort(function (a, b) { return a - b; });
@@ -31,8 +33,8 @@ function cmapScreen() {
       var at = h.line ? h.line[0] : gr && gr.c; if (!at) return;
       L.marker(at, { icon: L.divIcon({ className: '', html: '<button class="cmn" data-cm="' + n + '">' + n + '</button>', iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(map).on('click', function () { cmapHole(c, n); });
     });
-    if (all.length) map.fitBounds(L.latLngBounds(all), { paddingTopLeft: [30, 110], paddingBottomRight: [30, 120] });
-    $('#cmCard').innerHTML = '<b>' + ns.length + '개 홀</b> · 흰 번호를 누르면 그 홀을 봅니다';
+    mapRefit = function () { if (all.length) rotFit(all, MBARE ? 64 : 100, 30, MBARE ? 40 : 130, 18); }; mapRefit();
+    var odd = mapOdd(c); $('#cmCard').innerHTML = '<div class="cmline"><span class="grow">번호를 누르면 그 홀이 나옵니다</span></div>' + (odd.length ? '<div class="cmodd">⚠ 스코어카드와 길이가 다른 홀: ' + odd.join(', ') + '</div>' : '');
   }).catch(function (e) { if ($('#cmCard') && S.pick.course === c.id) $('#cmCard').textContent = '지도 자료를 받지 못했습니다: ' + e.message; });
 }
 function cmapHole(c, n) {
@@ -40,17 +42,17 @@ function cmapHole(c, n) {
   var tee = o && o.line ? o.line[0] : null, d = gr && tee ? greenDist(gr, tee) : null;
   var hz = gr && tee ? hazardsAhead(c.id, n, tee, gr.c) : [], dl = typeof dogleg === 'function' ? dogleg(o) : null;
   var pl = S.plans && S.plans[c.id] && S.plans[c.id][n];
-  var h = '<div class="row" style="justify-content:space-between"><b style="font-size:18px">' + n + '번 홀 · 파' + par + '</b><span class="num" style="font-size:20px;font-weight:800;color:var(--g)">' + (d ? d.c + '야드' : '') + '</span></div>';
+  var h = '<div class="cmline"><b>' + n + '번 · 파' + par + '</b><b class="num g">' + (d ? du(d.c) + UL() : '') + '</b><button class="btn sm" id="cmMore">' + (cmOpen ? '접기 ▾' : '자세히 ▴') + '</button><button class="btn sm" id="cmAll">전체</button></div><div class="cmbody"' + (cmOpen ? '' : ' hidden') + '>';
   h += '<div class="muted" style="margin:2px 0 6px">' + (d && d.f != null ? '그린 앞 ' + d.f + ' · 뒤 ' + d.b + ' · ' : '') + (dl ? dl.side + '으로 꺾임' : '거의 곧음') + ' · 지도 자료의 티 기준</div>';
   var hdx = typeof holeDataSafe === 'function' ? holeDataSafe(c, n) : null, spr = hdx && hdx.rows.filter(function (r) { return r.k === '특이점' || r.k === '도그렉'; });
   if (spr && spr.length) h += '<div class="hdtab sm">' + spr.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + '</div>';
   if (hz.length) h += '<div class="hzrow" style="margin:0 0 6px">' + hz.map(function (z) { return '<span class="hzp ' + (z.t === 'w' ? 'w' : 'b') + '">' + (z.t === 'w' ? '물' : '벙커') + ' <small>' + z.side + '</small> 앞 <b class="num">' + z.f + '</b> · 넘기 <b class="num">' + z.b + '</b></span>'; }).join('') + '</div>';
   h += pl ? '<div class="plant" style="font-size:14px;margin:4px 0">' + esc(pl.t) + '</div>' : '<button class="btn sm full" id="cmPlan" style="margin:4px 0">🧠 이 홀 공략 만들기 (Claude)</button>';
-  h += '<div class="grid g2" style="margin-top:6px"><button class="btn sm" id="cmAll">코스 전체</button><button class="btn sm" id="cmZoom">이 홀 크게</button></div>';
+  h += '</div>';
   $('#cmCard').innerHTML = h;
-  var zoom = function () { var pts = (o && o.line ? o.line : []).concat(gr && gr.poly ? gr.poly : gr ? [gr.c] : []); if (pts.length) map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [40, 120], paddingBottomRight: [40, ($('#cmCard') ? $('#cmCard').offsetHeight : 240) + 40], maxZoom: 18 }); };
-  zoom();
-  $('#cmZoom').onclick = zoom;
+  var zoom = function () { var pts = (o && o.line ? o.line : []).concat(gr && gr.poly ? gr.poly : gr ? [gr.c] : []); if (pts.length) { rotBox(holeBearing(o, gr)); rotFit(pts, MBARE ? 64 : 100, 30, MBARE ? 40 : ($('.fsbot') ? $('.fsbot').offsetHeight : 240) + 24, 18); } };   /* v71: 한 홀을 볼 때 티가 아래, 그린이 위 */
+  mapRefit = zoom; zoom(); if ($('#mbInf')) $('#mbInf').textContent = n + '번 홀 · 그린 ' + (d ? du(d.c) : '-');
+  $('#cmMore').onclick = function () { cmOpen = !cmOpen; cmapHole(c, n); };
   $('#cmAll').onclick = function () { cmapScreen(); };
   if ($('#cmPlan')) $('#cmPlan').onclick = function () { this.disabled = true; this.textContent = 'Claude가 쓰는 중…'; makePlan(c, n).then(function () { if (view === 'cmap') cmapHole(c, n); }).catch(function (e) { toast('만들지 못했습니다: ' + e.message); }); };
 }
@@ -159,7 +161,7 @@ function abOf(name) { var w = String(name).replace(/golf|course|club|country|&|t
 var addRes = [];
 function addcScreen() {
   acPickFor = null;
-  var mine = S.myCourses || [];
+  var mine = (S.myCourses || []).filter(function (c) { return !isHid(c.id); });
   var h = '<div class="head"><button class="btn sm" id="acBack">‹ 라운드</button><div class="grow"><div class="sub">지도 자료(OpenStreetMap)에서 찾기</div><h1>골프장 추가</h1></div></div>';
   h += '<div class="row" style="margin-bottom:8px"><input id="acQ" class="grow sinput" placeholder="골프장 이름 (예: Bethpage, Pebble Beach)"><button class="btn pri" id="acGo">찾기</button></div>';
   h += '<div class="lbl">✈ 여행 갈 곳으로 찾기 <small>· 가기 전에 집에서 미리</small></div><div class="row" style="margin-bottom:8px"><input id="acCity" class="grow sinput" placeholder="도시·지역 (예: Myrtle Beach, Orlando, 제주)"><button class="btn pri" id="acCityGo">찾기</button></div>';
@@ -173,11 +175,7 @@ function addcScreen() {
   $('#acNear').onclick = acNear;
   $('#acCityGo').onclick = acCity; $('#acCity').onkeydown = function (e) { if (e.key === 'Enter') acCity(); };
   document.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () {
-    var id = b.dataset.del; if (!confirm('목록에서 지울까요? (그 골프장에서 친 라운드 기록은 남습니다)')) return;
-    S.myCourses = (S.myCourses || []).filter(function (c) { return c.id !== id; });
-    if (!S.rounds.some(function (r) { return r.course === id; })) { var i = COURSES.findIndex(function (c) { return c.id === id; }); if (i >= 0) COURSES.splice(i, 1); }
-    if (S.pick.course === id) S.pick.course = COURSES[0].id;
-    save(); addcScreen(); }; });
+    if (hideCourse(b.dataset.del)) addcScreen(); }; });
 }
 var acPickFor = null;   /* 라운드 「골프장 바꾸기」 창 안에서 찾을 때: { r, after } — 고르면 그 라운드를 그 골프장으로 바꿈 (v49) */
 function acShow(list, note) {
@@ -185,7 +183,7 @@ function acShow(list, note) {
   var pk = acPickFor;
   $('#acOut').textContent = list.length ? (pk ? note.replace(' 홀 수를 골라 추가하세요.', '') + ' 홀 수를 누르면 그 골프장으로 바뀝니다.' : note) : '찾지 못했습니다. 영어 이름이나 다른 낱말로 찾아 보세요.';
   $('#acList').innerHTML = list.map(function (x, i) {
-    var hc = COURSES.filter(function (c) { return c.osm && c.osm.id === x.id; })[0];
+    var hc = COURSES.filter(function (c) { return c.osm && c.osm.id === x.id; })[0]; if (hc && isHid(hc.id)) { unhide(hc.id); save(); }
     return '<div class="card acr"><div class="row" style="justify-content:space-between"><span><b>' + esc(x.name) + '</b><br><span class="muted">' + esc(x.town || '') + (x.mi != null ? ' · ' + x.mi.toFixed(1) + '마일' : '') + '</span></span>' + (hc ? (pk ? '<button class="btn sm pri" data-pk="' + esc(hc.id) + '">고르기</button>' : '<span class="pill">추가됨</span>') : '') + '</div>' +
       (hc ? '' : '<div class="grid g3" style="margin-top:6px">' + [9, 18, 27].map(function (n) { return '<button class="chip" data-add="' + i + '" data-h="' + n + '">' + n + '홀' + (pk ? '' : '로 추가') + '</button>'; }).join('') + '</div>') + '</div>';
   }).join('');
