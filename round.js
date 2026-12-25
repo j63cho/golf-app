@@ -110,6 +110,8 @@ function switchCourse(r, cid) {
   if (r === S.cur) { S.pick.course = cid; E = null; PD = null; loadOSM(c).then(function () { if (view === 'play') playScreen(); }).catch(function () {}); }
   save();
 }
+/* 라운드 밖에서 골프장 고르기 (공략집 등): 고른 골프장을 S.pick에 */
+function pickCourseFree(after) { var f = { course: S.pick.course, holes: {}, hole: 1 }; pickCourseSheet(f, function () { S.pick.course = f.course; save(); if (after) after(); }); }
 /* 골프장 고르기 판 — 가까운 순서 (위치를 알면) */
 function pickCourseSheet(r, after) {
   var p = here() || (G ? [G.lat, G.lng] : null);
@@ -228,7 +230,7 @@ function playScreen() {
     '<div class="pvmini"><span class="k">벌타</span><button data-st="pen:-1" aria-label="벌타 빼기">−</button><b class="num">' + D.pen + '</b><button data-st="pen:1" aria-label="벌타 더하기">＋</button></div></div>';
   if (D.putts >= 3 || D.pen > 0) h += '<button class="pvrx" id="pvRx">📋 ' + (D.putts >= 3 ? '3퍼트' : '벌타') + ' 처방 보기 ›</button>';
   var saved = H.done && !D.touched;
-  h += '<div class="pvbot"><button class="pvmap" id="pvMap" aria-label="지도 보기">🗺 지도</button><button class="pvsv' + (saved ? ' done' : '') + '" id="pvSave">' + (saved ? (nx ? '저장됨 ✓ · ' + (n + 1) + '번 홀로 ▶' : '저장됨 ✓ · 라운드 마치기') : (nx ? '저장하고 ' + (n + 1) + '번 홀로 ▶' : '저장하고 마치기')) + '</button></div>';
+  h += '<div class="pvbot"><button class="pvmap" id="pvMap" aria-label="홀 지도 보기">🗺 홀 지도</button><button class="pvsv' + (saved ? ' done' : '') + '" id="pvSave">' + (saved ? (nx ? '저장됨 ✓ · ' + (n + 1) + '번 홀로 ▶' : '저장됨 ✓ · 라운드 마치기') : (nx ? '저장하고 ' + (n + 1) + '번 홀로 ▶' : '저장하고 마치기')) + '</button></div>';
   h += '</div>';
   $('#app').innerHTML = h;
   document.body.classList.add('playv');
@@ -399,13 +401,15 @@ function openMenu() {
   /* 작은 칸 (v48: 메뉴도 한 화면에 — 자주 안 쓰는 것은 3칸 바둑판으로) */
   var sq = function (go_, ic, name) { return '<button class="sdsq" data-mgo="' + go_ + '"><span>' + ic + '</span><b>' + name + '</b></button>'; };
   var h = '<div class="sdov" id="menuOv"><div class="sdpan">';
+  /* v72 (12-25 목사님: 메뉴가 직관적이지 않음): 라운드 중 6개만 크게, 나머지는 「더 보기」 안에. 라운드 밖은 탭에 없는 것만 */
   if (r) {
-    h += '<div class="sdhead"><button class="sdfin" id="sdFin">라운드 마치기</button><div class="muted" style="margin-top:4px;font-size:15px">' + esc(c.name) + ' · ' + r.hole + '번 홀</div></div>';
-    h += (view === 'hole' ? it('@sheet', '🔎', '지도 자세히', '') : '') + it('@guide', '🧠', '이 홀 공략', '') + (view === 'hole' ? it('play', '⛳', '스코어 화면', '') : it('hole', '🗺', '홀 지도', '')) + it('end', '✏️', '이 홀 자세히 적기', '') + it('@course', '📍', '골프장 바꾸기', '');
-    h += '<div class="sdgrid">' + sq('card', '📋', '스코어카드') + sq('stats', '📊', '분석') + sq('cmap', '🗺', '코스 전체') + sq('guide', '📖', '코스 공략집') + sq('rx', '🩺', '처방') + sq('coach', '💬', '코치') + sq('books', '📚', '책') + sq('clubs', '🎯', '거리표') + sq('home', '🏠', '처음 화면') + '</div>';
+    h += '<div class="sdhead"><div class="muted" style="font-size:16px;font-weight:700">' + esc(c.name) + ' · ' + r.hole + '번 홀</div></div>';
+    h += it('hole', '🗺', '홀 지도', view === 'hole' ? '지금 화면' : '') + it('@guide', '🧠', '이 홀 공략', '') + it('coach', '💬', '코치에게 묻기', '') + it('@course', '📍', '골프장 바꾸기', '') + it('play', '⛳', '스코어 화면', view === 'play' ? '지금 화면' : '');
+    h += '<div class="sdfinw"><button class="sdfin" id="sdFin">라운드 마치기</button></div>';
+    h += '<button class="sdmore" id="sdMore">더 보기 ▾</button><div class="sdgrid" id="sdGrid" hidden>' + sq('end', '✏️', '자세히 적기') + (view === 'hole' ? sq('@sheet', '🔎', '지도 자세히') : sq('cmap', '🗺', '코스 지도')) + sq('card', '📋', '스코어카드') + sq('guide', '📖', '공략집') + sq('rx', '🩺', '처방') + sq('books', '📚', '책') + sq('stats', '📊', '분석') + sq('clubs', '🎯', '내 클럽') + sq('clubs:set', '⚙', '설정') + '</div>';
   } else {
     h += '<div class="sdhead"><button class="sdfin" id="sdStart">⛳ 라운드 시작</button></div>';
-    h += '<div class="sdgrid">' + sq('cmap', '🗺', '코스 전체') + sq('home', '🏠', '코스·티') + sq('guide', '📖', '코스 공략집') + '</div>' + '<p class="muted" style="margin:10px 14px">스코어카드·분석은 아래 「기록」, 처방·코치·책은 「배우기」, 거리표는 「거리표」 탭에 있습니다.</p>';
+    h += it('cmap', '🗺', '코스 지도', '') + it('home', '⛳', '골프장 · 티 고르기', '') + it('clubs', '🎯', '내 클럽 거리', '') + it('clubs:set', '⚙', '설정', '') + it('@cedit', '📌', '골프장 정리', '고정 · 지우기') + it('@entry', '✏️', '지난 라운드 넣기', '');
   }
   h += '</div></div>';
   document.body.insertAdjacentHTML('beforeend', h);
@@ -414,7 +418,8 @@ function openMenu() {
   ov.onclick = function (e) { if (e.target.id === 'menuOv') close(); };
   var f = $('#sdFin'); if (f) f.onclick = function () { close(); if (confirm('라운드를 마치고 저장할까요?')) finishRound(); };
   var s = $('#sdStart'); if (s) s.onclick = function () { close(); startRoundHere(); };
-  document.querySelectorAll('[data-mgo]').forEach(function (b) { b.onclick = function () { close(); var g = b.dataset.mgo; if (g === '@course') pickCourseSheet(S.cur, function () { go('play'); }); else if (g === '@guide') holeGuide(); else if (g === '@sheet') { if (typeof setSheet === 'function') setSheet(true); } else go(g); }; });
+  document.querySelectorAll('[data-mgo]').forEach(function (b) { b.onclick = function () { close(); var g = b.dataset.mgo; if (g === '@course') pickCourseSheet(S.cur, function () { go('play'); }); else if (g === '@guide') holeGuide(); else if (g === '@sheet') { if (typeof setSheet === 'function') setSheet(true); } else if (g === '@cedit') courseEditSheet(function () { go(view); }); else if (g === '@entry') { ENT = null; go('entry'); } else if (g === 'clubs' || g === 'clubs:set') { clubsTab = g === 'clubs' ? 'bag' : 'set'; go('clubs'); } else go(g); }; });
+  var mr = $('#sdMore'); if (mr) mr.onclick = function () { var gd = $('#sdGrid'); gd.hidden = !gd.hidden; mr.textContent = gd.hidden ? '더 보기 ▾' : '접기 ▴'; };
 }
 
 /* ---------- ④ 옆으로 밀어 화면 바꾸기 (2026-12-18 목사님: 옆으로 밀면 화면 3개쯤 나와야) ----------

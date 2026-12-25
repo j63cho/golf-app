@@ -8,7 +8,7 @@ var BCACHE = 'golf-books-v1';
 function serverPost(body) {
   var ai = S.ai || {};
   if (!ai.url) ai.url = def().ai.url;   /* 서버 주소는 앱에 들어 있음 */
-  if (!ai.code) return Promise.reject(new Error('입장 코드가 비어 있습니다 — 아래 「거리표」 탭 맨 아래 「Claude 연결」 칸에 입장 코드만 넣어 주세요'));
+  if (!ai.code) return Promise.reject(new Error('입장 코드가 비어 있습니다 — ☰ 메뉴 → 「설정」의 「Claude 연결」 칸에 입장 코드만 넣어 주세요'));
   var url = String(ai.url).trim().replace(/\/+$/, ''); if (!/^https:\/\//i.test(url)) url = 'https://' + url.replace(/^\w+:\/\//, '');
   return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(String(ai.code).trim()) }, body: JSON.stringify(body) })
     .then(function (r) {

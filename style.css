@@ -796,3 +796,27 @@ body.cmapv .fsbot .btn{height:44px}
 body.gsv .gsbar,html.insafari body.gsv .gsbar{background:none;border-top:0;pointer-events:none}body.gsv .gsbar button{pointer-events:auto;box-shadow:0 1px 5px rgba(0,0,0,.35)}
 body.gsv .gst2{background:rgba(255,255,255,.86)}
 body.gsv .mbcr{bottom:calc(var(--bb) + 124px)}body.gsv.mbare .mbcr{bottom:calc(env(safe-area-inset-bottom) + 4px)}
+/* v72 메뉴 정리 */
+.sdfinw{padding:8px 14px 2px}.sdfinw .sdfin{width:100%}
+.sdmore{display:block;width:100%;border:0;background:none;color:var(--tx2);font-size:15px;font-weight:700;height:38px}
+.sdit small{margin-left:8px;font-size:13px;color:var(--tx3);font-weight:600}
+.cseg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--g);border-radius:12px;overflow:hidden;margin:0 0 10px}
+.cseg button{height:46px;border:0;background:#fff;color:var(--g);font-size:17px;font-weight:800}.cseg button.on{background:var(--g);color:#fff}
+.rxq{font-size:20px;font-weight:800;margin:4px 0 8px}
+.rxpick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rxpick button{height:92px;border:2px solid var(--g);border-radius:14px;background:#fff;color:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.rxpick button span{font-size:26px;line-height:1.1}.rxpick button b{font-size:19px}.rxpick button small{font-size:13px;color:var(--tx2);font-weight:600}
+.rxpick button.wide{grid-column:1/-1;height:60px;flex-direction:row;gap:10px}
+body.guidev:not(.inround) nav.tabs{display:grid}
+body.guidev:not(.inround) #app{padding-bottom:calc(env(safe-area-inset-bottom) + 76px)}
+.gdtop .btn.sm{white-space:nowrap}
+/* v72 지난 라운드 넣기 표가 좁은 화면(320)에서 옆으로 넘치던 것 */
+.ent{width:100%;table-layout:fixed}.ent th:first-child{width:24px}.ent th:last-child{width:66px}
+.ent input{max-width:none}.ent select{max-width:none;width:100%;font-size:13px;padding:0}
+.setd{margin:0 0 8px}.setd>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;font-size:17px;font-weight:800;cursor:pointer}
+.setd>summary::-webkit-details-marker{display:none}.setd>summary::after{content:"▾";margin-left:auto;color:var(--tx2)}.setd[open]>summary::after{content:"▴"}
+.setd>summary small{font-size:13px;font-weight:600;color:var(--tx2)}.setd[open]>summary{border-radius:12px 12px 0 0;border-bottom:0}.setd>.card{border-radius:0 0 12px 12px;margin-top:0}
+body.rxpk #ttsBar{display:none!important}
+.rxhd{margin-bottom:4px}.rxhd h1{font-size:24px}
+.rxlv{display:block;width:100%;text-align:left;border:0;background:none;font-size:15px;color:var(--tx2);padding:2px 2px 8px}.rxlv b{color:var(--g)}
+.rxq{font-size:19px;margin:2px 0 6px}.rxpick button{height:78px}.rxpick button.wide{height:52px}.rxpick button span{font-size:22px}

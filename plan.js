@@ -245,7 +245,7 @@ function liveStrategy() {
   if (pd < 30) return null; /* 그린 옆·그린 위는 처방 카드가 맡음 */
   var plv = typeof playsLike === 'function' ? playsLike(pd, from, gr.c) : null, eff = plv ? plv.d : pd;
   var isTee = H.shots.length === 0, hz = hazardsAhead(c.id, n, from, gr.c), lines = [], longest = clubFor(999, !isTee);
-  if (!longest) return { lines: ['거리표에 클럽 거리를 넣으면 공략이 나옵니다.'] };
+  if (!longest) return { lines: ['「내 클럽」에 클럽 거리를 넣으면 공략이 나옵니다.'] };
   var maxD = longest.d, wedge = clubFor(100), par = parOf(c.id, n);
   var green = hz.filter(function (h) { return h.b >= pd - 25; }), route = hz.filter(function (h) { return h.b < pd - 25; });
   var safe = green.length ? '그린 ' + ({ '왼쪽': '오른쪽', '오른쪽': '왼쪽', '가운데': '가운데' })[green[0].side] : '그린 가운데';

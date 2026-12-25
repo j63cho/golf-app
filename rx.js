@@ -62,7 +62,7 @@ function rxOpenRef(id, key) {
     if (n < 0 && /^부록/.test(key)) b.chapters.forEach(function (t, i) { if (n < 0 && /^부록/.test(t)) n = i; });
     if (n < 0) throw new Error(key + '을 찾지 못했습니다');
     openChapter(id, n);
-  }).catch(function (e) { toast('책을 열지 못했습니다: ' + e.message + ' (거리표 화면의 입장 코드 확인)'); });
+  }).catch(function (e) { toast('책을 열지 못했습니다: ' + e.message + ' (☰ 메뉴 → 설정의 입장 코드 확인)'); });
 }
 
 function rxCard(it, full) {
@@ -87,22 +87,33 @@ function rxBind() {
 
 function rxScreen() {
   var lv = rxLevel();
-  var h = '<div class="head"><div class="grow"><div class="sub">책 10권에서 뽑은 79가지 · 코스에서 바로 찾기</div><h1>상황별 처방</h1></div></div>';
+  var h = '<div class="head rxhd"><div class="grow"><h1>상황별 처방</h1></div></div>';
   h += '<div class="grid g2" style="margin-bottom:8px"><button class="chip' + (rxView.mode === 'find' ? ' on' : '') + '" data-mode="find">찾기 (현장)</button><button class="chip' + (rxView.mode === 'read' ? ' on' : '') + '" data-mode="read">읽기 (책처럼)</button></div>';
-  h += '<div class="lbl">내 레벨 <small>· 레벨마다 답이 다른 상황이 있습니다</small></div><div class="grid g3" style="margin-bottom:6px">' + ['100', '90', '80'].map(function (l) { return '<button class="chip solid' + (l === lv ? ' on' : '') + '" data-lv="' + l + '">' + l + '타 깨기</button>'; }).join('') + '</div>';
+  h += '<button class="rxlv" id="rxLv">내 레벨 <b>' + lv + '타 깨기</b> · 바꾸기 ›</button>';   /* v72: 레벨 고르기는 설정으로 */
   h += '<div id="rxBody" class="muted">처방을 여는 중…</div>';
   $('#app').innerHTML = h;
   document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { rxView.mode = b.dataset.mode; rxView.open = null; rxScreen(); }; });
-  document.querySelectorAll('[data-lv]').forEach(function (b) { b.onclick = function () { S.level = b.dataset.lv; save(); rxScreen(); }; });
+  $('#rxLv').onclick = function () { clubsTab = 'set'; go('clubs'); };
   loadRx().then(function () { if (view !== 'rx') return; rxView.mode === 'read' ? rxRead() : rxFind(); })
     .catch(function (e) { if (view === 'rx') $('#rxBody').innerHTML = '<div class="warnbox">' + esc(e.message) + ' — 인터넷이 될 때 한 번 열어 두면 코스에서도 열립니다.</div>'; });
 }
 function rxFind() {
   var stages = Object.keys(RX.stages);
+  /* v72: 79장을 한 줄로 늘어놓지 않고, 어디서 치는지 먼저 고름 */
+  if (rxView.open != null && !rxView.st && !rxView.q && RX.items[rxView.open]) rxView.st = RX.items[rxView.open].stage;
+  if (!rxView.st && !rxView.q) {
+    var IC = { '1 티샷': '🏌', '2 세컨샷': '🎯', '3 온그린샷': '⛳', '4 퍼팅': '🕳', '0 언제나': '🧭' };
+    var pk = '<div class="row" style="margin-bottom:8px"><input id="rq" class="grow sinput" type="search" placeholder="낱말로 찾기: 벙커, 내리막, 슬라이스" aria-label="상황 찾기"></div><div class="rxq">어디서 치나요?</div><div class="rxpick">' +
+      ['1 티샷', '2 세컨샷', '3 온그린샷', '4 퍼팅', '0 언제나'].filter(function (x) { return stages.indexOf(x) >= 0; }).map(function (x) { return '<button data-st="' + x + '"' + (x === '0 언제나' ? ' class="wide"' : '') + '><span>' + IC[x] + '</span><b>' + x.replace(/^\d /, '') + '</b><small>' + RX.items.filter(function (i) { return i.stage === x; }).length + '장</small></button>'; }).join('') + '</div>';
+    $('#rxBody').className = ''; $('#rxBody').innerHTML = pk; document.body.classList.add('rxpk');
+    $('#rq').oninput = function () { rxView.q = this.value; if (rxView.q.trim()) { rxFind(); var q2 = $('#rq'); if (q2) { q2.focus(); q2.setSelectionRange(q2.value.length, q2.value.length); } } };
+    document.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { rxView.st = b.dataset.st; rxView.open = null; rxFind(); window.scrollTo(0, 0); }; });
+    return;
+  }
   var h = '<div class="row" style="margin-bottom:8px"><input id="rq" class="grow sinput" type="search" placeholder="예: 벙커, 내리막, 슬라이스, 나무" value="' + esc(rxView.q) + '" aria-label="상황 찾기"></div>';
-  h += '<div class="rxst">' + ['', '1 티샷', '2 세컨샷', '3 온그린샷', '4 퍼팅', '0 언제나'].filter(function (s) { return !s || stages.indexOf(s) >= 0; }).map(function (s) { return '<button class="chip' + (s === rxView.st ? ' on' : '') + '" data-st="' + s + '">' + (s ? s.replace(/^\d /, '') : '전체') + '</button>'; }).join('') + '</div>';
+  h += '<div class="rxst">' + ['', '1 티샷', '2 세컨샷', '3 온그린샷', '4 퍼팅', '0 언제나'].filter(function (s) { return !s || stages.indexOf(s) >= 0; }).map(function (s) { return '<button class="chip' + (s === rxView.st ? ' on' : '') + '" data-st="' + s + '">' + (s ? s.replace(/^\d /, '') : '‹ 처음') + '</button>'; }).join('') + '</div>';
   h += '<div id="rxList"></div>';
-  $('#rxBody').className = ''; $('#rxBody').innerHTML = h;
+  $('#rxBody').className = ''; $('#rxBody').innerHTML = h; document.body.classList.remove('rxpk');
   function list() {
     var q = rxView.q.trim(), items = RX.items.filter(function (it) { return !rxView.st || it.stage === rxView.st; });
     if (q) { var m = rxMatch(q, 12); items = m.filter(function (it) { return items.indexOf(it) >= 0; }); }
@@ -115,8 +126,8 @@ function rxFind() {
     document.querySelectorAll('[data-close] h3').forEach(function (b) { b.onclick = function () { rxView.open = null; list(); }; });
     rxBind();
   }
-  $('#rq').oninput = function () { rxView.q = this.value; rxView.open = null; list(); };
-  document.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { rxView.st = b.dataset.st; rxView.open = null; rxFind(); }; });
+  $('#rq').oninput = function () { rxView.q = this.value; rxView.open = null; if (!rxView.q.trim() && !rxView.st) { rxFind(); return; } list(); };
+  document.querySelectorAll('[data-st]').forEach(function (b) { b.onclick = function () { rxView.st = b.dataset.st; rxView.open = null; if (!rxView.st) rxView.q = ''; rxFind(); }; });
   list();
 }
 function rxRead() {

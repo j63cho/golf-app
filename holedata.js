@@ -243,7 +243,7 @@ function holeData(c, n) {
         var k = hdClubUnder(limit);
         if (k) { var lp2 = hdAt(L, k.d / YD), left2 = yards(lp2, gr.c); rows.push({ k: '끊어 가기', v: k.name + ' ' + k.d + '야드 · 남는 ' + left2 + ' · ' + why + ' 앞' }); ai.push('끊어 가기 계산: ' + k.name + '(평균 ' + k.d + ')이면 ' + why + ' 앞에 멈추고 그린까지 약 ' + left2 + '야드 남음'); tee1 = { lay: k }; }
       }
-    } else { rows.push({ k: '드라이버', v: '거리표에 드라이버 거리를 넣으면 떨어지는 곳이 나옵니다' }); }
+    } else { rows.push({ k: '드라이버', v: '「내 클럽」에 드라이버 거리를 넣으면 떨어지는 곳이 나옵니다' }); }
   }
   /* 특이점: 물 · 높낮이 · 숲 · 그린 둘레 */
   var sp = (hn && hn.items || []).filter(function (it) { return it.k !== 'g'; }).map(function (it) { return '✏️' + hnText(it); }), spAi = [];
