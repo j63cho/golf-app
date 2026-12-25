@@ -12,7 +12,7 @@ var COURSES = [
   { id: 'orchard', name: 'Orchard Hills', ab: 'OH', town: '패러머스', holes: 9, q: 'Orchard Hills', c: [40.957, -74.068] },
   { id: 'rockleigh', name: 'Rockleigh', ab: 'RL', town: '록클리', holes: 18, q: 'Rockleigh', c: [41.000, -73.933], nines: true },
   { id: 'soldier', name: 'Soldier Hill', ab: 'SH', town: '에머슨', holes: 18, q: 'Soldier Hill', c: [40.970, -74.018] },
-  { id: 'valley', name: 'Valley Brook', ab: 'VB', town: '리버베일', holes: 18, q: 'Valley Brook', c: [41.006, -74.004] }
+  { id: 'valley', name: 'Valley Brook', ab: 'VB', town: '리버베일', holes: 18, q: 'Valley Brook', c: [41.014, -74.0185] }
 ];
 /* 코스별 공식 스코어카드 — 홀마다 파와 핸디캡(1 = 가장 어려운 홀) (2026-12-15 여러 스코어카드 자료를 맞춰 봄)
    Rockleigh는 레드(1~9번)+화이트(10~18번) 18홀 기준 — 블루 9홀은 자료가 서로 달라 넣지 않음 */
@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 69;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 70;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -50,14 +50,28 @@ function load() {
 /* 큰 저장소(IndexedDB): 아이폰의 작은 저장 칸(localStorage, 같은 주소의 다른 앱과 나눠 씀)이 차도 저장되게 (v60) */
 var IDB = (function () {
   var dbp = null;
-  function db() { if (!dbp) dbp = new Promise(function (ok, no) { if (!window.indexedDB) return no(new Error('큰 저장소 없음')); var r = indexedDB.open('golf', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error || new Error('큰 저장소 열기 실패')); }; }); return dbp; }
+  function db() { if (!dbp) dbp = new Promise(function (ok, no) { if (!window.indexedDB) return no(new Error('큰 저장소 없음')); var r = indexedDB.open('golf', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { r.result.onclose = function () { dbp = null; }; ok(r.result); }; r.onerror = function () { no(r.error || new Error('큰 저장소 열기 실패')); }; }); return dbp; }
+  /* v70: 아이폰이 큰 저장소 연결을 끊으면(앱을 오래 뒤에 두었을 때) 다시 열고 한 번 더 */
+  function again(f) { return f().catch(function () { dbp = null; return f(); }); }
   return {
-    get: function (k) { return db().then(function (d) { return new Promise(function (ok, no) { var q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); },
-    put: function (k, v) { return db().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; t.onabort = function () { no(t.error || new Error('저장 취소됨')); }; }); }); }
+    get: function (k) { return again(function () { return db().then(function (d) { return new Promise(function (ok, no) { var q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = function () { ok(q.result); }; q.onerror = function () { no(q.error); }; }); }); }); },
+    put: function (k, v) { return again(function () { return db().then(function (d) { return new Promise(function (ok, no) { var t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = function () { ok(); }; t.onerror = function () { no(t.error); }; t.onabort = function () { no(t.error || new Error('저장 취소됨')); }; }); }); }); }
   };
 })();
+/* v70: 창이 둘 열려 있을 때 예전 창이 새 창의 기록(거리표 등)을 덮어쓰지 않게 — 저장된 것이 내 것보다 새것이면 그것을 읽음 */
+function adopt(txt) {
+  try { var d = JSON.parse(txt); if (!d || (d.savedAt || 0) <= (S.savedAt || 0)) return false;
+    var b = def(); for (var k in d) b[k] = d[k]; if (!b.ai || !b.ai.url) b.ai = def().ai; if (!b.range) b.range = {}; S = b; save.last = JSON.stringify(S); save.kb = Math.round(txt.length / 1024);
+    setTimeout(function () { if (typeof go === 'function') go(view); toast('다른 창에서 저장한 새 기록을 불러왔습니다'); }, 0); return true; } catch (e) { return false; }
+}
+function syncIn() { if (!save.ready) return; var t = null; try { t = localStorage.getItem('golf.v1'); } catch (e) {} if (t && adopt(t)) return; if (window.indexedDB) IDB.get('golf.v1').then(function (x) { if (x) adopt(x); }).catch(function () {}); }
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') syncIn(); });
+var saveCh = window.BroadcastChannel ? new BroadcastChannel('golf-save') : null; if (saveCh) saveCh.onmessage = function () { syncIn(); };
 function save() {
   if (!save.ready) { save.pending = true; return true; }   /* 큰 저장소를 읽기 전에는 저장하지 않음(빈 자료로 덮어쓰지 않게) */
+  var cur0 = null; try { cur0 = localStorage.getItem('golf.v1'); } catch (e) {} if (cur0 && adopt(cur0)) return true;
+  /* v70: 바뀐 것이 없으면(화면만 다시 그림) 다시 저장하지 않음 — 두 창이 서로 되받아 저장하지 않게 */
+  if (S.savedAt && !save.err && !save.idbErr && !save.idbPending) { try { if (JSON.stringify(S) === save.last) return true; } catch (e) {} }
   S.savedAt = Date.now();
   /* 저장 글 만들기: 혹시 저장할 수 없는 것(화면 조각·되돌이)이 섞여도 빼고 저장 */
   var str = function () {
@@ -66,20 +80,18 @@ function save() {
     }
   };
   var txt; try { txt = str(); } catch (e) { save.err = '저장 글 만들기 실패 ' + e.message; toast('저장이 안 됩니다: ' + save.err); return false; }
-  save.kb = Math.round(txt.length / 1024);
+  save.last = txt; save.kb = Math.round(txt.length / 1024);
   var idbOk = !!window.indexedDB;
-  if (idbOk && save.idbRead) { IDB.put('golf.v1', txt).then(function () { save.idbErr = ''; }, function (e) { save.idbErr = (e && e.message) || '실패'; }); snapSave(txt); }
+  if (idbOk && save.idbRead) { IDB.put('golf.v1', txt).then(function () { save.idbErr = ''; if (saveCh) saveCh.postMessage(1); }, function (e) { save.idbErr = (e && e.message) || '실패'; if (save.err) toast('저장이 안 됩니다 — 화면을 닫지 말고 「백업 파일 내보내기」를 해 주세요'); }); snapSave(txt); }
   else if (idbOk) save.idbPending = true;   /* 큰 저장소를 아직 못 읽었으면 덮어쓰지 않고 기다림 */
   try { localStorage.setItem('golf.v1', txt); save.err = ''; save.where = '작은 칸+큰 저장소'; return true; }
   catch (e) { save.err = (e && (e.name || '') + ' ' + (e.message || '')) || '알 수 없음'; }
   /* 작은 칸이 찼음: 큰 저장소가 있으면 그것으로 저장(지도 자료는 지우지 않음) */
   if (idbOk && !save.idbErr) { save.where = '큰 저장소'; return true; }
   /* 큰 저장소도 없으면: 지도 자료부터 줄임 */
-  var put = function () { try { localStorage.setItem('golf.v1', str()); save.err = ''; return true; } catch (e) { return false; } };
-  var keep = [S.cur && S.cur.course, S.pick && S.pick.course];
-  Object.keys(S.osm || {}).forEach(function (id) { if (keep.indexOf(id) < 0) delete S.osm[id]; });
-  if (put()) return true;
-  S.osm = {}; if (put()) { toast('저장 칸이 차서 지도 자료를 비웠습니다. 지도는 다시 받습니다.'); return true; }
+  /* v70: 지도는 저장할 글에서만 빼고, 화면에서 쓰는 지도는 지우지 않음 */
+  var full = S.osm; S.osm = {};
+  try { localStorage.setItem('golf.v1', str()); save.err = ''; save.where = '작은 칸(지도 빼고)'; S.osm = full; return true; } catch (e) { S.osm = full; }
   toast('저장이 안 됩니다: ' + save.err + ' — 이 글을 Claude에게 보내 주세요');
   return false;
 }
@@ -984,6 +996,8 @@ function clubs() {
       .then(function (t) { out.innerHTML = '<b style="color:#1E5A3A">연결 성공</b> — Claude: ' + esc(t); })
       .catch(function (e) { out.innerHTML = '<b style="color:#B4461B">연결 안 됨</b> — ' + esc(e.message); });
   };
+  /* v70: 칸을 벗어나지 않아도 숫자를 치는 대로 저장 */
+  document.querySelectorAll('[data-f="base"],[data-f="baseC"]').forEach(function (el) { el.oninput = function () { clearTimeout(el.tm); el.tm = setTimeout(function () { if (!el.isConnected) return; var y = parseInt(el.value, 10), k = S.bag[+el.dataset.i]; if (k) { k[el.dataset.f] = y > 0 && y < 400 ? fromU(y) : null; save(); } }, 400); }; });
   document.querySelectorAll('[data-f]').forEach(function (el) { el.onchange = function () {
     var k = S.bag[+el.dataset.i], f = el.dataset.f, v = el.value.trim();
     if (f === 'name') { if (!v) { el.value = k.name; return; } k.name = v.slice(0, 8); }
@@ -1020,7 +1034,7 @@ function askClaude(messages, o) {
     .then(function (r) { return r; }, function (e) { if (tm) clearTimeout(tm); if (e && e.name === 'AbortError') throw new Error('Claude 대답이 ' + Math.round(lim / 1000) + '초 넘게 없습니다 — 인터넷을 확인하고 다시 눌러 주세요'); throw e; })
     .then(function (r) { return r.json().catch(function (e) { if (e && e.name === 'AbortError') throw new Error('Claude 대답이 ' + Math.round(lim / 1000) + '초 넘게 다 오지 않았습니다 — 다시 눌러 주세요'); return {}; }).then(function (j) {
       if (tm) clearTimeout(tm);
-      if (r.ok && j.content && j.content[0]) return j.content.map(function (c) { return c.text || ''; }).join('');
+      if (r.ok && j.content) { var tx = j.content.map(function (c) { return c.text || ''; }).join(''); if (tx.trim()) return tx; throw new Error('Claude가 생각만 하다 글을 쓰기 전에 끝났습니다 (' + (j.stop_reason || '빈 답') + ') — 서버 코드를 판 4로 바꿔야 합니다'); }
       var m = j.error && (j.error.message || j.error) || ('서버 응답 ' + r.status);
       if (r.status === 401 && typeof j.error === 'string') m = '입장 코드가 맞지 않습니다 (Cloudflare의 CODES와 같은지 확인)';
       else if (/api.key|x-api-key|authentication/i.test(m) || (j.error && j.error.type === 'authentication_error')) m = 'API 키 문제: ' + m + ' (Cloudflare의 ANTHROPIC_API_KEY 확인)';

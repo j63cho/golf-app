@@ -98,7 +98,8 @@ var PLAN_SEC = [['티샷', /티샷/], ['빗나갔을 때', /빗나/], ['두 번�
 function planSecs(d) { /* ■ 제목마다 나눔 */
   var out = [], cur = null;
   String(d || '').split('\n').forEach(function (l) { var t = l.trim(); if (!t) return;
-    if (/^■/.test(t)) { cur = { h: t, lines: [] }; out.push(cur); } else if (cur) cur.lines.push(t); });
+    if (/^[#*\s]*■/.test(t)) { t = t.replace(/^[#*\s]*■\s*/, '■ ').replace(/\*+/g, ''); var m = t.match(/^(■ [^—–:]+?)\s*(?:[—–]|:)\s*(.+)$/);   /* v70: 굵은 제목·제목 줄에 붙은 내용도 읽음 */
+      cur = { h: m ? m[1] : t, lines: m ? [m[2]] : [] }; out.push(cur); } else if (cur) cur.lines.push(t); });
   return out;
 }
 function planKey(h) { for (var i = 0; i < PLAN_SEC.length; i++) if (PLAN_SEC[i][1].test(h)) return PLAN_SEC[i][0]; return ''; }
@@ -171,6 +172,8 @@ function makePlan(c, n) {
     var old = S.plans && S.plans[c.id] && S.plans[c.id][n];
     if (old && old.d) { var ns = planSecs(de), lastK = ns.length ? planKey(ns[ns.length - 1].h) : ''; de = planMerge(old.d, ns, PLAN_ORDER, lastK ? [lastK] : []); }   /* 다시 만들기: 새 답에 있는 제목만 바꾸고, 끊겨서 빠진 제목은 원래 것 */
     if (old && old.t && !sh.trim()) sh = old.t;
+    de = planJoin(planSecs(de).filter(function (s) { return planKey(s.h) && s.lines.length; }));
+    if (!sh.trim() && !de) throw new Error('빈 답이 왔습니다 — 저장하지 않았습니다');
     var pl = planSave(c, n, sh, de);
     return planMissing(pl).length ? fillPlan(c, n, pl, P0).catch(function () { return pl; }) : pl;
   });

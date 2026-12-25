@@ -1,4 +1,4 @@
-// 내 골프 — Claude 중간 서버 (Cloudflare Worker) · 판 3 (책 넣음)
+// 내 골프 — Claude 중간 서버 (Cloudflare Worker) · 판 4 (생각 자리 넉넉히)
 // Cloudflare 비밀 값(Secret) 세 가지 — 값은 코드에 절대 쓰지 않습니다.
 //   ANTHROPIC_API_KEY : Claude API 키
 //   CODES             : 입장 코드 (쉼표로 구분, 사람마다 하나)
@@ -26,7 +26,7 @@ async function handle(req, env) {
     'Vary': 'Origin'
   };
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
-  if (req.method !== 'POST') return new Response('내 골프 Claude 서버가 켜져 있습니다. (판 3)', { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
+  if (req.method !== 'POST') return new Response('내 골프 Claude 서버가 켜져 있습니다. (판 4)', { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
   if (!ORIGINS.includes(origin)) return json({ error: '골프앱에서 온 요청이 아닙니다' }, 403, cors);
 
   const codes = String(env.CODES || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -43,9 +43,12 @@ async function handle(req, env) {
   if (!Array.isArray(body.messages)) return json({ error: 'messages가 없습니다' }, 400, cors);
   const payload = {
     model: body.quick ? 'claude-haiku-5-5' : 'claude-sonnet-5-5',
-    max_tokens: Math.min(Number(body.max_tokens) || 800, 1500),
+    // 새 모델은 답하기 전에 생각을 하고, 그 생각도 max_tokens에 들어감 → 글 몫에 생각 몫을 더함
+    max_tokens: Math.min(Number(body.max_tokens) || 800, 3000) + (body.quick ? 0 : 5000),
     messages: body.messages
   };
+  if (body.quick) payload.thinking = { type: 'disabled' };
+  else payload.output_config = { effort: 'low' };
   if (typeof body.system === 'string') payload.system = body.system;
 
   const key = String(env.ANTHROPIC_API_KEY || '').trim();
