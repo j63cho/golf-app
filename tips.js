@@ -6,7 +6,7 @@
 var DEF_D = { 'Dr': 200, '16.5°': 180, '22H': 165, '4i': 155, '5i': 145, '6i': 135, '7i': 125, '8i': 115, '9i': 105, 'PW': 95, '52°': 80, '56°': 65 };
 /* 웨지 시계 스윙: 풀스윙 대비 비율 (책 기본값) — 거리표에서 야드로 바꿀 수 있음 */
 var CLOCK = [['8', '8시', 0.5], ['9', '9시', 0.7], ['10', '10시 반', 0.85]];
-var SHAPES = [['slice', '슬라이스'], ['fade', '페이드'], ['straight', '똑바로'], ['draw', '드로'], ['hook', '훅']];
+var SHAPES = [['slice', '슬라이스'], ['fade', '페이드'], ['straight', '똑바로'], ['draw', '드로'], ['hook', '훅'], ['both', '좌우 둘 다']];   /* v78: 좌우 둘 다 */
 function shapeName(k) { for (var i = 0; i < SHAPES.length; i++) if (SHAPES[i][0] === k) return SHAPES[i][1]; return ''; }
 function myShape() { /* 정해 둔 구질, 없으면 티샷 기록 버릇으로 */
   if (S.shape) return S.shape;
@@ -120,7 +120,10 @@ function tipSettings(part) {
   var U = '<div class="card"><b>거리 단위</b> <span class="muted">· 화면에 보이는 거리 (저장은 그대로)</span><div class="grid g2" style="margin-top:8px">' + [['yd', '야드 (yd)'], ['m', '미터 (m)']].map(function (u) { return '<button class="chip' + ((S.unit || 'yd') === u[0] ? ' solid on' : '') + '" data-unit="' + u[0] + '" style="min-height:50px;font-size:17px">' + u[1] + '</button>'; }).join('') + '</div></div>';
   var h = '<div class="card"><b>평소 구질</b> <span class="muted">· 겨냥·구질 한 줄에 씀 (안 고르면 티샷 기록 버릇으로)</span><div class="grid g3" style="margin-top:8px">' +
     SHAPES.map(function (s) { return '<button class="chip' + (S.shape === s[0] ? ' solid on' : '') + '" data-shape="' + s[0] + '">' + s[1] + '</button>'; }).join('') +
-    '<button class="chip' + (!S.shape ? ' on' : '') + '" data-shape="">모름</button></div>';
+    '</div><button class="chip full' + (!S.shape ? ' on' : '') + '" data-shape="" style="width:100%;margin-top:6px;min-height:40px">모름 (티샷 기록 버릇으로)</button>' +
+    '<div style="margin-top:10px"><b>드라이버 좌우 퍼짐</b> <span class="muted">· 겨냥한 곳에서 빗나가는 폭</span></div><div class="grid g3" style="margin-top:6px">' +
+    [[15, '±15야드', '조금'], [25, '±25야드', '보통'], [35, '±35야드', '많이']].map(function (x) { return '<button class="chip' + ((S.spread || 25) === x[0] ? ' solid on' : '') + '" data-spread="' + x[0] + '">' + x[1] + '<br><small>' + x[2] + '</small></button>'; }).join('') + '</div>' +
+    '<p class="muted" style="margin:6px 0 0">공략집 「홀 자료」의 드라이버 겨냥 · 티 박스 · 굿미스 · 슬라이스·훅 났을 때가 이 값으로 계산됩니다.</p>';
   h += '</div>'; var Lv = '<div class="card"><b>내 레벨</b><div class="grid g3" style="margin-top:8px">' + ['100', '90', '80'].map(function (l) { return '<button class="chip' + ((S.level || '90') === l ? ' solid on' : '') + '" data-lvl="' + l + '">' + l + '타 깨기</button>'; }).join('') + '</div>';
   Lv += '<p class="muted" style="margin:6px 0 0">100·90타 단계는 구질을 바꾸기보다 <b>겨냥을 옮기라</b>고 알려 줍니다. 80타 단계부터 보조 구질을 권합니다.</p></div>';
   var w = S.bag.filter(isWedge), Wd = '';
@@ -138,6 +141,7 @@ function tipSettings(part) {
 }
 function bindTipSettings() {
   document.querySelectorAll('[data-unit]').forEach(function (b) { b.onclick = function () { var was = S.unit; S.unit = b.dataset.unit === 'm' ? 'm' : null; save(); if (was === 'm' && !S.unit) { location.reload(); return; } clubs(); toast(S.unit ? '이제 미터로 보여 줍니다' : '이제 야드로 보여 줍니다'); }; });
+  document.querySelectorAll('[data-spread]').forEach(function (b) { b.onclick = function () { S.spread = +b.dataset.spread; save(); clubs(); }; });
   document.querySelectorAll('[data-shape]').forEach(function (b) { b.onclick = function () { S.shape = b.dataset.shape || null; save(); clubs(); }; });
   document.querySelectorAll('[data-lvl]').forEach(function (b) { b.onclick = function () { S.level = b.dataset.lvl; save(); clubs(); }; });
   document.querySelectorAll('[data-clk]').forEach(function (inp) {

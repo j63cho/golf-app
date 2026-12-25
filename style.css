@@ -833,7 +833,7 @@ body.rxpk #ttsBar{display:none!important}
 .palb{height:10px;border-radius:5px;background:#E6EBE4;overflow:hidden}.palb i{display:block;height:100%;background:var(--g)}
 .paln{text-align:right;font-weight:800;color:#B4461B}.paln.ok{color:var(--g)}
 .pal small{grid-column:1/-1;font-size:14px;color:var(--tx2)}
-.csub{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 6px}
+.csub{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin:0 0 6px}
 .csub button{height:40px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:16px;font-weight:700;color:var(--tx2)}.csub button.on{background:#E7F0EA;border-color:var(--g);color:var(--g)}
 .cseg{margin:0 0 6px}.cseg button{height:42px}
 .ctab.cmp{margin:0 0 6px}.ctab.cmp .ctr{min-height:0;padding:1px 8px}.ctab.cmp .ctr.cth{padding:3px 8px;font-size:13px}.ctab.cmp .ctr.cth small{display:inline;font-size:13px;margin-left:4px}

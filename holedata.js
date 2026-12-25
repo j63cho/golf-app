@@ -61,6 +61,12 @@ function hdHazards(o, L) {
   out.sort(function (a, b) { return a.f - b.f; });
   return out;
 }
+/* v78: 홀 선을 따라 s(m) 간 곳에서 옆으로 lat(m) 떨어진 점 — 왼쪽이 +, 오른쪽이 − */
+function hdOffPt(L, s, lat) {
+  var p = hdAt(L, s), p0 = hdAt(L, Math.max(0, s - 15)), k = Math.cos(p[0] * Math.PI / 180) * 111320;
+  var dx = (p[1] - p0[1]) * k, dy = (p[0] - p0[0]) * 111320, l = Math.sqrt(dx * dx + dy * dy) || 1;
+  return [p[0] + (dx / l) * lat / 111320, p[1] + (-dy / l) * lat / k];
+}
 function hdDriver() {
   var dr = null; S.bag.forEach(function (k) { if (!dr && (/드라이버/.test(k.kind || '') || /드라이버/.test(k.name || '') || /^dr/i.test(k.id))) dr = k; });
   if (!dr && typeof clubFor === 'function') { var l = clubFor(999, false); if (l) dr = clubOf(l.id); }
@@ -254,7 +260,31 @@ function holeData(c, n) {
       else if (hasR) aim = '왼쪽 반 겨냥(오른쪽 위험)';
       else if (cor) aim = '모서리 앞, 꺾이는 반대쪽';
       else aim = '페어웨이 가운데';
+      /* v78: 내 구질(설정)과 좌우 퍼짐으로 겨냥·티 박스·굿미스·빗나갔을 때를 계산 */
+      var shp = typeof myShape === 'function' ? myShape() : null, spd = Math.round((S.spread || 25) * (/fade|draw/.test(shp || '') ? 0.6 : 1));
+      var toR = !shp || /slice|fade|both/.test(shp), toL = !shp || /hook|draw|both/.test(shp), away = function (x) { return x === '왼쪽' ? '오른쪽' : '왼쪽'; };
+      var wt = { w: 3, ob: 3, tr: 2, b: 1 };
+      var trs0 = hdTrees(o, L).filter(function (t) { return t.f <= dr.d + 10 && t.b >= dr.carry - 15; }).map(function (t) { return { t: 'tr', side: t.side, off: 30, f: t.f, b: t.b }; });
+      var reach = inplay.concat(trs0).filter(function (h) { return h.side === '가운데' || h.off <= spd + 12; });
+      var risk = function (sd) { var r = null; reach.forEach(function (h) { if ((h.side === sd || h.side === '가운데') && (!r || wt[h.t] > wt[r.t])) r = h; }); return r; };
+      var rL = risk('왼쪽'), rR = risk('오른쪽'), wL = rL ? wt[rL.t] : 0, wR = rR ? wt[rR.t] : 0;
+      var bad = wL > wR ? '왼쪽' : wR > wL ? '오른쪽' : (toR && !toL ? '오른쪽' : toL && !toR ? '왼쪽' : null);
+      if (!runOut && !(hasC || (hasL && hasR)) && bad) {
+        var rb = bad === '왼쪽' ? rL : rR, mine = (bad === '오른쪽' && toR && !toL) || (bad === '왼쪽' && toL && !toR);
+        aim = '페어웨이 ' + away(bad) + (mine && rb && wt[rb.t] >= 2 ? ' 끝' : ' 반') + ' 겨냥(' + (rb ? bad + ' ' + hzn(rb.t) : '내 ' + shapeName(shp)) + ')';
+      }
       rows.push({ k: '드라이버', v: dr.d + '야드 · 남는 ' + left + ' · ' + aim });
+      var gm = wL === wR ? (wL ? '짧게(양쪽 ' + hzn(rL.t) + (rL.t === rR.t ? '' : '·' + hzn(rR.t)) + ')' : '좌우 다 괜찮음') : (wL < wR ? '왼쪽' : '오른쪽') + '(' + (wL < wR ? '오른쪽 ' + hzn(rR.t) : '왼쪽 ' + hzn(rL.t)) + ' 피하기)';
+      rows.push({ k: '티·굿미스', v: (bad ? '티 박스 ' + bad + '에 서서 ' + away(bad) + '으로' : '티 박스 가운데') + ' · 굿미스 ' + gm });
+      ai.push('앱의 계산(내 구질 ' + (shp ? shapeName(shp) : '모름') + ', 드라이버 좌우 퍼짐 ±' + spd + '야드): ' + (bad ? '티 박스 ' + bad + '에 서서 ' + away(bad) + '으로 겨냥' : '티 박스 가운데') + ', 굿미스(빗나가도 되는 쪽) ' + gm);
+      var missRow = function (nm, sd) {
+        var q = hdOffPt(L, land / YD, (sd === '왼쪽' ? 1 : -1) * spd / YD), ly = yards(q, gr.c), r = risk(sd);
+        var what = r ? sd + ' ' + hzn(r.t) + (r.t === 'w' || r.t === 'ob' ? ' · 벌타 조심' : r.t === 'tr' ? ' · 빼내기부터' : ' · 벙커 샷') : sd + ' 러프';
+        rows.push({ k: nm, v: what + ' · 남는 ' + ly, t: r && (r.t === 'w' || r.t === 'ob') ? 'w' : '' });
+        ai.push(nm + '(' + sd + '으로 ' + spd + '야드 빗나감): ' + what + ', 그린 가운데까지 약 ' + ly + '야드');
+      };
+      if (toR) missRow(shp === 'fade' ? '페이드 크면' : '슬라이스면', '오른쪽');
+      if (toL) missRow(shp === 'draw' ? '드로 크면' : '훅이면', '왼쪽');
       ai.push('내 드라이버 평균 ' + dr.d + '야드(캐리 ' + dr.carry + '). 홀 선을 따라 ' + land + '야드 가면 그린 가운데까지 약 ' + left + '야드 남음. ' + (inplay.length ? '드라이버가 떨어지는 곳(캐리 ' + dr.carry + '~총 ' + dr.d + ')에 걸리는 위험: ' + inplay.map(hzt).join(', ') + '. ' : '드라이버가 떨어지는 곳에 지도 자료상 위험 없음. ') + (runOut ? '드라이버는 모서리(' + cor.yd + ')보다 ' + (dr.d - cor.yd) + '야드 더 가서 꺾이는 바깥쪽으로 빠질 수 있음. ' : '') + '앱의 계산: ' + aim);
       /* 끊어 가기: 가장 가까운 위험 앞 10야드, 또는 모서리 앞 */
       var limit = null, why = '';
@@ -288,7 +318,7 @@ function holeData(c, n) {
   if (trs.length) spAi.push('나무 숲(지도 자료, 홀 선에서 40m 안): ' + trs.map(function (t) { return t.side + ' ' + t.f + '~' + t.b + '야드'; }).join(', '));
   else spAi.push('지도 자료에 홀 가까이 숲 표시 없음(없다는 뜻은 아님)');
   if (gz.length) sp.push('그린 ' + gz.map(function (h) { return h.side + ' ' + (h.t === 'w' ? '물' : '벙커'); }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join('·'));
-  var ord = { '그린까지': 1, '도그렉': 2, '모양': 2, '티샷': 3, '드라이버': 3, '끊어 가기': 4, '그린': 4.5, '그린 경사': 4.6, '내 메모': 4.8, '지난 퍼트': 9 };
+  var ord = { '그린까지': 1, '도그렉': 2, '모양': 2, '티샷': 3, '드라이버': 3, '티·굿미스': 3.2, '슬라이스면': 3.3, '페이드 크면': 3.3, '훅이면': 3.4, '드로 크면': 3.4, '끊어 가기': 4, '그린': 4.5, '그린 경사': 4.6, '내 메모': 4.8, '지난 퍼트': 9 };
   rows = rows.map(function (r, i) { return [r, i]; }).sort(function (a, b) { return ((ord[a[0].k] || 5) - (ord[b[0].k] || 5)) || (a[1] - b[1]); }).map(function (x) { return x[0]; });
   rows.unshift({ k: '특이점', v: sp.length ? sp.join(' · ') : '지도 자료상 물·숲 없음', t: 'sp' });
   ai = ai.concat(spAi);

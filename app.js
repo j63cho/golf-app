@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 77;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 78;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -1046,7 +1046,7 @@ function clubs() {
   h += '<div class="cseg"><button data-ctab="bag"' + (B ? ' class="on"' : '') + '>🎯 내 클럽</button><button data-ctab="set"' + (B ? '' : ' class="on"') + '>⚙ 설정</button></div>';
   var inp = 'class="num" style="height:40px;border:1px solid #E2E6E0;border-radius:8px;padding:0 6px;font-size:16px;text-align:right;min-width:0"';
   var cin = function (f, i, v, lab) { return '<input class="num cti" inputmode="numeric" data-f="' + f + '" data-i="' + i + '" value="' + v + '" aria-label="' + lab + '">'; };
-  hb += '<div class="csub"><button data-bsub="tab"' + (bagSub === 'tab' ? ' class="on"' : '') + '>거리표</button><button data-bsub="more"' + (bagSub === 'more' ? ' class="on"' : '') + '>구질 · 웨지 · 칩</button></div>';
+  hb += '<div class="csub"><button data-bsub="tab"' + (bagSub === 'tab' ? ' class="on"' : '') + '>거리표</button><button data-bsub="shape"' + (bagSub === 'shape' ? ' class="on"' : '') + '>구질</button><button data-bsub="more"' + (bagSub === 'more' ? ' class="on"' : '') + '>웨지 · 칩</button></div>';   /* v78: 구질을 따로 — 한 화면 */
   var hm = '';
   hb += '<div class="ctab cmp"><div class="ctr cth"><span>클럽</span><span>내 실제 거리<small>캐리 · 총</small></span><span>처음 캐리</span><span>처음 총</span></div>' +
     S.bag.map(function (k, i) { var s = shotStats(k.id);
@@ -1057,9 +1057,10 @@ function clubs() {
       return row; }).join('') + '</div>';
   hb += '<div class="grid g2"><button class="btn" id="addClub">＋ 클럽 더하기</button><button class="btn pri" id="rangeBtn">연습장 숫자 넣기</button></div><div id="rangeBox"></div>';
   hm += '<p class="muted" style="margin:0 2px 8px">거리표에서 클럽 이름을 누르면 번호·로프트를 고치거나 뺄 수 있습니다. 지금 ' + S.bag.length + '개 + 퍼터 (14개까지). 「처음 거리」는 기록이 5개 쌓이기 전까지 추천에 씁니다.</p>';
-  hs += tipSettings('unit') + tipSettings('level'); hm += tipSettings('shape') + tipSettings('wedge');
+  hs += tipSettings('unit') + tipSettings('level'); hm += tipSettings('wedge');
   hm += '<div class="card"><b>칩 굴림 비율</b> <span class="muted">날아감 : 굴러감 · 「90타 깨기」 5장 기본값</span><div class="grid g4 num" style="margin-top:8px;text-align:center">' + [['56°', '1:1'], ['PW', '1:2'], ['9i', '1:3'], ['7i', '1:4']].map(function (x) { return '<div class="stat"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>'; }).join('') + '</div></div>';
   if (bagSub === 'more') hb = hb.slice(0, hb.indexOf('<div class="ctab cmp">')) + hm;
+  if (bagSub === 'shape') hb = hb.slice(0, hb.indexOf('<div class="ctab cmp">')) + tipSettings('shape');
   var ai = S.ai || def().ai;
   hs += '<details class="setd"' + (ai.code ? '' : ' open') + '><summary>🤖 Claude 연결' + (ai.code ? '' : ' <small>입장 코드 없음</small>') + '</summary><div class="card"><b>Claude 연결</b> <span class="muted">Cloudflare 서버를 거쳐 Claude에 묻습니다</span>' +
     '<div class="lbl">서버 주소</div><input id="aiUrl" class="num" style="width:100%;height:44px;border:1px solid #E2E6E0;border-radius:10px;padding:0 10px;font-size:16px" value="' + esc(ai.url) + '">' +
