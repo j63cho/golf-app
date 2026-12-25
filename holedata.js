@@ -298,7 +298,7 @@ function holeDataSafe(c, n) { try { return holeData(c, n); } catch (e) { console
 function holeDataHtml(c, n, small, edit) {
   holeDataSafe.err = ''; var hd = holeDataSafe(c, n), eb = edit ? '<button class="hdedit" data-hn="1">✏️ 내가 아는 것 적기 <small>물·OB·숲·그린 경사' + (hd ? '' : '·홀 길이') + '</small></button>' : '';
   if (!hd) return (holeDataSafe.err ? '<p class="muted" style="margin:6px 2px">이 홀 숫자 계산이 멈췄습니다(' + esc(holeDataSafe.err) + '). 공략은 만들 수 있습니다.</p>' : '') + (eb ? '<div class="hdtab">' + eb + '</div>' : '');
-  return '<div class="hdtab' + (small ? ' sm' : '') + '">' + hd.rows.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + (hd.memoOnly ? '' : '<div class="hdnote">지도 자료의 티 기준(실제 티와 다를 수 있음)</div>') + eb + '</div>';
+  return '<div class="hdtab' + (small ? ' sm' : '') + '">' + hd.rows.map(function (r) { return '<div class="hdr' + (r.t ? ' ' + r.t : '') + '"><span>' + esc(r.k) + '</span><b>' + esc(r.v) + '</b></div>'; }).join('') + (hd.memoOnly ? '' : '<div class="hdnote">' + (function () { var o = S.osm[c.id] && S.osm[c.id].holes[n], b77 = S.osm[c.id] && S.osm[c.id].src && S.osm[c.id].src.g === 77; return !b77 ? '지도 자료의 티 기준(실제 티와 다를 수 있음)' : (o && o.te === 'est' ? '화이트 티 기준 · 이 홀 티 자리는 스코어카드 길이로 맞춘 것(확인 필요)' : '화이트 티 기준 · 위성 사진으로 확인한 자리'); })() + '</div>') + eb + '</div>';
 }
 /* 내가 아는 것 적기 창 */
 var hnSt = { k: 'w', s: '가로질러' };

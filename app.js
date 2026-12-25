@@ -22,7 +22,7 @@ var CARD = {
   darlington: { par: [5,3,4,4,3,4,4,4,5, 4,5,3,4,5,4,3,4,4], hcp: [9,17,11,13,15,3,7,5,1, 2,8,18,12,10,14,16,4,6], yd: [487,178,357,344,191,353,367,376,507,404,490,177,337,475,295,179,373,446] },
   orchard:    { par: [4,4,5,3,4,4,4,3,4], hcp: [17,9,13,7,15,3,11,5,1], yd: [280,322,454,180,281,316,336,183,380] },
   rockleigh:  { par: [4,4,4,3,5,5,4,3,4, 4,4,4,3,4,5,3,5,4], hcp: [11,17,3,15,9,7,1,13,5, 14,2,8,16,10,4,18,6,12], yd: [358,328,395,161,459,485,453,202,403,289,403,365,188,346,483,165,493,322], nines: '레드+화이트' },
-  soldier:    { par: [4,3,5,4,4,4,3,4,4, 5,3,4,4,4,4,4,3,5], hcp: [3,17,9,11,15,5,13,7,1, 10,18,2,16,6,4,14,12,8], yd: [377,150,497,367,370,371,180,367,357,472,161,420,332,407,363,325,165,544] },
+  soldier:    { par: [4,3,5,4,4,4,3,4,4, 5,3,4,4,4,4,4,3,5], hcp: [3,17,9,11,15,5,13,7,1, 10,18,2,16,6,4,14,12,8], yd: [390,140,499,380,377,376,176,403,415,495,162,437,340,413,436,341,162,545] }   /* v77: 사진에서 본 티 6개로 잰 길이와 맞는 스코어카드(6,487야드)로 바꿈 */,
   valley:     { par: [4,5,3,4,5,4,3,4,3, 4,4,3,5,4,4,4,3,4], hcp: [13,3,17,7,1,11,9,5,15, 12,14,18,2,10,6,4,16,8], yd: [310,480,153,370,552,361,188,396,140,300,294,161,464,319,357,402,167,337] }
 };
 function cardYd(cid, n) { var k = CARD[cid]; return k && k.yd && k.yd[n - 1] || null; }
@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 76;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 77;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -228,7 +228,27 @@ function osmQuery(c) {
 function osmQueryBase(c, bb) {
   return '[out:json][timeout:25];(way["leisure"="golf_course"]["name"~"' + c.q + '",i]' + bb + ';relation["leisure"="golf_course"]["name"~"' + c.q + '",i]' + bb + ';)->.c;.c map_to_area->.a;(way["golf"="hole"](area.a);way["golf"="green"](area.a);way["golf"="bunker"](area.a);way["golf"~"^(water_hazard|lateral_water_hazard)$"](area.a);way["natural"="water"](area.a);way["natural"="wood"](area.a);way["landuse"="forest"](area.a);way["natural"="tree_row"](area.a););out geom;.c out tags;';   /* v73: 잡은 골프장 이름도 받음 (지도 출처 보이기) */
 }
+/* v77: 앱 안에 넣은 홀 자료(coursedata.js) — 목사님이 위성 사진 그림으로 확인한 자리. 지도 서버에서 받지 않음 */
+function builtOSM(c) {
+  var B = window.BUILT && BUILT[c.id]; if (!B) return null;
+  var old = S.osm[c.id]; if (old && old.src && old.src.g === 77) return old;
+  var holes = {}, ng = 0;
+  Object.keys(B.holes).forEach(function (n) {
+    var h = B.holes[n], H = { par: (CARD[c.id] && CARD[c.id].par[n - 1]) || null, line: h.line };
+    if (h.green) { H.green = h.green; ng++; }
+    if (h.te && h.te !== 'map' && h.te !== 'seen') H.te = h.te;
+    var line = H.line.concat(H.green ? [centroid(H.green)] : []);
+    H.hz = B.hz.filter(function (z) { return nearLine(dens(z.pts, 10), line) < 40; });
+    H.tr = trimTr(B.tr.filter(function (z) { return nearLine(dens(z.pts, 15), line) < 45; }), line);
+    holes[n] = H;
+  });
+  if (old) { if (S.gsl) delete S.gsl[c.id]; if (S.offline) delete S.offline[c.id]; }   /* 예전 자리로 잰 그린 높이는 버림 */
+  S.osm[c.id] = { v: 5, holes: holes, n: Object.keys(holes).length, nh: B.hz.length, at: Date.now(), src: { via: '앱에 넣은 자료(판 77)', names: [c.name + ' — 위성 사진으로 확인'], ng: ng, far: 0, addr: c.addr ? 2 : 0, g: 77 } };
+  save();
+  return S.osm[c.id];
+}
 function loadOSM(c, force) {
+  var bo = builtOSM(c); if (bo) return Promise.resolve(bo);
   /* v3(2026-12-19): 숲(나무)도 받음. 예전(v2) 자료는 그대로 쓰고 뒤에서 조용히 새로 받음 — 코스에서 인터넷이 없어도 지도는 그대로 */
   if (S.osm[c.id] && !force && addrOk(c) && !(S.osm[c.id].src && S.osm[c.id].src.g === 76) && !osmUpg['g' + c.id]) { osmUpg['g' + c.id] = 1; return fetchOSM(c).catch(function () { return S.osm[c.id]; }); }   /* v76 */
   if (S.osm[c.id] && S.osm[c.id].v >= 2 && !force && addrOk(c)) {
@@ -1243,6 +1263,7 @@ function sendCoach() {
 addMyCourses();
 COURSES.forEach(function (c) { if (c.addr) c.c0 = c.c.slice(); });
 /* v76: 판 73~75가 잘못 치워 둔 공략을 되돌림 (주소로 확인한 골프장 것만 빼고) */
+if (window.BUILT) COURSES.forEach(function (c) { if (BUILT[c.id]) { c.c = BUILT[c.id].c; try { builtOSM(c); } catch (e) { console.error(e); } } });   /* v77 */
 if (S.plansOld) { var back = 0; COURSES.forEach(function (c) { var o = S.plansOld[c.id]; if (!c.addr && o) { S.plans = S.plans || {}; var cur = S.plans[c.id] = S.plans[c.id] || {}; Object.keys(o).forEach(function (n) { if (!cur[n]) { cur[n] = o[n]; back++; } }); delete S.plansOld[c.id]; } }); if (back) save(); }   /* v74: 주소로 찾아 둔 자리 */
 if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persisted().then(function (y) { return y || navigator.storage.persist(); }).then(function (y) { if (S.persist !== !!y) { S.persist = !!y; save(); } }).catch(function () {});
