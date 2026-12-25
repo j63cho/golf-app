@@ -11,7 +11,7 @@ var COURSES = [
   { id: 'darlington', name: 'Darlington', ab: 'DA', town: '마와', holes: 18, q: 'Darlington', c: [41.070, -74.168] },
   { id: 'orchard', name: 'Orchard Hills', ab: 'OH', town: '패러머스', holes: 9, q: 'Orchard Hills', c: [40.9545, -74.0915] },
   { id: 'rockleigh', name: 'Rockleigh', ab: 'RL', town: '록클리', holes: 18, q: 'Rockleigh', c: [41.0043, -73.9407], nines: true },
-  { id: 'soldier', name: 'Soldier Hill', ab: 'SH', town: '에머슨', holes: 18, q: 'Soldier Hill|Emerson Golf', c: [40.9708, -74.0234] },
+  { id: 'soldier', name: 'Soldier Hill', ab: 'SH', town: '에머슨', holes: 18, q: 'Soldier Hill|Emerson Golf', c: [40.9662, -74.0251], addr: '99 Palisade Ave, Emerson, NJ 07630' },
   { id: 'valley', name: 'Valley Brook', ab: 'VB', town: '리버베일', holes: 18, q: 'Valley Brook', c: [41.014, -74.0185] }
 ];
 /* 코스별 공식 스코어카드 — 홀마다 파와 핸디캡(1 = 가장 어려운 홀) (2026-12-15 여러 스코어카드 자료를 맞춰 봄)
@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 73;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 74;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -221,6 +221,7 @@ document.addEventListener('visibilitychange', function () {
 /* ---------- 코스 자료 (OpenStreetMap) ---------- */
 function osmQuery(c) {
   var bb = '(40.80,-74.30,41.15,-73.88)';
+  if (c.addr) { var ar = '(around:250,' + c.c[0] + ',' + c.c[1] + ')'; return osmQueryBase(c, bb).replace(/^\[out:json\]\[timeout:25\];\(.*?\)->\.c;/, '[out:json][timeout:25];(way["leisure"="golf_course"]' + ar + ';relation["leisure"="golf_course"]' + ar + ';)->.c;'); }   /* v74: 주소 자리 250m 안의 골프장 땅 */
   if (c.osm) return osmQueryBase(c, bb).replace(/^\[out:json\]\[timeout:25\];\(.*?\)->\.c;/, '[out:json][timeout:25];' + c.osm.t + '(' + c.osm.id + ')->.c;');
   return osmQueryBase(c, bb);
 }
@@ -229,15 +230,33 @@ function osmQueryBase(c, bb) {
 }
 function loadOSM(c, force) {
   /* v3(2026-12-19): 숲(나무)도 받음. 예전(v2) 자료는 그대로 쓰고 뒤에서 조용히 새로 받음 — 코스에서 인터넷이 없어도 지도는 그대로 */
-  if (S.osm[c.id] && S.osm[c.id].v >= 2 && !force) {
+  if (S.osm[c.id] && S.osm[c.id].v >= 2 && !force && addrOk(c)) {
     if (S.osm[c.id].v < 4 && !osmUpg[c.id]) { osmUpg[c.id] = 1; fetchOSM(c).then(function (o) { if (o.v >= 4 && ['cmap', 'hole', 'play', 'guide'].indexOf(view) >= 0) { toast(c.name + ' 지도 자료를 새로 맞췄습니다'); go(view); } }).catch(function () { osmUpg[c.id] = 0; }); }   /* v71: 옆 골프장이 섞였을 수 있는 예전 자료를 새로 받음 */
     return Promise.resolve(S.osm[c.id]);
   }
   return fetchOSM(c);
 }
 var osmUpg = {};
+/* v74: 주소가 있는 골프장은 주소로 자리를 찾음 (한 번 찾으면 저장) */
+function courseCenter(c) {
+  if (!c.addr) return Promise.resolve(c.c);
+  if (S.geo && S.geo[c.id]) { c.c = S.geo[c.id]; return Promise.resolve(c.c); }
+  return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=' + encodeURIComponent(c.addr)).then(function (r) { return r.json(); }).then(function (j) {
+    if (j.length) { var p = [+j[0].lat, +j[0].lon]; if (meters(p, c.c) < 3000) { S.geo = S.geo || {}; S.geo[c.id] = p; c.c = p; save(); } }
+    return c.c;
+  }).catch(function () { return c.c; });
+}
+function addrOk(c) { var o = S.osm[c.id]; return !c.addr || !!(o && o.src && o.src.addr); }
 function slim(pts, max) { if (pts.length <= max) return pts; var k = Math.ceil(pts.length / max), o = []; for (var i = 0; i < pts.length; i += k) o.push(pts[i]); return o; }
 function fetchOSM(c) {
+  var c0 = c.c0 || (c.c0 = c.c.slice());   /* 처음 넣어 둔 가운데 좌표 */
+  return courseCenter(c).then(function () { return fetchOSM0(c); }).then(function (o) {
+    if (!c.addr || o.n || meters(c.c, c0) < 30) return o;   /* v74: 주소 자리에서 홀을 못 받으면 넣어 둔 좌표로 한 번 더 */
+    var geo = c.c; c.c = c0;
+    return fetchOSM0(c).then(function (o2) { if (!o2.n) c.c = geo; else { S.geo[c.id] = c0; save(); } return o2; });
+  });
+}
+function fetchOSM0(c) {
   /* Overpass가 멈추면 OpenStreetMap 본 서버(map.json)에서 코스 둘레를 받아 같은 모양으로 바꿈 */
   var api = function () {
     if (!c.c) throw new Error('지도 서버가 응답하지 않습니다');
@@ -262,7 +281,7 @@ function fetchOSM(c) {
           if (!(t.golf || t.natural === 'water' || t.natural === 'wood' || t.landuse === 'forest' || t.natural === 'tree_row')) return;
           out.push({ type: 'way', tags: t, geometry: e.nodes.map(function (id) { var n = N[id]; return n ? { lat: n.lat, lon: n.lon } : null; }).filter(Boolean) });
         });
-        return { elements: out, via: '둘레 받기', names: courseArea.names.length ? courseArea.names : ['이름으로 못 찾음 — 좌표 둘레 전부'] };
+        return { elements: out, via: '둘레 받기', names: courseArea.names.length ? courseArea.names : [c.addr ? '주소 자리에 골프장 땅이 지도에 없음' : '이름으로 못 찾음 — 좌표 둘레 전부'] };
       });
   };
   var ac = window.AbortController ? new AbortController() : null; if (ac) setTimeout(function () { ac.abort(); }, 15000);   /* 15초 넘으면 본 서버로 */
@@ -297,13 +316,14 @@ function fetchOSM(c) {
       });
       var old = S.osm[c.id];
       var bad = [];
+      if (old && old.holes && c.addr && !addrOk(c)) { bad = Object.keys(old.holes); old.holes = {}; old.n = 0; }   /* v74: 주소로 받기 전의 자료는 모두 버림 */
       if (old && old.holes && c.c) { Object.keys(old.holes).forEach(function (n) { var L0 = old.holes[n] && old.holes[n].line; if (L0 && meters(L0[Math.floor(L0.length / 2)], c.c) > 1500) { delete old.holes[n]; bad.push(n); } }); old.n = Object.keys(old.holes).length;
         if (bad.length) { if (S.plans && S.plans[c.id]) { S.plansOld = S.plansOld || {}; S.plansOld[c.id] = S.plans[c.id]; delete S.plans[c.id]; } if (S.gsl) delete S.gsl[c.id]; setTimeout(function () { toast(c.name + ': 다른 골프장 홀 ' + bad.length + '개를 버렸습니다 — 공략은 다시 만들어야 합니다'); }, 300); } }   /* v73: 틀린 홀로 만든 공략은 치워 둠(plansOld에 남김) — 2026-12-25 목사님 결정 */   /* v73: 예전 자료 속 먼 홀도 버림 */
       if (old && old.n && !Object.keys(holes).length) return old;   /* 새로 받은 것이 비면 예전 것 지킴 */
       if (old && old.v >= 4 && old.holes) Object.keys(old.holes).forEach(function (n) { var H = old.holes[n]; if (!holes[n] && H && H.line) holes[n] = H; else if (holes[n] && !holes[n].green && H && H.green) { holes[n].green = H.green; } });   /* v64: 새로 받은 자료에 없는 홀·그린은 예전 것을 남김 */
       if (old && old.v < 4) { if (S.gsl) delete S.gsl[c.id]; if (S.offline) delete S.offline[c.id]; }   /* 예전 자리로 잰 그린 높이는 버림 */
       Object.keys(holes).forEach(function (n) { if (holes[n].green) ng++; });
-      S.osm[c.id] = { v: 4, holes: holes, n: Object.keys(holes).length, nh: hz.length, at: Date.now(), src: { via: j.via || '이름으로 찾기', names: srcN.slice(0, 3), ng: ng, far: far } };
+      S.osm[c.id] = { v: 4, holes: holes, n: Object.keys(holes).length, nh: hz.length, at: Date.now(), src: { via: (c.addr ? '주소로 찾기 · ' : '') + (j.via || (c.addr ? '지도 서버' : '이름으로 찾기')), names: srcN.slice(0, 3), ng: ng, far: far, addr: c.addr ? 1 : 0 } };
       save();
       return S.osm[c.id];
     });
@@ -326,6 +346,8 @@ function courseArea(c, els, N) {
   });
   var inA = function (a) { return function (p) { return a.rs.some(function (r) { return inPoly(p, r); }); }; };
   var hit = A.filter(function (a) { return c.osm && c.osm.id === a.e.id; });
+  if (!hit.length && c.addr) { hit = A.filter(function (a) { return inA(a)(c.c); }); if (!hit.length) { var bd = 300, bn = null; A.forEach(function (a) { a.rs.forEach(function (r) { r.forEach(function (q) { var d = meters(q, c.c); if (d < bd) { bd = d; bn = a; } }); }); }); if (bn) hit = [bn]; }
+    courseArea.names = hit.map(function (a) { return a.name || '(이름 없음)'; }); return hit.length ? function (p) { return hit.some(function (a) { return inA(a)(p); }); } : function () { return false; }; }   /* v74: 주소 자리의 골프장 땅만 — 없으면 홀을 받지 않음 */
   if (!hit.length) { var re = null; try { re = new RegExp(c.q, 'i'); } catch (x) {} if (re) hit = A.filter(function (a) { return re.test(a.name); }); }
   if (!hit.length) hit = A.filter(function (a) { return inA(a)(c.c); });
   courseArea.names = hit.map(function (a) { return a.name || '(이름 없음)'; });
@@ -1225,6 +1247,7 @@ function sendCoach() {
 
 /* ---------- 시작 ---------- */
 addMyCourses();
+COURSES.forEach(function (c) { if (c.addr) { c.c0 = c.c.slice(); if (S.geo && S.geo[c.id]) c.c = S.geo[c.id]; } });   /* v74: 주소로 찾아 둔 자리 */
 if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persisted().then(function (y) { return y || navigator.storage.persist(); }).then(function (y) { if (S.persist !== !!y) { S.persist = !!y; save(); } }).catch(function () {});
 }
