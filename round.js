@@ -309,7 +309,7 @@ function updatePlay() {
   else if (x.far) line = '📡 지금 코스 밖 — 숫자는 티에서 잰 거리';
   else {
     var ls = H.shots[H.shots.length - 1];
-    if (ls && ls.d == null && gpsAge() < 90000) { var dd = yards([ls.lat, ls.lng], x.p); if (dd >= 5) line = '🏌 친 거리 (' + esc(clubName(ls.club)) + ') <b class="num">' + du(dd) + '</b> · '; }
+    if (ls && !ls.noPos && ls.d == null && gpsAge() < 90000) { var dd = yards([ls.lat, ls.lng], x.p); if (dd >= 5) line = '🏌 친 거리 (' + esc(clubName(ls.club)) + ') <b class="num">' + du(dd) + '</b> · '; }
     var rec = recommend(x.pd); if (rec && x.pd) line += '추천 <b>' + esc(rec.a.club) + '</b> <span class="num">(' + du(rec.a.d) + ')</span> · ';
     line += '📡 ±' + du(Math.round(G.acc * YD)) + (UM() ? 'm' : '야드');
     var drv = H.shots.length === 0 && parOf(c.id, n) >= 4 ? S.bag.filter(function (k) { return /드라이버/.test(k.kind || '') || /^dr/i.test(k.id) || /^dr/i.test(k.name || ''); })[0] : null;   /* v83 */
@@ -491,4 +491,49 @@ function chkSum() {
   var n = 0, d1 = 0, d0 = 0, g1 = 0, g0 = 0;
   S.rounds.forEach(function (r) { var k = r.chk; if (!k) return; n++; if (k.d === 1) d1++; if (k.d === 0) d0++; if (k.g === 1) g1++; if (k.g === 0) g0++; });
   return n ? '코스 점검 ' + n + '라운드: 거리 맞음 ' + d1 + ' · 안 맞음 ' + d0 + ' / GPS 맞음 ' + g1 + ' · 안 맞음 ' + g0 : '';
+}
+
+/* ---------- v84: 이번 홀 샷 목록 — 클럽 고치기 · 지우기 · 빠진 샷 넣기 ---------- */
+function shotFix(H, i) {            /* i번째 앞 샷의 거리를 다시 잼 (자리 모르는 샷이 끼면 비움) */
+  var a = H.shots[i], b = H.shots[i + 1]; if (!a) return;
+  if (!b) { delete a.d; return; }
+  if (a.noPos || b.noPos) a.d = null; else a.d = yards([a.lat, a.lng], [b.lat, b.lng]);
+}
+function shotPickClub(title, cur, cb) {
+  var h = '<div class="menuov" id="scOv" style="z-index:3100"><div class="menupan"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:20px">' + esc(title) + '</b><button class="btn sm" id="scX">닫기 ✕</button></div>' +
+    '<div class="grid g4">' + S.bag.map(function (k) { return '<button class="chip num' + (k.id === cur ? ' solid on' : '') + '" data-sc="' + esc(k.id) + '" style="height:56px;font-size:18px">' + esc(k.name) + '</button>'; }).join('') + '</div></div></div>';
+  document.body.insertAdjacentHTML('beforeend', h);
+  var close = function () { var o = $('#scOv'); if (o) o.remove(); };
+  $('#scX').onclick = close; $('#scOv').onclick = function (e) { if (e.target.id === 'scOv') close(); };
+  document.querySelectorAll('[data-sc]').forEach(function (b) { b.onclick = function () { close(); cb(b.dataset.sc); }; });
+}
+function shotsSheet() {
+  if (!S.cur) return;
+  var o0 = $('#shOv'); if (o0) o0.remove();
+  var H = S.cur.holes[S.cur.hole], sh = H.shots, bs = 'style="height:48px;min-width:58px;padding:0 8px;font-size:16px;font-weight:800;border-radius:10px;border:1.5px solid #C9D2CB;background:#fff;color:#1E5A3A"';
+  var h = '<div class="menuov" id="shOv"><div class="menupan"><div class="row" style="justify-content:space-between;margin-bottom:6px"><b style="font-size:20px">' + S.cur.hole + '번 홀 · 저장한 샷 ' + sh.length + '개</b><button class="btn sm" id="shX">닫기 ✕</button></div>';
+  if (!sh.length) h += '<p class="muted" style="font-size:16px;margin:6px 0 10px">아직 저장한 샷이 없습니다.</p>';
+  h += sh.map(function (s, i) {
+    return '<div class="row" style="gap:6px;padding:5px 0;border-top:1px solid #E2E6E0"><b class="num" style="font-size:20px;width:26px;text-align:center;color:#1E5A3A">' + (i + 1) + '</b>' +
+      '<span class="grow" style="font-size:18px;font-weight:800">' + esc(clubName(s.club)) + ' <small style="font-weight:600;color:#4A564E">' + (s.noPos ? '자리 모름' : (s.d ? du(s.d) + '야드' : '')) + '</small></span>' +
+      '<button ' + bs + ' data-shc="' + i + '">클럽</button><button ' + bs.replace('#1E5A3A', '#B4461B') + ' data-shd="' + i + '">지우기</button><button ' + bs + ' data-shi="' + i + '">앞에<br>넣기</button></div>';
+  }).join('');
+  h += '<button class="btn full" id="shAdd" style="margin-top:10px;height:52px;font-size:18px">＋ 맨 뒤에 빠진 샷 넣기</button>' +
+    '<p class="muted" style="font-size:14px;margin:8px 0 0">넣은 샷은 친 자리를 몰라 거리를 비워 둡니다. 클럽만 남습니다.</p></div></div>';
+  document.body.insertAdjacentHTML('beforeend', h);
+  var close = function () { var o = $('#shOv'); if (o) o.remove(); };
+  var done = function (msg) { save(); if (msg) toast(msg); if (view === 'hole' && typeof hole === 'function') hole(); shotsSheet(); };
+  $('#shX').onclick = close; $('#shOv').onclick = function (e) { if (e.target.id === 'shOv') close(); };
+  var ins = function (at) {
+    shotPickClub((at + 1) + '번째로 넣을 샷의 클럽', null, function (id) {
+      var nb = sh[at] || sh[at - 1], q = nb ? [nb.lat, nb.lng] : (typeof here === 'function' && here()) || [0, 0];
+      sh.splice(at, 0, { club: id, lat: q[0], lng: q[1], t: nb ? nb.t - (sh[at] ? 1 : -1) : Date.now(), noPos: true, d: null });
+      if (at > 0) shotFix(H, at - 1);
+      done((at + 1) + '번째에 ' + clubName(id) + ' 샷을 넣었습니다');
+    });
+  };
+  document.querySelectorAll('[data-shc]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.shc; shotPickClub((i + 1) + '번째 샷의 클럽 고치기', sh[i].club, function (id) { sh[i].club = id; done((i + 1) + '번째 샷을 ' + clubName(id) + '(으)로 고쳤습니다'); }); }; });
+  document.querySelectorAll('[data-shd]').forEach(function (b) { b.onclick = function () { var i = +b.dataset.shd; if (!confirm((i + 1) + '번째 샷(' + clubName(sh[i].club) + ')을 지울까요?')) return; sh.splice(i, 1); if (i > 0) shotFix(H, i - 1); done((i + 1) + '번째 샷을 지웠습니다'); }; });
+  document.querySelectorAll('[data-shi]').forEach(function (b) { b.onclick = function () { ins(+b.dataset.shi); }; });
+  $('#shAdd').onclick = function () { ins(sh.length); };
 }

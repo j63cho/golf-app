@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 83;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 84;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -657,7 +657,7 @@ function hole() {
   var shotGo = function () { recordShot(); setTimeout(function () { if (typeof shotTip === 'function') shotTip(); }, 400); };   /* v83: 저장을 누르면 아래 보이는 클럽으로 기록, 바꾸기는 클럽만 바꿈 */
   $('#gShot').onclick = shotGo;
   $('#gClubB').onclick = function () { clubPick(); };
-  $('#gsMid').onclick = function () { clubPick(); };                                   /* v83: 가운데 클럽 칸을 눌러도 바꾸기 창 */
+  $('#gsMid').onclick = function () { shotsSheet(); };                                   /* v84: 가운데 칸을 누르면 이번 홀 샷 목록(고치기·지우기·빠진 샷 넣기) */
   $('#gRough').onclick = function () { var u = utilClub(); if (!u) return; selManual = true; setSel(u.id); $('#gRough').hidden = true; toast('러프: 유틸(' + u.name + ')로 바꿨습니다'); };
   $('#prev').onclick = function () { if (r.hole > 1) { r.hole--; tapPt = null; E = null; selManual = false; save(); hole(); } };
   $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; selManual = false; save(); hole(); } };
@@ -673,7 +673,7 @@ function hole() {
   $('#fin').onclick = function () {
     /* 마지막 샷(그린에 올린 샷) 거리도 재 둠 */
     var Hs = S.cur.holes[S.cur.hole].shots, ls = Hs[Hs.length - 1], q = here();
-    if (ls && ls.d == null && q && gpsAge() < 90000) { var gr2 = greenOf(S.cur.course, S.cur.hole); if (!gr2 || meters(q, gr2.c) < 60) { ls.d = yards([ls.lat, ls.lng], q); save(); toast('마지막 샷 ' + ls.d + '야드'); } }
+    if (ls && !ls.noPos && ls.d == null && q && gpsAge() < 90000) { var gr2 = greenOf(S.cur.course, S.cur.hole); if (!gr2 || meters(q, gr2.c) < 60) { ls.d = yards([ls.lat, ls.lng], q); save(); toast('마지막 샷 ' + ls.d + '야드'); } }
     go('play');
   };
   $('#toHome').onclick = function () { go('home'); };
@@ -726,7 +726,7 @@ function drawMap() {
   if (o && o.hz) o.hz.forEach(function (h) { L.polygon(h.pts, h.t === 'w' ? { color: '#7CC4E8', weight: 2, fillOpacity: .15 } : { color: '#F2E3B3', weight: 2, fillOpacity: .2 }).addTo(layers); });
   histMarkers(c.id, n, layers);
   if (gr) { if (gr.poly) { L.polygon(gr.poly, { color: '#A8CF8C', weight: 2, fillOpacity: .25 }).addTo(layers); pts = pts.concat(gr.poly); } L.circleMarker(gr.c, { radius: 5, color: '#fff', fillColor: '#E24B4A', fillOpacity: 1, weight: 2 }).addTo(layers); pts.push(gr.c); }
-  (S.cur.holes[n].shots || []).forEach(function (s, i) { L.circleMarker([s.lat, s.lng], { radius: 6, color: '#fff', fillColor: '#F0B44C', fillOpacity: 1, weight: 2 }).bindTooltip('<span>' + (i + 1) + '</span>', { permanent: true, direction: 'center', className: 'rotl' }).addTo(layers); });
+  (S.cur.holes[n].shots || []).forEach(function (s, i) { if (s.noPos) return; L.circleMarker([s.lat, s.lng], { radius: 6, color: '#fff', fillColor: '#F0B44C', fillOpacity: 1, weight: 2 }).bindTooltip('<span>' + (i + 1) + '</span>', { permanent: true, direction: 'center', className: 'rotl' }).addTo(layers); });
   holeHist(c.id, n, S.cur && S.cur.id).pts.forEach(function (x) { pts.push(x.p); });
   var p = here(); if (p && (!pts.length || meters(p, pts[pts.length - 1]) < 1500)) pts.push(p);
   fitPts = pts.slice(); fitMe = !!p;
@@ -803,7 +803,7 @@ function updateHole() {
   showHazards(c, n, gr, p);
   /* 방금 친 샷: 공까지 걸어가는 동안 거리 */
   var ls = H.shots[H.shots.length - 1], lt = '';
-  if (ls && ls.d == null && p && !far && gpsAge() < 90000) {
+  if (ls && !ls.noPos && ls.d == null && p && !far && gpsAge() < 90000) {
     var dd = yards([ls.lat, ls.lng], p);
     if (dd >= 5) lt = '🏌 친 거리 (' + esc(clubName(ls.club)) + ') <b class="num">' + du(dd) + '</b>야드' + (G.acc > 15 ? ' <small>(±' + du(Math.round(G.acc * YD)) + ')</small>' : '');
   }
@@ -844,7 +844,9 @@ function recordShot() {
   }
   if (gpsAge() > 8000) gpsNow(function () { var H2 = S.cur && S.cur.holes[S.cur.hole], s2 = H2 && H2.shots[H2.shots.length - 1]; if (s2 && Date.now() - s2.t < 15000 && G.acc <= (s2.acc || 99)) { s2.lat = G.lat; s2.lng = G.lng; s2.acc = G.acc; save(); } });   /* 서 있던 자리라 마지막 위치로 기록하고, 새 위치가 오면 더 정확하게 고침 */
   var H = S.cur.holes[S.cur.hole], last = H.shots[H.shots.length - 1];
-  if (last) last.d = yards([last.lat, last.lng], p);
+  /* v84: 같은 자리에서 곧바로 또 누르면 실수일 수 있어 한 번 물어봄 */
+  if (last && !last.noPos && Date.now() - last.t < 30000 && yards([last.lat, last.lng], p) < 8 && !confirm('방금 ' + H.shots.length + '번째 샷을 저장했습니다.\n같은 자리에서 한 번 더 저장할까요?')) return;
+  if (last && !last.noPos) last.d = yards([last.lat, last.lng], p);
   H.shots.push({ club: sel, lat: p[0], lng: p[1], t: Date.now(), acc: G.acc }); selManual = false;
   save(); toast((H.shots.length) + '번째 샷 (' + clubName(sel) + ') 기록' + (last ? ' · 앞 샷 ' + last.d + '야드' : '')); tapPt = null; tapM = null; meM = null; if (view === 'play') playScreen(); else hole();
 }
