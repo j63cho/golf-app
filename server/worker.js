@@ -1,4 +1,4 @@
-// 내 골프 — Claude 중간 서버 (Cloudflare Worker) · 판 5 (생각 자리 넉넉히 + 애플워치 샷 받기)
+// 내 골프 — Claude 중간 서버 (Cloudflare Worker) · 판 6 (생각 자리 넉넉히 + 애플워치 샷 받기 + 책 읽어 주기 목소리)
 // Cloudflare 비밀 값(Secret) 세 가지 — 값은 코드에 절대 쓰지 않습니다.
 //   ANTHROPIC_API_KEY : Claude API 키
 //   CODES             : 입장 코드 (쉼표로 구분, 사람마다 하나)
@@ -30,7 +30,7 @@ async function handle(req, env) {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   const url = new URL(req.url);
   if (url.pathname === '/shot') return shot(req, env, url);   // 애플워치 단축어가 부르는 곳 (골프앱이 아니라 워치에서 옴)
-  if (req.method !== 'POST') return new Response('내 골프 Claude 서버가 켜져 있습니다. (판 5)', { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
+  if (req.method !== 'POST') return new Response('내 골프 Claude 서버가 켜져 있습니다. (판 6)', { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
   if (!ORIGINS.includes(origin)) return json({ error: '골프앱에서 온 요청이 아닙니다' }, 403, cors);
 
   const codes = String(env.CODES || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -43,6 +43,7 @@ async function handle(req, env) {
   try { body = JSON.parse(raw); } catch (e) { return json({ error: '요청 모양이 잘못되었습니다' }, 400, cors); }
 
   if (body.op === 'book') return book(String(body.name || ''), env, cors);
+  if (body.op === 'tts' || body.op === 'ttsvoices') return tts(body, env, cors);   // 책 읽어 주기 목소리 (구글)
   if (body.op === 'wshots') {   // 골프앱이 워치 샷을 받아 감
     if (!env.SHOTS) return json({ error: '서버에 샷 저장 칸(KV 묶기 이름 SHOTS)이 없습니다' }, 501, cors);
     const all = JSON.parse((await env.SHOTS.get(await shotKey(code))) || '[]'), since = Number(body.since) || 0;
@@ -114,4 +115,37 @@ async function shot(req, env, url) {
   all.push({ lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6, t: now, club: q('club').slice(0, 12) || undefined });
   await env.SHOTS.put(key, JSON.stringify(all.slice(-300)), { expirationTtl: 60 * 60 * 24 * 14 });   // 2주 뒤 저절로 지움
   return txt('샷 기록 ' + all.length);
+}
+
+// 책 읽어 주기 목소리 — 구글 클라우드 Text-to-Speech. 키는 GOOGLE_TTS_KEY(Secret).
+// 요금이 나오지 않게: 한 달에 읽은 글자 수를 저장 칸(SHOTS)에 세어 두고 TTS_CAP에 닿으면 구글을 부르지 않음.
+// (구글 무료: Neural2 · Chirp3-HD 목소리 한 달 100만 자씩. 비싼 Studio 목소리는 아예 받지 않음)
+const TTS_CAP = 700000;
+const TTS_OK = /^ko-KR-(Neural2-[A-Z]|Chirp3-HD-[A-Za-z]+)$/;
+async function tts(body, env, cors) {
+  const key = String(env.GOOGLE_TTS_KEY || '').trim();
+  if (!key) return json({ error: 'Cloudflare에 GOOGLE_TTS_KEY가 없습니다', kind: 'nokey' }, 501, cors);
+  if (!env.SHOTS) return json({ error: '서버에 저장 칸(SHOTS)이 없어 글자 수를 셀 수 없습니다', kind: 'nokey' }, 501, cors);
+  const mk = 'tts:' + new Date().toISOString().slice(0, 7);   // 달마다 새로 (UTC)
+  const used = Number(await env.SHOTS.get(mk)) || 0;
+  if (body.op === 'ttsvoices') {
+    const r = await fetch('https://texttospeech.googleapis.com/v1/voices?languageCode=ko-KR', { headers: { 'X-Goog-Api-Key': key } });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return json({ error: '구글 목소리 목록 오류: ' + ((j.error && j.error.message) || r.status), kind: 'google' }, 502, cors);
+    const voices = (j.voices || []).filter(v => TTS_OK.test(v.name)).map(v => ({ name: v.name, g: v.ssmlGender === 'MALE' ? 'm' : 'f' }));
+    return json({ voices, used, cap: TTS_CAP }, 200, cors);
+  }
+  const text = String(body.text || '').trim(), voice = String(body.voice || '');
+  if (!text) return json({ error: '읽을 글이 없습니다', kind: 'bad' }, 400, cors);
+  if (text.length > 1500) return json({ error: '한 번에 읽을 글이 너무 깁니다', kind: 'bad' }, 413, cors);
+  if (!TTS_OK.test(voice)) return json({ error: '쓸 수 없는 목소리입니다', kind: 'bad' }, 400, cors);
+  if (used + text.length > TTS_CAP) return json({ error: '이번 달 무료 분량(' + TTS_CAP + '자)을 다 썼습니다', kind: 'cap', used, cap: TTS_CAP }, 429, cors);
+  await env.SHOTS.put(mk, String(used + text.length), { expirationTtl: 60 * 60 * 24 * 70 });   // 구글을 부르기 전에 먼저 셈
+  const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {
+    method: 'POST', headers: { 'X-Goog-Api-Key': key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ input: { text }, voice: { languageCode: 'ko-KR', name: voice }, audioConfig: { audioEncoding: 'MP3' } })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.audioContent) return json({ error: '구글 읽어 주기 오류: ' + ((j.error && j.error.message) || r.status), kind: 'google' }, 502, cors);
+  return json({ audio: j.audioContent, used: used + text.length, cap: TTS_CAP }, 200, cors);
 }

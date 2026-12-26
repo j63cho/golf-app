@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 80;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 81;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -1178,7 +1178,7 @@ function askClaude(messages, o) {
     .then(function (r) { return r; }, function (e) { if (tm) clearTimeout(tm); if (e && e.name === 'AbortError') throw new Error('Claude 대답이 ' + Math.round(lim / 1000) + '초 넘게 없습니다 — 인터넷을 확인하고 다시 눌러 주세요'); throw e; })
     .then(function (r) { return r.json().catch(function (e) { if (e && e.name === 'AbortError') throw new Error('Claude 대답이 ' + Math.round(lim / 1000) + '초 넘게 다 오지 않았습니다 — 다시 눌러 주세요'); return {}; }).then(function (j) {
       if (tm) clearTimeout(tm);
-      if (r.ok && j.content) { var tx = j.content.map(function (c) { return c.text || ''; }).join(''); if (tx.trim()) return tx; throw new Error('Claude가 생각만 하다 글을 쓰기 전에 끝났습니다 (' + (j.stop_reason || '빈 답') + ') — 서버 코드를 판 4로 바꿔야 합니다'); }
+      if (r.ok && j.content) { var tx = j.content.map(function (c) { return c.text || ''; }).join(''); if (tx.trim()) return tx; throw new Error('Claude가 생각만 하다 글을 쓰기 전에 끝났습니다 (' + (j.stop_reason || '빈 답') + ') — 서버 코드를 판 4 이상으로 바꿔야 합니다'); }
       var m = j.error && (j.error.message || j.error) || ('서버 응답 ' + r.status);
       if (r.status === 401 && typeof j.error === 'string') m = '입장 코드가 맞지 않습니다 (Cloudflare의 CODES와 같은지 확인)';
       else if (/api.key|x-api-key|authentication/i.test(m) || (j.error && j.error.type === 'authentication_error')) m = 'API 키 문제: ' + m + ' (Cloudflare의 ANTHROPIC_API_KEY 확인)';

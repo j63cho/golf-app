@@ -317,7 +317,7 @@ function planAllSheet() {
       var run = planAllRun = { stop: false }, done = 0, fails = [], lastErr = '', q = cs.slice(), streak = 0, halted = false;
       $('#palGo').textContent = '멈추기';
       var say = function (t) { if ($('#palOut')) $('#palOut').textContent = t; };
-      var end = function () { planAllRun = null; if ($('#palOv')) planAllSheet(); say((halted ? '세 홀이 잇달아 안 되어 멈췄습니다 — ' + (lastErr || '답이 끊김(서버 판 4 필요)') + ' · ' : '') + done + '홀을 채웠습니다' + (fails.length ? ' · 안 된 홀 ' + fails.join(', ') + (lastErr ? ' (' + lastErr + ')' : '') : '')); if (view === 'guide') guideScreen(); };
+      var end = function () { planAllRun = null; if ($('#palOv')) planAllSheet(); say((halted ? '세 홀이 잇달아 안 되어 멈췄습니다 — ' + (lastErr || '답이 끊김(서버 판 4 이상 필요)') + ' · ' : '') + done + '홀을 채웠습니다' + (fails.length ? ' · 안 된 홀 ' + fails.join(', ') + (lastErr ? ' (' + lastErr + ')' : '') : '')); if (view === 'guide') guideScreen(); };
       var nextC = function () {
         if (run.stop || !q.length) return end();
         var c = q.shift(); say(c.name + ' 지도 자료 확인 중…');
