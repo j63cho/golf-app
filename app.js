@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 81;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 82;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -81,6 +81,7 @@ function save() {
   };
   var txt; try { txt = str(); } catch (e) { save.err = '저장 글 만들기 실패 ' + e.message; toast('저장이 안 됩니다: ' + save.err); return false; }
   save.last = txt; save.kb = Math.round(txt.length / 1024);
+  try { cloudQueue(); } catch (e) {}   /* v82: 서버 자동 백업 */
   var idbOk = !!window.indexedDB;
   if (idbOk && save.idbRead) { IDB.put('golf.v1', txt).then(function () { save.idbErr = ''; if (saveCh) saveCh.postMessage(1); }, function (e) { save.idbErr = (e && e.message) || '실패'; if (save.err) toast('저장이 안 됩니다 — 화면을 닫지 말고 「백업 파일 내보내기」를 해 주세요'); }); snapSave(txt); }
   else if (idbOk) save.idbPending = true;   /* 큰 저장소를 아직 못 읽었으면 덮어쓰지 않고 기다림 */
@@ -1070,6 +1071,8 @@ function clubs() {
   hs += '</details>';
   var sok = save.ready ? save() : true, osmKb = Math.round(JSON.stringify(S.osm || {}).length / 1024);
   hs += '<details class="setd"' + (sok ? '' : ' open') + '><summary>💾 저장 상태 · 새 판 받기 <small>앱 판 ' + APPV + (sok ? ' · 저장 잘 됨 ✓' : ' · 저장 안 됨') + '</small></summary><div class="card"><b>저장 상태</b> <span class="muted">앱 판 ' + APPV + '</span> <button class="btn sm" id="updBtn">새 판 받기</button><div style="margin-top:6px;font-size:16px;font-weight:700;color:' + (sok ? '#1E5A3A' : '#B4461B') + '">' + (sok ? '저장 잘 됨 ✓ · ' + (save.where || '') + ' · ' + save.kb + 'KB (지도 ' + osmKb + 'KB)' + (save.idbErr ? '<br><small style="color:#B4461B">큰 저장소 오류: ' + esc(save.idbErr) + '</small>' : '') : '저장 안 됨 — ' + esc(save.err)) + lsInfo() + '</div>' +
+    '<div class="row" style="justify-content:space-between;margin-top:10px"><span><b>서버 자동 백업</b></span><button class="chip' + (S.cloudOff ? '' : ' solid on') + '" id="cldk" style="min-width:64px">' + (S.cloudOff ? '끔' : '켬') + '</button></div><div id="cldS" style="font-size:15px;margin:4px 0 6px">' + cloudLine() + '</div><button class="btn full" id="cldR">서버 기록으로 되살리기</button>' +
+    '<div class="muted" style="font-size:13px;margin-top:8px">이 폰 저장 칸이 시작된 때: ' + bornLine() + '</div>' +
     '<div class="muted" style="font-size:13px">지금 연 곳: ' + (navigator.standalone ? '홈 화면 아이콘' : '사파리(또는 다른 브라우저)') + ' — 두 곳은 저장이 따로입니다</div>' + '<button class="btn full" id="snapBtn" style="margin-top:8px">예전 저장본으로 되돌리기</button>' + '<button class="btn full" id="osmClr" style="margin-top:8px">지도 자료 비우기 <small class="muted">(기록·거리표·입장 코드는 그대로, 지도는 다시 받음)</small></button></div>';
   hs += '</details><details class="setd"><summary>🔋 라운드 중 화면 · 배터리</summary><div class="card"><b>라운드 중 화면 · 배터리</b><div class="row" style="justify-content:space-between;margin-top:8px"><span>홀 화면에서 화면 꺼지지 않게</span><button class="chip' + (S.awake === false ? '' : ' solid on') + '" id="awk" style="min-width:64px">' + (S.awake === false ? '끔' : '켬') + '</button></div><div class="row" style="justify-content:space-between;margin-top:8px"><span>체감 거리 (바람·기온·높낮이)</span><button class="chip' + (S.plOff ? '' : ' solid on') + '" id="plk" style="min-width:64px">' + (S.plOff ? '끔' : '켬') + '</button></div><p class="muted">위치(GPS)는 홀 화면에서만 켜지고, 다른 화면이나 아이폰을 잠그면 꺼집니다. 화면 밝기를 조금 낮추면 배터리가 오래갑니다.</p>' +
     '<div class="row" style="justify-content:space-between;margin-bottom:8px"><span>라운드 마치면 백업 창 저절로 열기</span><button class="chip' + (S.autoBk === false ? '' : ' solid on') + '" id="abk" style="min-width:64px">' + (S.autoBk === false ? '끔' : '켬') + '</button></div>' + (typeof chkSum === 'function' && chkSum() ? '<p class="muted">⛳ ' + chkSum() + '</p>' : '') +
@@ -1084,6 +1087,8 @@ function clubs() {
   bindBackup();
   if ($('#abk')) $('#abk').onclick = function () { S.autoBk = S.autoBk === false; save(); clubs(); };
   $('#snapBtn').onclick = snapSheet;
+  if ($('#cldk')) $('#cldk').onclick = function () { S.cloudOff = !S.cloudOff; save(); clubs(); if (!S.cloudOff) cloudQueue(true); };
+  if ($('#cldR')) $('#cldR').onclick = function () { cloudPick(); };
   $('#updBtn').onclick = function () {   /* v69: 기록은 그대로 두고 앱 파일만 새로 받기 */
     save(); toast('새 판을 받는 중…');
     var regs = navigator.serviceWorker && navigator.serviceWorker.getRegistrations ? navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }) : Promise.resolve();
@@ -1093,7 +1098,7 @@ function clubs() {
   $('#osmClr').onclick = function () { if (!confirm('지도 자료를 비울까요? 기록·거리표·입장 코드는 그대로 남고, 지도는 골프장을 열 때 다시 받습니다.')) return; S.osm = {}; S.gsl = {}; toast(save() ? '지도 자료를 비웠습니다' : '그래도 저장이 안 됩니다: ' + save.err); clubs(); };
   $('#awk').onclick = function () { S.awake = S.awake === false; save(); clubs(); };
   $('#plk').onclick = function () { S.plOff = !S.plOff; save(); clubs(); };
-  $('#aiCode').onchange = $('#aiUrl').onchange = function () { S.ai = { url: $('#aiUrl').value.trim().replace(/\/+$/, '') || def().ai.url, code: $('#aiCode').value.trim() }; save(); };
+  $('#aiCode').onchange = $('#aiUrl').onchange = function () { S.ai = { url: $('#aiUrl').value.trim().replace(/\/+$/, '') || def().ai.url, code: $('#aiCode').value.trim() }; save(); cloud.checked = false; cloud.last = ''; cloudSt({ err: '' }); cloudQueue(true); };
   $('#wCopy').onclick = function () {
     var ai2 = S.ai || {}; if (!ai2.code) { $('#wOut').textContent = '입장 코드를 먼저 넣어 주세요.'; return; }
     var u = watchUrl() + '/shot?code=' + encodeURIComponent(String(ai2.code).trim());
@@ -1317,3 +1322,85 @@ if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !navigator.standalone && !se
   document.body.appendChild(sn); document.getElementById('safX').onclick = function () { sessionStorage.setItem('safNote', '1'); sn.remove(); };
 }
 go(S.cur ? 'play' : 'cmap');   /* 첫 화면 = 코스 전체 보기, 라운드 중이면 스코어 화면 (2026-12-18) */
+
+/* ---------- v82: 서버 자동 백업 ----------
+   기록(스코어·샷·클럽 거리·공략·설정)이 바뀌면 서버의 한 곳에 저절로 덮어씀. 입장 코드는 보내는 기록에 넣지 않음.
+   폰 저장이 비워져도 입장 코드를 넣으면 서버에 더 많은 기록이 있는지 보고 되살릴지 물음. */
+var cloud = { busy: 0, tm: null, last: '', force: false, checked: false, asking: false, st: {} };
+try { cloud.st = JSON.parse(localStorage.getItem('golf-cloud') || '{}') || {}; } catch (e) {}
+var BORN = (function () { var b = 0; try { b = +localStorage.getItem('golf-born') || 0; if (!b) { b = Date.now(); localStorage.setItem('golf-born', String(b)); } } catch (e) {} return b; })(), BORN2 = 0;
+try { IDB.get('golf.born').then(function (v) { if (v) BORN2 = +v; else { BORN2 = Date.now(); IDB.put('golf.born', BORN2).catch(function () {}); } }).catch(function () {}); } catch (e) {}
+function whenTxt(t) { if (!t) return '모름'; var d = new Date(t); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function bornLine() { return whenTxt(BORN) + (BORN2 && Math.abs(BORN2 - BORN) > 120000 ? ' (큰 저장소는 ' + whenTxt(BORN2) + ')' : ''); }
+function cloudSt(o) { for (var k in o) cloud.st[k] = o[k]; try { localStorage.setItem('golf-cloud', JSON.stringify(cloud.st)); } catch (e) {} cloudDraw(); }
+function cloudCount(d) {
+  var b = (d.bag || []).filter(function (k) { return k.base || k.baseC; }).length, p = 0, h = 0, c, n;
+  for (c in d.plans || {}) for (n in d.plans[c] || {}) if (d.plans[c][n] && (d.plans[c][n].d || d.plans[c][n].t)) p++;
+  if (d.cur && d.cur.holes) for (n in d.cur.holes) { var H = d.cur.holes[n]; if (H && ((H.shots && H.shots.length) || Object.keys(H).length > 1)) h++; }
+  return { r: (d.rounds || []).length, b: b, p: p, h: h };
+}
+function cloudScore(d) { var c = cloudCount(d); return c.r * 100 + c.h * 5 + c.b + c.p + (d.shape ? 1 : 0); }
+function cloudSum(c) { return '라운드 ' + c.r + '개' + (c.h ? ' · 치는 중 ' + c.h + '홀' : '') + ' · 클럽 거리 ' + c.b + '개 · 공략 ' + c.p + '홀'; }
+function cloudPack() { var copy = JSON.parse(JSON.stringify(S)); if (copy.ai) copy.ai.code = ''; for (var id in copy.osm || {}) if (copy.osm[id] && copy.osm[id].src && copy.osm[id].src.g === 77) delete copy.osm[id]; /* 앱 안에 든 홀 자리는 빼고(되살릴 때 다시 만듦) */ return JSON.stringify(copy); }
+function cloudKey(txt) { return txt.replace(/"savedAt":\d+,?/, ''); }
+function cloudCall(o) { var ai = S.ai || {};
+  return fetch(watchUrl(), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Golf-Code': encodeURIComponent(String(ai.code || '').trim()) }, body: JSON.stringify(o) })
+    .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(r.status === 400 && !j.kind ? '서버 코드를 판 7로 바꿔야 합니다' : r.status === 401 ? '입장 코드가 맞지 않습니다' : (j.error || ('서버 응답 ' + r.status))); e.status = r.status; throw e; } return j; }); }); }
+function cloudOn() { return typeof cloud !== 'undefined' && cloud && !S.cloudOff && S.ai && S.ai.code && save.ready; }
+function cloudQueue(now) { /* 이미 예약돼 있으면 그대로 둠(저장이 잦아도 미뤄지지 않게) */
+  if (typeof cloud === 'undefined' || !cloud || S.cloudOff || !S.ai || !S.ai.code) return; if (now) { clearTimeout(cloud.tm); cloud.tm = null; } if (cloud.tm) return;
+  cloud.tm = setTimeout(function () { cloud.tm = null; cloudPush(); }, now || !cloud.checked ? 3000 : 15000); }
+function cloudLine() {
+  var ai = S.ai || {}, st = cloud.st || {};
+  if (S.cloudOff) return '<span class="muted">꺼져 있습니다</span>';
+  if (!ai.code) return '<span class="muted">입장 코드를 넣으면 저절로 켜집니다</span>';
+  if (st.err) return '<span style="color:#B4461B">저장 안 됨 — ' + esc(st.err) + '</span>' + (st.at ? ' <span class="muted">(마지막 ' + whenTxt(st.at) + ')</span>' : '');
+  return st.at ? '<b style="color:#1E5A3A">마지막 저장 ' + whenTxt(st.at) + ' ✓</b>' : '<span class="muted">곧 처음 저장합니다</span>';
+}
+function cloudDraw() { var e = document.getElementById('cldS'); if (e) e.innerHTML = cloudLine(); }
+function cloudPush() {
+  if (!cloudOn()) { if (typeof cloud !== 'undefined' && cloud && !save.ready) cloudQueue(true); return; }
+  if (cloud.busy || cloud.asking) return;
+  if (!cloud.checked) return cloudCheck();
+  var txt = cloudPack(), key = cloudKey(txt); if (key === cloud.last) return;
+  cloud.busy = 1;
+  cloudCall({ op: 'bkput', data: txt, score: cloudScore(S), sum: cloudSum(cloudCount(S)), force: cloud.force || undefined })
+    .then(function (j) { cloud.busy = 0; if (j.ok) { cloud.last = key; cloud.force = false; cloudSt({ at: j.at, err: '' }); if (cloudKey(cloudPack()) !== key) cloudQueue(); } else if (j.kept) cloudAsk(j.server); })
+    .catch(function (e) { cloud.busy = 0; cloudSt({ err: e.message }); });
+}
+function cloudCheck() {
+  cloud.busy = 1;
+  cloudCall({ op: 'bkinfo' }).then(function (j) { cloud.busy = 0;
+    if (j.now && j.now.score > cloudScore(S)) return cloudAsk(j.now);
+    cloud.checked = true; cloudPush(); })
+    .catch(function (e) { cloud.busy = 0; cloudSt({ err: e.message }); });
+}
+function cloudAsk(m) { /* 서버 기록이 이 폰보다 많을 때만 물음 */
+  if (cloud.asking) return; cloud.asking = true;
+  var yes = confirm('서버에 이 폰보다 많은 기록이 있습니다.\n\n서버: ' + (m.sum || '') + ' (' + whenTxt(m.at) + ' 저장)\n이 폰: ' + cloudSum(cloudCount(S)) + '\n\n서버 기록으로 되살릴까요?\n\n「취소」를 누르면 이 폰의 기록을 서버에 저장합니다. (서버의 지금 것은 「직전 것」으로 남습니다)');
+  cloud.asking = false;
+  if (yes) return cloudRestore(false);
+  cloud.checked = true; cloud.force = true; cloudPush();
+}
+function cloudRestore(prev) {
+  toast('서버에서 기록을 받는 중…');
+  return cloudCall({ op: 'bkget', prev: prev || undefined }).then(function (j) {
+    var d = JSON.parse(j.data); if (!d || !d.rounds) throw new Error('받은 기록이 이상합니다');
+    var keepAi = S.ai; S = Object.assign(def(), d); S.ai = keepAi; if (!S.range) S.range = {};
+    S.savedAt = Date.now();   /* 되살린 것이 폰의 지금 저장본보다 오래돼 보여 도로 밀려나지 않게 — 아래에서 저장이 일어나기 전에 */
+    if (!S.bag) S.bag = BAG0.map(function (x) { return { id: x[0], name: x[0], kind: x[1], loft: x[2], base: null, baseC: null }; });
+    if (window.BUILT) COURSES.forEach(function (c) { if (BUILT[c.id]) { try { builtOSM(c); } catch (e) {} } });
+    S.savedAt = Date.now(); cloud.checked = true; cloud.force = false; cloud.last = cloudKey(cloudPack()); save(); cloudSt({ at: (j.meta && j.meta.at) || Date.now(), err: '' });
+    toast('서버 기록으로 되살렸습니다'); go(view === 'clubs' ? 'clubs' : (S.cur ? 'play' : 'home')); })
+    .catch(function (e) { toast('되살리지 못했습니다: ' + e.message); cloudSt({ err: e.message }); });
+}
+function cloudPick() { /* 설정의 「서버 기록으로 되살리기」 */
+  if (!(S.ai && S.ai.code)) { toast('먼저 입장 코드를 넣어 주세요'); return; }
+  cloudCall({ op: 'bkinfo' }).then(function (j) {
+    if (!j.now && !j.prev) { toast('서버에 저장된 기록이 아직 없습니다'); return; }
+    if (j.now && confirm('서버의 지금 기록으로 바꿀까요?\n\n서버: ' + (j.now.sum || '') + ' (' + whenTxt(j.now.at) + ' 저장)\n이 폰: ' + cloudSum(cloudCount(S)) + '\n\n(이 폰의 지금 기록은 사라집니다)')) return cloudRestore(false);
+    if (j.prev && confirm('그러면 서버의 「직전 것」으로 바꿀까요?\n\n직전 것: ' + (j.prev.sum || '') + ' (' + whenTxt(j.prev.at) + ' 저장)')) return cloudRestore(true);
+  }).catch(function (e) { toast('서버에 물어보지 못했습니다: ' + e.message); });
+}
+setTimeout(function () { try { cloudQueue(); } catch (e) {} }, 4000);
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') { try { cloudQueue(); } catch (e) {} } });

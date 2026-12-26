@@ -1,4 +1,4 @@
-// 내 골프 — Claude 중간 서버 (Cloudflare Worker) · 판 6 (생각 자리 넉넉히 + 애플워치 샷 받기 + 책 읽어 주기 목소리)
+// 내 골프 — Claude 중간 서버 (Cloudflare Worker) · 판 7 (생각 자리 넉넉히 + 애플워치 샷 받기 + 책 읽어 주기 목소리 + 기록 자동 백업)
 // Cloudflare 비밀 값(Secret) 세 가지 — 값은 코드에 절대 쓰지 않습니다.
 //   ANTHROPIC_API_KEY : Claude API 키
 //   CODES             : 입장 코드 (쉼표로 구분, 사람마다 하나)
@@ -30,7 +30,7 @@ async function handle(req, env) {
   if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
   const url = new URL(req.url);
   if (url.pathname === '/shot') return shot(req, env, url);   // 애플워치 단축어가 부르는 곳 (골프앱이 아니라 워치에서 옴)
-  if (req.method !== 'POST') return new Response('내 골프 Claude 서버가 켜져 있습니다. (판 6)', { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
+  if (req.method !== 'POST') return new Response('내 골프 Claude 서버가 켜져 있습니다. (판 7)', { headers: { ...cors, 'Content-Type': 'text/plain; charset=utf-8' } });
   if (!ORIGINS.includes(origin)) return json({ error: '골프앱에서 온 요청이 아닙니다' }, 403, cors);
 
   const codes = String(env.CODES || '').split(',').map(s => s.trim()).filter(Boolean);
@@ -43,6 +43,7 @@ async function handle(req, env) {
   try { body = JSON.parse(raw); } catch (e) { return json({ error: '요청 모양이 잘못되었습니다' }, 400, cors); }
 
   if (body.op === 'book') return book(String(body.name || ''), env, cors);
+  if (body.op === 'bkput' || body.op === 'bkget' || body.op === 'bkinfo') return bk(body, env, cors, code);   // 기록 자동 백업
   if (body.op === 'tts' || body.op === 'ttsvoices') return tts(body, env, cors);   // 책 읽어 주기 목소리 (구글)
   if (body.op === 'wshots') {   // 골프앱이 워치 샷을 받아 감
     if (!env.SHOTS) return json({ error: '서버에 샷 저장 칸(KV 묶기 이름 SHOTS)이 없습니다' }, 501, cors);
@@ -148,4 +149,29 @@ async function tts(body, env, cors) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || !j.audioContent) return json({ error: '구글 읽어 주기 오류: ' + ((j.error && j.error.message) || r.status), kind: 'google' }, 502, cors);
   return json({ audio: j.audioContent, used: used + text.length, cap: TTS_CAP }, 200, cors);
+}
+
+// 기록 자동 백업 — 입장 코드마다 한 곳(저장 칸 SHOTS의 bk:…)에 늘 덮어씀. 입장 코드 글자는 저장하지 않음.
+// 기록이 줄어든 저장은 받지 않고(kept) 앱이 목사님께 물어봄. 그래도 저장하라고 하면(force) 직전 것을 bk:…:prev에 남김.
+async function bk(body, env, cors, code) {
+  if (!env.SHOTS) return json({ error: '서버에 저장 칸(KV 묶기 이름 SHOTS)이 없습니다', kind: 'nokv' }, 501, cors);
+  const k = 'bk:' + (await shotKey(code)).slice(2);
+  if (body.op === 'bkinfo') {
+    const a = await env.SHOTS.getWithMetadata(k), b = await env.SHOTS.getWithMetadata(k + ':prev');
+    return json({ now: (a && a.value && a.metadata) || null, prev: (b && b.value && b.metadata) || null }, 200, cors);
+  }
+  if (body.op === 'bkget') {
+    const v = await env.SHOTS.getWithMetadata(body.prev ? k + ':prev' : k);
+    if (!v || !v.value) return json({ error: '서버에 저장된 기록이 없습니다', kind: 'none' }, 404, cors);
+    return json({ data: v.value, meta: v.metadata || null }, 200, cors);
+  }
+  const data = String(body.data || '');
+  if (data.length < 20 || data[0] !== '{') return json({ error: '저장할 기록이 없습니다', kind: 'bad' }, 400, cors);
+  if (data.length > 3000000) return json({ error: '기록이 너무 큽니다', kind: 'bad' }, 413, cors);
+  const meta = { at: Date.now(), score: Number(body.score) || 0, sum: String(body.sum || '').slice(0, 160) };
+  const cur = await env.SHOTS.getWithMetadata(k), cm = cur && cur.value && cur.metadata;
+  if (cm && meta.score < cm.score && !body.force) return json({ ok: false, kept: true, server: cm }, 200, cors);
+  if (cm && meta.score < cm.score) await env.SHOTS.put(k + ':prev', cur.value, { metadata: cm });
+  await env.SHOTS.put(k, data, { metadata: meta });
+  return json({ ok: true, at: meta.at }, 200, cors);
 }
