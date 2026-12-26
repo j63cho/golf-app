@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 79;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 80;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -131,7 +131,7 @@ function snapSheet() {
       (a.length ? a.map(function (x, i) { var t = new Date(x.at); return '<button class="btn full" data-sn="' + i + '" style="margin-top:8px;text-align:left;height:auto;padding:10px"><b>' + (t.getMonth() + 1) + '월 ' + t.getDate() + '일 ' + t.getHours() + ':' + String(t.getMinutes()).padStart(2, '0') + '</b><br><small class="muted">' + (x.best ? '⭐ 기록이 가장 많은 저장본 · ' : '') + snapSum(x.txt) + '</small></button>'; }).join('') : '<p class="muted">아직 저장본이 없습니다. 판 61부터 10분마다 하나씩 쌓입니다.</p>') + '</div>';
     document.body.appendChild(ov);
     $('#snX').onclick = function () { ov.remove(); };
-    ov.querySelectorAll('[data-sn]').forEach(function (b) { b.onclick = function () { var x = a[+b.dataset.sn]; if (!confirm('이 저장본으로 되돌릴까요? (' + snapSum(x.txt) + ')')) return; var d = JSON.parse(x.txt), bb = def(); for (var k in d) bb[k] = d[k]; if (!bb.ai || !bb.ai.url) bb.ai = def().ai; S = bb; save(); ov.remove(); toast('되돌렸습니다'); go('clubs'); }; });
+    ov.querySelectorAll('[data-sn]').forEach(function (b) { b.onclick = function () { var x = a[+b.dataset.sn]; if (!confirm('이 저장본으로 되돌릴까요? (' + snapSum(x.txt) + ')')) return; var d = JSON.parse(x.txt), bb = def(); for (var k in d) bb[k] = d[k]; if (!bb.ai || !bb.ai.url) bb.ai = def().ai; S = bb; S.savedAt = Date.now(); /* v80: 되돌린 것이 도로 밀려나지 않게 */ save(); ov.remove(); toast('되돌렸습니다'); go('clubs'); }; });
   }).catch(function () { toast('큰 저장소를 열 수 없습니다'); });
 }
 /* 숲 자료는 홀 선 가까운(50m) 부분만, 점 40개까지 — 예전에 받은 큰 숲 자료도 줄임 */
@@ -1003,7 +1003,7 @@ function bindBackup() {
   $('#exp').onclick = doBackup; bindNag();
   $('#imp').onchange = function (e) {
     var f = e.target.files[0]; if (!f) return; var rd = new FileReader();
-    rd.onload = function () { try { var d = JSON.parse(rd.result); if (!d.rounds) throw 0; if (!confirm('백업으로 지금 기록을 바꿀까요? (지금 기록은 사라집니다)')) return; var keepAi = S.ai; S = Object.assign(def(), d); if (keepAi && keepAi.code && (!S.ai || !S.ai.code)) S.ai = keepAi; /* 백업에는 입장 코드가 없으니 지금 코드를 지킴 */ save(); toast('백업을 불러왔습니다'); go('card'); } catch (x) { toast('이 파일은 내 골프 백업이 아닙니다'); } };
+    rd.onload = function () { try { var d = JSON.parse(rd.result); if (!d.rounds) throw 0; if (!confirm('백업으로 지금 기록을 바꿀까요? (지금 기록은 사라집니다)')) return; var keepAi = S.ai; S = Object.assign(def(), d); if (keepAi && keepAi.code && (!S.ai || !S.ai.code)) S.ai = keepAi; /* 백업에는 입장 코드가 없으니 지금 코드를 지킴 */ S.savedAt = Date.now(); /* v80: 불러온 것이 지금 저장본보다 오래돼 보여 도로 밀려나지 않게 */ save(); toast('백업을 불러왔습니다'); go('card'); } catch (x) { toast('이 파일은 내 골프 백업이 아닙니다'); } };
     rd.readAsText(f);
   };
 }
