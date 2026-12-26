@@ -35,7 +35,7 @@ function hcpOf(cid, n) { var k = cardOf(cid); return (k && k.hcp[n - 1]) || null
 var TEES = ['블루', '화이트', '골드', '레드'];
 
 /* ---------- 저장 ---------- */
-var APPV = 82;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
+var APPV = 83;   /* 판 번호 — 올릴 때마다 index.html ?v=, sw.js와 같이 바꿈 */
 var S = load();
 setTimeout(function () { if (shrinkOsm.did) save(); }, 1500);   /* 줄인 지도 자료를 바로 저장 */
 function def() { return { clubs: {}, rounds: [], cur: null, greens: {}, pars: {}, osm: {}, pick: { course: 'overpeck', tee: '화이트' }, range: {}, ai: { url: 'https://golf-coach.jaewcho.workers.dev', code: '' } }; }
@@ -411,9 +411,9 @@ function showHazards(c, n, gr, p) {
   var fz = $('#fhz');
   if (!o || !o.hz) { box.innerHTML = ''; return; }
   box.innerHTML = list.length ? (fromTee ? '<span class="muted" style="font-size:14px">티에서 본 거리</span>' : '') + list.map(function (h) {
-    return '<span class="hzp ' + (h.t === 'w' ? 'w' : 'b') + '">' + (h.t === 'w' ? '물' : '벙커') + ' <small>' + h.side + '</small> 앞 <b class="num">' + du(h.f) + '</b> · 넘기 <b class="num">' + du(h.b) + '</b></span>';
+    return '<span class="hzp ' + (h.t === 'w' ? 'w' : 'b') + '">' + (h.t === 'w' ? '물' : '벙커') + ' <small>' + h.side + '</small> 앞 <b class="num">' + du(h.f) + '</b> · 뒤 <b class="num">' + du(h.b) + '</b></span>';
   }).join('') : '<span class="muted" style="font-size:14px">가는 길에 벙커·물 없음 (지도 자료 기준)</span>';
-  if (fz) fz.innerHTML = list.map(function (h) { return '<span class="hzp ' + (h.t === 'w' ? 'w' : 'b') + '">' + (h.t === 'w' ? '물' : '벙커') + ' <small>' + h.side + '</small> 앞 <b class="num">' + du(h.f) + '</b> · 넘기 <b class="num">' + du(h.b) + '</b></span>'; }).join('');
+  if (fz) fz.innerHTML = list.map(function (h) { return '<span class="hzp ' + (h.t === 'w' ? 'w' : 'b') + '">' + (h.t === 'w' ? '물' : '벙커') + ' <small>' + h.side + '</small> 앞 <b class="num">' + du(h.f) + '</b> · 뒤 <b class="num">' + du(h.b) + '</b></span>'; }).join('');
   if (map && window.L) {
     if (!hzL) hzL = L.layerGroup().addTo(map); hzL.clearLayers();
     /* v71: 벙커·물 거리는 누를 때만 잠깐 (늘 떠 있으면 지도를 가림) */
@@ -630,7 +630,7 @@ function hole() {
   h += '<div class="gst2"><button class="gsh3" id="gGuide" aria-label="이 홀 공략"><b class="num">' + n + '</b><i>파' + par + '</i></button>' +
     '<div class="gds"><div><span>앞</span><b class="num" id="gF">-</b></div><div class="mid"><span id="gCl">가운데</span><b class="num" id="gC">-</b></div><div><span>뒤</span><b class="num" id="gB">-</b></div></div>' +
     '<span class="gmb0"></span></div>';
-  h += '<div class="gsbar"><button id="gPrevB"' + (n > 1 ? '' : ' disabled') + '>◀ 이전</button><button class="pri" id="gShot"><b>＋ 샷</b><small>클럽 <u id="gsClub">' + esc(clubName(sel)) + '</u></small></button><button id="gNextB"' + (n < c.holes ? '' : ' disabled') + '>다음 ▶</button></div>';
+  h += '<div class="gsbar"><button id="gPrevB"' + (n > 1 ? '' : ' disabled') + '>◀</button><button id="gClubB">바꾸기</button><button class="grough" id="gRough" hidden></button><div class="gsmid" id="gsMid"><b>' + (((r.holes[n] || {}).shots || []).length + 1) + '번째 샷</b><small id="gsClub">' + esc(clubName(sel)) + '</small></div><button class="pri" id="gShot">저장</button><button id="gNextB"' + (n < c.holes ? '' : ' disabled') + '>▶</button></div>';   /* v83: 가운데 ＋ 샷·클럽 표시, 왼쪽 바꾸기, 오른쪽 저장 */
   h += '<div class="sheet' + (sheetOpen ? ' open' : '') + '" id="sheet"><button class="grab" id="grab" aria-label="더 보기"><i></i></button>';
   h += '<div class="shhead"><b>' + n + '번 홀</b><span class="muted grow">파' + par + (hcpOf(c.id, n) ? ' · 핸디 ' + hcpOf(c.id, n) : '') + ' · ' + esc(c.name) + ' · ' + esc(r.tee) + ' 티</span><span class="pill">합계 <span class="num">' + (tot.played ? fmtRel(tot.rel) : '-') + '</span></span></div>';
   h += '<div id="hist">' + histLine(c.id, n) + '</div>';
@@ -654,7 +654,11 @@ function hole() {
   $('#gGuide').onclick = function () { holeGuide(); };
   $('#gPrevB').onclick = function () { $('#prev').click(); };
   $('#gNextB').onclick = function () { $('#next').click(); };
-  $('#gShot').onclick = function (e) { if (e.target.id === 'gsClub') { clubPick(); return; } recordShot(); setTimeout(function () { if (typeof shotTip === 'function') shotTip(); }, 400); };
+  var shotGo = function () { recordShot(); setTimeout(function () { if (typeof shotTip === 'function') shotTip(); }, 400); };   /* v83: 저장을 누르면 아래 보이는 클럽으로 기록, 바꾸기는 클럽만 바꿈 */
+  $('#gShot').onclick = shotGo;
+  $('#gClubB').onclick = function () { clubPick(); };
+  $('#gsMid').onclick = function () { clubPick(); };                                   /* v83: 가운데 클럽 칸을 눌러도 바꾸기 창 */
+  $('#gRough').onclick = function () { var u = utilClub(); if (!u) return; selManual = true; setSel(u.id); $('#gRough').hidden = true; toast('러프: 유틸(' + u.name + ')로 바꿨습니다'); };
   $('#prev').onclick = function () { if (r.hole > 1) { r.hole--; tapPt = null; E = null; selManual = false; save(); hole(); } };
   $('#next').onclick = function () { if (r.hole < c.holes) { r.hole++; tapPt = null; E = null; selManual = false; save(); hole(); } };
   bindSheet();
@@ -683,6 +687,8 @@ function hole() {
 }
 /* 아래 판: 접힘(샷 기록만) ↔ 펼침(나머지) */
 var sheetOpen = false, selManual = false;
+function isWood(k) { return /우드/.test(k.kind || '') || /^\d+(\.\d+)?°$/.test(k.name || '') && k.loft && k.loft >= 12 && k.loft <= 21; }
+function utilClub() { return S.bag.filter(function (k) { return /하이브리드|유틸/.test(k.kind || '') || /H$/.test(k.name || ''); })[0] || null; }
 function setSel(id) { sel = id; if ($('#clubNm')) $('#clubNm').textContent = clubName(id); if ($('#gsClub')) $('#gsClub').textContent = clubName(id); document.querySelectorAll('[data-club]').forEach(function (x) { x.className = 'chip num' + (x.dataset.club === sel ? ' solid on' : ''); }); }
 function sheetSize() { var sh = $('#sheet'); if (!sh) return; var hh = sh.offsetHeight; document.documentElement.style.setProperty('--shH', hh + 'px'); }
 function setSheet(on) { sheetOpen = on; var sh = $('#sheet'); if (!sh) return; sh.classList.toggle('open', on); if (!on) sh.scrollTop = 0; sheetSize(); }
@@ -809,7 +815,11 @@ function updateHole() {
   var rec = recommend(pl ? pl.d : pd);
   /* 클럽: 직접 고르기 전까지는 남은 거리에 맞는 클럽을 자동으로 (티샷만 드라이버) */
   var aimFrom = far ? tee : p, tgt = tapPt && aimFrom ? yards(aimFrom, tapPt) : (pl ? pl.d : pd), teeShot = H.shots.length === 0;
-  if (!selManual && tgt && !far && typeof swingFor === 'function') { var sw0 = swingFor(tgt, teeShot); if (sw0 && sw0.k.id !== sel) setSel(sw0.k.id); }
+  var drv = teeShot && parOf(c.id, n) >= 4 ? S.bag.filter(function (k) { return /드라이버/.test(k.kind || '') || /^dr/i.test(k.id) || /^dr/i.test(k.name || ''); })[0] : null;   /* v83: 파4·파5 티샷 기본은 드라이버 */
+  if (!selManual && drv) { if (drv.id !== sel) setSel(drv.id); }
+  else if (!selManual && tgt && !far && typeof swingFor === 'function') { var sw0 = swingFor(tgt, teeShot); if (sw0 && sw0.k.id !== sel) setSel(sw0.k.id); }
+  /* v83: 우드는 페어웨이에서만 — 티가 아닌 곳에서 우드가 제안되면 「러프면 → 유틸리티」 단추를 보여 줌 */
+  var rb = $('#gRough'); if (rb) { var ku = utilClub(), kc = clubOf(sel), showR = !teeShot && !selManual && ku && kc && isWood(kc); rb.hidden = !showR; if (showR) rb.innerHTML = '러프 → <b>유틸</b>'; }
   if ($('#swtip') && typeof tipHtml === 'function') { $('#swtip').innerHTML = tipHtml(c.id, n, aimFrom, gr, tgt, teeShot, pl, d && d.f != null && d.f <= 0, selManual ? sel : null); }
   /* 친 거리 → 남은 거리 → 추천 클럽 */
   var nx = pd ? '남은 <b class="num">' + du(pd) + '</b>' + (pl ? ' <small>(체감 ' + du(pl.d) + ')</small>' : '') + (rec ? ' → <b>' + esc(rec.a.club) + '</b> <small>(평균 ' + du(rec.a.d) + ')</small>' : '') : '';

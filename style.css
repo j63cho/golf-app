@@ -842,3 +842,15 @@ body.rxpk #ttsBar{display:none!important}
 /* v76: 창이 열리면 ☰ 단추를 숨기고, 공략 현황 제목·닫기는 위에 붙여 둠 */
 body:has(#palOv) .menuall,body:has(#cpOv) .menuall,body:has(#hnOv) .menuall,body:has(#ceOv) .menuall{display:none}
 #palOv .menupan>.row:first-child{position:sticky;top:-16px;background:#fff;z-index:2;padding:10px 0 6px;margin-top:-10px}
+
+/* v83: 아래 줄 — ◀ · 바꾸기 · [＋ 샷 / 클럽] · 저장 · ▶ */
+body.gsv .gsbar,html.insafari body.gsv .gsbar{grid-template-columns:.55fr 1fr 1.25fr 1fr .55fr;gap:6px}
+body.gsv .gsbar .gsmid{height:52px;border-radius:12px;background:#fff;border:2px dashed #9DB5A6;color:var(--g);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;pointer-events:auto;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+body.gsv .gsbar .gsmid b{font-size:14px;font-weight:800;color:#4A564E}
+body.gsv .gsbar .gsmid small{font-size:clamp(19px,5.8vw,23px);font-weight:900;color:#18201B}
+body.gsv .gsbar #gShot{font-size:clamp(19px,5.8vw,22px)}
+body.gsv .gsbar #gClubB{font-size:clamp(16px,4.8vw,19px)}
+body.gsv .gsbar{position:fixed}
+body.gsv .gsbar .grough{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 8px);height:46px;width:auto;padding:0 16px;border-radius:23px;border:2px solid #B4461B;background:#FFF4EC;color:#8A3410;font-size:17px;font-weight:800;white-space:nowrap;display:block;pointer-events:auto;box-shadow:0 1px 5px rgba(0,0,0,.35)}
+body.gsv .gsbar .grough[hidden]{display:none}
+body.gsv .gsbar .grough b{font-size:19px}

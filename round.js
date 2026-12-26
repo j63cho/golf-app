@@ -285,13 +285,13 @@ function writeHole(H, n, c, D, par) {
   D.score = score; D.touched = false;
   save();
 }
-function clubPick() {
-  var h = '<div class="menuov" id="clOv"><div class="menupan"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:20px">어느 클럽으로 치나요?</b><button class="btn sm" id="clX">닫기 ✕</button></div>' +
+function clubPick(then) {
+  var h = '<div class="menuov" id="clOv"><div class="menupan"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b style="font-size:20px">' + (then ? '클럽을 누르면 바로 기록됩니다' : '어느 클럽으로 치나요?') + '</b><button class="btn sm" id="clX">닫기 ✕</button></div>' +
     '<div class="grid g4">' + S.bag.map(function (k) { return '<button class="chip num' + (k.id === sel ? ' solid on' : '') + '" data-pc="' + esc(k.id) + '" style="height:56px;font-size:18px">' + esc(k.name) + '</button>'; }).join('') + '</div></div></div>';
   document.body.insertAdjacentHTML('beforeend', h);
   var close = function () { var o = $('#clOv'); if (o) o.remove(); };
   $('#clX').onclick = close; $('#clOv').onclick = function (e) { if (e.target.id === 'clOv') close(); };
-  document.querySelectorAll('[data-pc]').forEach(function (b) { b.onclick = function () { selManual = true; close(); if (typeof setSel === 'function') setSel(b.dataset.pc); else sel = b.dataset.pc; if ($('#pvClub')) $('#pvClub').textContent = clubName(sel); }; });
+  document.querySelectorAll('[data-pc]').forEach(function (b) { b.onclick = function () { selManual = true; close(); if (typeof setSel === 'function') setSel(b.dataset.pc); else sel = b.dataset.pc; if ($('#pvClub')) $('#pvClub').textContent = clubName(sel); if (typeof then === 'function') then(); }; });
 }
 var warnAsked = {};
 function updatePlay() {
@@ -312,7 +312,9 @@ function updatePlay() {
     if (ls && ls.d == null && gpsAge() < 90000) { var dd = yards([ls.lat, ls.lng], x.p); if (dd >= 5) line = '🏌 친 거리 (' + esc(clubName(ls.club)) + ') <b class="num">' + du(dd) + '</b> · '; }
     var rec = recommend(x.pd); if (rec && x.pd) line += '추천 <b>' + esc(rec.a.club) + '</b> <span class="num">(' + du(rec.a.d) + ')</span> · ';
     line += '📡 ±' + du(Math.round(G.acc * YD)) + (UM() ? 'm' : '야드');
-    if (!selManual && x.pd && typeof swingFor === 'function') { var sw0 = swingFor(x.pd, H.shots.length === 0); if (sw0 && sw0.k.id !== sel) { sel = sw0.k.id; if ($('#pvClub')) $('#pvClub').textContent = clubName(sel); } }
+    var drv = H.shots.length === 0 && parOf(c.id, n) >= 4 ? S.bag.filter(function (k) { return /드라이버/.test(k.kind || '') || /^dr/i.test(k.id) || /^dr/i.test(k.name || ''); })[0] : null;   /* v83 */
+    if (!selManual && drv) { if (drv.id !== sel) { sel = drv.id; if ($('#pvClub')) $('#pvClub').textContent = clubName(sel); } }
+    else if (!selManual && x.pd && typeof swingFor === 'function') { var sw0 = swingFor(x.pd, H.shots.length === 0); if (sw0 && sw0.k.id !== sel) { sel = sw0.k.id; if ($('#pvClub')) $('#pvClub').textContent = clubName(sel); } }
   }
   if (!x.gr && !x.far) line = '이 홀 그린 위치가 없습니다 — 「지도」에서 그린을 한 번 눌러 저장 · ' + line;
   var inf = $('#pvInfo'); if (inf) inf.innerHTML = line;
