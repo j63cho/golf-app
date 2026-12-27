@@ -854,3 +854,6 @@ body.gsv .gsbar{position:fixed}
 body.gsv .gsbar .grough{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 8px);height:46px;width:auto;padding:0 16px;border-radius:23px;border:2px solid #B4461B;background:#FFF4EC;color:#8A3410;font-size:17px;font-weight:800;white-space:nowrap;display:block;pointer-events:auto;box-shadow:0 1px 5px rgba(0,0,0,.35)}
 body.gsv .gsbar .grough[hidden]{display:none}
 body.gsv .gsbar .grough b{font-size:19px}
+
+/* v87 */
+.sdgrid.sdtwo{grid-template-columns:1fr 1fr;margin-top:10px}

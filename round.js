@@ -420,9 +420,10 @@ function openMenu() {
   /* v72 (12-25 목사님: 메뉴가 직관적이지 않음): 라운드 중 6개만 크게, 나머지는 「더 보기」 안에. 라운드 밖은 탭에 없는 것만 */
   if (r) {
     h += '<div class="sdhead"><div class="muted" style="font-size:16px;font-weight:700">' + esc(c.name) + ' · ' + r.hole + '번 홀</div></div>';
-    h += it('hole', '🗺', '홀 지도', view === 'hole' ? '지금 화면' : '') + it('@guide', '🧠', '이 홀 공략', '') + it('coach', '💬', '코치에게 묻기', '') + it('@course', '📍', '골프장 바꾸기', '') + it('play', '⛳', '스코어 화면', view === 'play' ? '지금 화면' : '');
+    h += it('hole', '🗺', '홀 지도', view === 'hole' ? '지금 화면' : '') + it('guide', '📖', '공략집', view === 'guide' ? '지금 화면' : '') + it('@guide', '🧠', '이 홀 공략', '') + it('coach', '💬', '코치에게 묻기', '') + it('@course', '📍', '골프장 바꾸기', '') + it('play', '⛳', '스코어 화면', view === 'play' ? '지금 화면' : '');
     h += '<div class="sdfinw"><button class="sdfin" id="sdFin">라운드 마치기</button></div>';
-    h += '<button class="sdmore" id="sdMore">더 보기 ▾</button><div class="sdgrid" id="sdGrid" hidden>' + sq('end', '✏️', '자세히 적기') + (view === 'hole' ? sq('@sheet', '🔎', '지도 자세히') : sq('cmap', '🗺', '코스 지도')) + sq('card', '📋', '스코어카드') + sq('guide', '📖', '공략집') + sq('rx', '🩺', '처방') + sq('books', '📚', '책') + sq('stats', '📊', '분석') + sq('clubs', '🎯', '내 클럽') + sq('clubs:set', '⚙', '설정') + '</div>';
+    h += '<div class="sdgrid sdtwo">' + sq('clubs', '🎯', '내 클럽') + sq('clubs:set', '⚙', '설정') + '</div>';   /* v87: 내 클럽·설정을 늘 보이게 */
+    h += '<button class="sdmore" id="sdMore">더 보기 ▾</button><div class="sdgrid" id="sdGrid" hidden>' + sq('end', '✏️', '자세히 적기') + (view === 'hole' ? sq('@sheet', '🔎', '지도 자세히') : sq('cmap', '🗺', '코스 지도')) + sq('card', '📋', '스코어카드') + sq('rx', '🩺', '처방') + sq('books', '📚', '책') + sq('stats', '📊', '분석') + '</div>';
   } else {
     h += '<div class="sdhead"><button class="sdfin" id="sdStart">⛳ 라운드 시작</button></div>';
     h += it('cmap', '🗺', '코스 지도', '') + it('home', '⛳', '골프장 · 티 고르기', '') + it('clubs', '🎯', '내 클럽 거리', '') + it('clubs:set', '⚙', '설정', '') + it('@cedit', '📌', '골프장 정리', '고정 · 지우기') + it('@entry', '✏️', '지난 라운드 넣기', '');
