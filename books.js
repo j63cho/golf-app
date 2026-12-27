@@ -25,10 +25,24 @@ function cachePut(key, resp) {
   return caches.open(BCACHE).then(function (c) { return c.put('/bk/' + key, resp); }).catch(function () {});
 }
 /* 책 파일 받기: 캐시에 있으면 캐시, 없으면 서버 */
+/* v85: 잠그지 않은 책(books-open 폴더) — 입장 코드 없이 앱 주소에서 바로 받음 (2026-12-26 「70타 깨기」) */
+var OPENB = null;
+function openShelf() {
+  if (OPENB) return Promise.resolve(OPENB);
+  return fetch('books-open/shelf.json?v=' + APPV).then(function (r) { if (!r.ok) throw new Error('shelf ' + r.status); return cachePut('open-shelf', r.clone()).then(function () { return r.json(); }); })
+    .catch(function () { return cacheGet('open-shelf').then(function (hit) { return hit ? hit.json() : []; }); })
+    .then(function (s) { OPENB = s || []; return OPENB; });
+}
+function isOpenFile(name) { return (OPENB || []).some(function (b) { return name === b.id + '.bin' || name.indexOf(b.id + '-') === 0; }); }
+function openFile(name, ver) {
+  var path = 'books-open/' + (/-(\d+|cover)\.bin$/.test(name) ? name.replace(/\.bin$/, '.webp') : name.replace(/\.bin$/, '.json')) + (ver ? '?v=' + ver : '');
+  return fetch(path).then(function (r) { if (!r.ok) throw new Error('책 파일을 받지 못했습니다 (' + r.status + ')'); return r; }, function () { throw new Error('인터넷 연결을 확인해 주세요'); });
+}
 function bookFile(name, ver) {
   var key = name + (ver ? '?v=' + ver : '');
   return cacheGet(key).then(function (hit) {
     if (hit) return hit;
+    if (isOpenFile(name)) return openFile(name, ver).then(function (r) { return cachePut(key, r.clone()).then(function () { return r; }); });
     return serverPost({ op: 'book', name: name }).then(function (r) { return cachePut(key, r.clone()).then(function () { return r; }); });
   });
 }
@@ -38,6 +52,10 @@ function loadShelf() {
   return serverPost({ op: 'book', name: 'shelf.bin' })
     .then(function (r) { return cachePut('shelf.bin', r.clone()).then(function () { return r.json(); }); })
     .catch(function (e) { return cacheGet('shelf.bin').then(function (hit) { if (!hit) throw e; return hit.json(); }); })
+    .then(function (s) { return openShelf().then(function (o) { s = s.filter(function (b) { return !o.some(function (x) { return x.id === b.id; }); });
+            o.forEach(function (x) { var sr = String(x.series).replace(/ \d+$/, ''), at = -1; s.forEach(function (b, i) { if (String(b.series).replace(/ \d+$/, '') === sr) at = i; }); if (at < 0) s.push(x); else s.splice(at + 1, 0, x); });   /* 같은 시리즈 바로 뒤에 끼움 */
+            return s; }); },
+          function (e) { return openShelf().then(function (o) { if (!o.length) throw e; return o; }); })   /* 입장 코드가 없어도 잠그지 않은 책은 보임 */
     .then(function (s) { BK.shelf = s; return s; });
 }
 function shelfItem(id) { return (BK.shelf || []).filter(function (b) { return b.id === id; })[0]; }
@@ -159,7 +177,7 @@ function booksScreen() {
       if (sr !== series) { series = sr; html += '<div class="lbl">' + esc(sr === '스코어 깨기' ? '골프 스코어 깨기' : '골프 완전 정복') + '</div>'; }
       html += '<button class="course bkrow" data-book="' + b.id + '"><img class="cov" data-img="' + b.id + '-cover" alt=""><span class="grow"><b>' + esc(b.title) + '</b><br><span class="muted">' + b.chapters.length + '개 장 <span data-have="' + b.id + '"></span></span></span></button>';
     });
-    html += '<button class="btn full" id="dlAll" style="margin-top:6px">8권 모두 이 아이폰에 받아 두기 (코스에서 인터넷 없이 읽기)</button><div class="muted" id="dlOut" style="margin-top:6px"></div>';
+    html += '<button class="btn full" id="dlAll" style="margin-top:6px">' + s.length + '권 모두 이 아이폰에 받아 두기 (코스에서 인터넷 없이 읽기)</button><div class="muted" id="dlOut" style="margin-top:6px"></div>';
     $('#shelf').className = ''; $('#shelf').innerHTML = html;
     fillImages($('#shelf'));
     s.forEach(function (b) { hasBook(b.id).then(function (y) { var e = document.querySelector('[data-have="' + b.id + '"]'); if (e) e.textContent = y ? '· 받아 둠 ✓' : ''; }); });
