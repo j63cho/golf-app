@@ -124,7 +124,7 @@ function tipSettings(part) {
     '<div style="margin-top:10px"><b>드라이버 좌우 퍼짐</b> <span class="muted">· 겨냥한 곳에서 빗나가는 폭</span></div><div class="grid g3" style="margin-top:6px">' +
     [[15, '±15야드', '조금'], [25, '±25야드', '보통'], [35, '±35야드', '많이']].map(function (x) { return '<button class="chip' + ((S.spread || 25) === x[0] ? ' solid on' : '') + '" data-spread="' + x[0] + '">' + x[1] + '<br><small>' + x[2] + '</small></button>'; }).join('') + '</div>' +
     '<p class="muted" style="margin:6px 0 0">공략집 「홀 자료」의 드라이버 겨냥 · 티 박스 · 굿미스 · 슬라이스·훅 났을 때가 이 값으로 계산됩니다.</p>';
-  h += '</div>'; var Lv = '<div class="card"><b>내 레벨</b><div class="grid g3" style="margin-top:8px">' + ['100', '90', '80'].map(function (l) { return '<button class="chip' + ((S.level || '90') === l ? ' solid on' : '') + '" data-lvl="' + l + '">' + l + '타 깨기</button>'; }).join('') + '</div>';
+  h += '</div>'; var Lv = '<div class="card"><b>내 레벨</b><div class="grid g2" style="margin-top:8px">' + ['100', '90', '80', '70'].map(function (l) { return '<button class="chip' + ((S.level || '90') === l ? ' solid on' : '') + '" data-lvl="' + l + '">' + l + '타 깨기</button>'; }).join('') + '</div>';
   Lv += '<p class="muted" style="margin:6px 0 0">100·90타 단계는 구질을 바꾸기보다 <b>겨냥을 옮기라</b>고 알려 줍니다. 80타 단계부터 보조 구질을 권합니다.</p></div>';
   var w = S.bag.filter(isWedge), Wd = '';
   if (w.length) {

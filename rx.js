@@ -3,12 +3,12 @@
    자료는 rx.json (공개). 코치도 이 카드를 먼저 근거로 삼는다. */
 
 var RX = null, rxView = { mode: 'find', q: '', st: '', open: null };
-var RX_BOOK = { '퍼팅': 'putt', '어프로치': 'appr', '미스샷': 'miss', '트러블': 'trbl', '구질': 'ball', '100타': 's100', '90타': 's90', '80타': 's80' };
+var RX_BOOK = { '퍼팅': 'putt', '어프로치': 'appr', '미스샷': 'miss', '트러블': 'trbl', '구질': 'ball', '100타': 's100', '90타': 's90', '80타': 's80', '70타': 's70' };
 
 function rxLevel() { return S.level || '90'; }
 function loadRx() {
   if (RX) return Promise.resolve(RX);
-  return fetch('rx.json').then(function (r) { if (!r.ok) throw new Error('처방 자료를 받지 못했습니다'); return r.json(); }).then(function (j) { RX = j; return j; });
+  return fetch('rx.json?v=' + APPV).then(function (r) { if (!r.ok) throw new Error('처방 자료를 받지 못했습니다'); return r.json(); }).then(function (j) { RX = j; return j; });
 }
 function rxAns(it, lv) { var a = it.answer; return a.all || a[lv || rxLevel()]; }
 function rxText(it) { var a = it.answer, s = [it.sit, it.cat, it.stage].concat(it.ask, it.detail, it.avoid_more || []); Object.keys(a).forEach(function (k) { var x = a[k]; s.push(x.do, x.say, x.avoid, x.goal); }); return s.join(' '); }
@@ -44,13 +44,13 @@ function rxSystem(q) {
 function rxRefs(src) {
   var out = [];
   src.split(/,\s*/).forEach(function (part) {
-    var m = part.match(/^(퍼팅|어프로치|미스샷|트러블|구질|100타|90타|80타)\s+(.+)$/); if (!m) return;
+    var m = part.match(/^(퍼팅|어프로치|미스샷|트러블|구질|100타|90타|80타|70타)\s+(.+)$/); if (!m) return;
     var id = RX_BOOK[m[1]], rest = m[2], key = null;
     var c = rest.match(/(\d+)장/) || rest.match(/^(\d+)\.\d+/);
     if (c) key = c[1] + '장';
     else if (/Q\d/.test(rest)) key = '13장';
     else if (/부록\s*([A-F])/.test(rest)) key = '부록 ' + rest.match(/부록\s*([A-F])/)[1];
-    else if (/^\d+/.test(rest) && /^(100타|90타|80타)$/.test(m[1])) key = '부록 A';
+    else if (/^\d+/.test(rest) && /^(100타|90타|80타|70타)$/.test(m[1])) key = '부록 A';
     if (key && !out.some(function (o) { return o.id === id && o.key === key; })) out.push({ id: id, key: key, t: m[1] + ' ' + key });
   });
   return out;
